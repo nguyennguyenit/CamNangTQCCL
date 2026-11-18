@@ -21078,14 +21078,26 @@
       "reviewStatus": "reviewed",
       "stableId": "tactic:ff63148468a238652e73b7c3",
       "variant": null
+    },
+    {
+      "aliases": [
+        "Hành Ách Trận",
+        "衡軛陣"
+      ],
+      "displayNameVi": "Hành Ách Trận",
+      "evidenceRef": "tactics.json#394",
+      "kind": "tactic",
+      "reviewStatus": "reviewed",
+      "stableId": "tactic:e97221256300b10c768d1f4f",
+      "variant": null
     }
   ],
   "evidenceInputs": {
     "books-dict.json": "sha256:128cdfc1f2ef8b677b1c8f266e95975a32a31d5357755a1171971201f33cda72",
     "heroes-dict.json": "sha256:501d8a9e59a3d196a55f26dbbd41934ff327e0c633a9cb7cccdf48ead1c5fa7f",
-    "tactics.json": "sha256:3aab892ed6d349d891c6b15088d2d63c259caa28b1aec51e0f082b13b46c4bb4"
+    "tactics.json": "sha256:72a2c22352d81eaa54f488440f80d5e4d8ffcbb7b7cbc515da42c0ea69ad13c2"
   },
-  "mappingHash": "sha256:b37172009e172d9c60169f84ac52c15eff462cfa9e0df97c9b75bbc78f609d3c",
+  "mappingHash": "sha256:25e0f08cb1cebbbefb06327866e48f239d32601b0e410d1a5024574b14ac22da",
   "schemaVersion": 1,
   "sourceAliasMethod": "Exact source raw alias; macOS Foundation Traditional-Simplified transform matched one reviewed curated Chinese alias without collision.",
   "sourceInventoryHash": "sha256:591857173405450f9972faad1b6ce3b1abbd9641608a8c1a8ea8e843fba15ff5"
