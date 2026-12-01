@@ -91,7 +91,7 @@ function context(): ToolContext {
     { schemaVersion: 1, shards: { "catalog-entities": 1, "reference-team-details": 1 }, upstream },
   );
   return {
-    snapshot: { artifacts: { teams: [] } },
+    snapshot: { artifacts: { teams: [], tactics: [] } },
     publication: () => pub,
     workflowVersion: "workflow:test",
     ensureExpectedWorkflow: () => undefined,

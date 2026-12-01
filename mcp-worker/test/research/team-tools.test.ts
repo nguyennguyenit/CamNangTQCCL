@@ -1,3 +1,6 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { context, refreshConfigProofs, seasonConsumerFixture } from "../../../tests-js/fixtures/season-fixtures.mjs";
@@ -377,5 +380,59 @@ describe("team detail output boundary", () => {
     expect(items).toHaveLength(2);
     expect(items[1]).toMatchObject({ nameVi: "Biến thể thứ hai", tierRaw: "T9", heroes: [{ nameVi: "Tướng riêng", heroId: "hero:rieng" }] });
     expect(items[0]!.heroes[0]!.nameVi).not.toBe("Tướng riêng");
+  });
+});
+
+interface CatalogTactic {
+  id: string;
+  viet: string;
+  hanViet?: string;
+}
+type CatalogTactics = Map<string, CatalogTactic>;
+
+describe("tactic names in team results", () => {
+  const catalog = async (): Promise<CatalogTactics> => {
+    const rows = JSON.parse(await readFile(join(repositoryDataRoot, "tactics.json"), "utf8")) as CatalogTactic[];
+    return new Map(rows.map((row) => [row.id, row]));
+  };
+  const expectGameName = (slot: { vi?: string | null | undefined; hanViet?: string | null | undefined; tacticId?: string | null | undefined }, names: CatalogTactics) => {
+    const row = slot.tacticId ? names.get(slot.tacticId) : undefined;
+    if (row === undefined) return false;
+    expect(slot.vi, slot.tacticId!).toBe(row.viet);
+    expect(slot.hanViet, slot.tacticId!).toBe(row.hanViet && row.hanViet !== row.viet ? row.hanViet : undefined);
+    return true;
+  };
+
+  it("returns the in-game name for Quan Quan Trương and keeps Hán-Việt in hanViet", async () => {
+    const listed = await handlers.call("tqccl_find_teams", { collection: "recommended", query: "Quan Quan Trương", limit: 50 });
+    const hits = listed.items.flatMap((item) => item.heroes.flatMap((hero) => hero.tactics.filter((slot) => slot.tacticId === "tactic:cu-thuy-doan-kieu").map((slot) => ({ item, slot }))));
+    expect(hits.length).toBeGreaterThan(0);
+    for (const { slot } of hits) expect(slot).toMatchObject({ vi: "Dùng Nước Đẩy Cầu", hanViet: "Cứ Thủy Đoạn Kiều" });
+    const detail = await handlers.call("tqccl_get_team", { reference: hits[0]!.item.reference });
+    const slots = detail.team!.heroes.flatMap((hero) => hero.tactics).filter((slot) => slot.tacticId === "tactic:cu-thuy-doan-kieu");
+    expect(slots.length).toBeGreaterThan(0);
+    for (const slot of slots) expect(slot).toMatchObject({ vi: "Dùng Nước Đẩy Cầu", hanViet: "Cứ Thủy Đoạn Kiều" });
+  });
+
+  it("never returns a Hán-Việt spelling in vi for a matched tactic, in any collection", async () => {
+    const names = await catalog();
+    for (const collection of ["recommended", "other", "khaihoang", "engine"] as const) {
+      let checked = 0;
+      let page = await handlers.call("tqccl_find_teams", { collection, limit: 50 });
+      const first = page.items[0]!.reference;
+      for (;;) {
+        for (const item of page.items) for (const hero of item.heroes) for (const slot of hero.tactics) if (expectGameName(slot, names)) checked += 1;
+        if (!page.nextCursor) break;
+        page = await handlers.call("tqccl_find_teams", { collection, limit: 50, cursor: page.nextCursor, expectedWorkflowVersion: page.workflowVersion });
+      }
+      expect(checked, collection).toBeGreaterThan(0);
+      const detail = await handlers.call("tqccl_get_team", { reference: first });
+      for (const hero of detail.team!.heroes) {
+        for (const slot of hero.tactics) {
+          expectGameName(slot, names);
+          for (const alt of slot.alternatives ?? []) expectGameName(alt, names);
+        }
+      }
+    }
   });
 });
