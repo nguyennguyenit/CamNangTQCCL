@@ -344,3 +344,60 @@ test("Nhiều hột: đội cũ thiếu chiến pháp (YouTube, unreconciled) kh
     ], `fullBox=${fullBox}`);
   }
 });
+
+test("Nhiều hột full-box: không đổi một đội đủ chiến pháp lấy nhiều đội thiếu ô hơn (hai đội trống tranh hai tướng)", () => {
+  const tactics = [["CP 1", "CP 2"], ["CP 3", "CP 4"], ["CP 5", "CP 6"]];
+  const team = (id, heroes, slots = heroes.map(() => [])) => ({
+    id, heroes: heroes.map((name, index) => ({ name, tactics: slots[index].map((tactic) => ({ name: tactic, alternatives: [] })) })),
+  });
+  const complete = team("du-6", ["Tướng A", "Tướng B", "Tướng C"], tactics);
+  // Mỗi đội trống (6 ô chưa đọc được) dùng một tướng khác nhau của đội đủ, hai đội không tranh nhau.
+  const legacyTeams = [team("trong-1", ["Tướng A", "Tướng D", "Tướng E"]), team("trong-2", ["Tướng B", "Tướng F", "Tướng G"]), complete];
+  const ownedHeroes = ["Tướng A", "Tướng B", "Tướng C", "Tướng D", "Tướng E", "Tướng F", "Tướng G"].map((name) => ({ name, redStars: /[A-C]$/.test(name) ? 0 : 5 }));
+  for (const fullBox of [false, true]) {
+    const { portfolioTeams } = recommendRoster({
+      seasonTeams: [], seasonTier: [], legacyTeams, legacyTier: [], mode: "redStars", fullBox, ownedHeroes, ownedTactics: tactics.flat(),
+    });
+    assert.deepEqual(portfolioTeams.map((entry) => [entry.team.id, entry.status]), [["du-6", "build-now"]], `fullBox=${fullBox}`);
+  }
+});
+
+test("Nhiều hột full-box: cùng số đội, giữ đội đủ chiến pháp dù tổng ô thiếu của danh sách lớn hơn", () => {
+  const team = (id, heroes, slots) => ({
+    id, heroes: heroes.map((name, index) => ({ name, tactics: slots[index].map((tactic) => ({ name: tactic, alternatives: [] })) })),
+  });
+  const complete = team("du-6", ["Tướng A", "Tướng B", "Tướng C"], [["CP 1", "CP 2"], ["CP 3", "CP 4"], ["CP 5", "CP 6"]]);
+  // Đội độc lập thiếu cả 6 ô; hai đội thiếu 1 ô mỗi đội, mỗi đội dùng một tướng khác nhau của đội đủ.
+  const independent = team("trong-6", ["Tướng H", "Tướng I", "Tướng J"], [[], [], []]);
+  const short1 = team("thieu-1a", ["Tướng A", "Tướng K", "Tướng L"], [["CP 11", "CP 12"], ["CP 13", "CP 14"], ["CP 15"]]);
+  const short2 = team("thieu-1b", ["Tướng B", "Tướng M", "Tướng N"], [["CP 21", "CP 22"], ["CP 23", "CP 24"], ["CP 25"]]);
+  const ownedHeroes = ["A", "B", "C", "H", "I", "J", "K", "L", "M", "N"].map((letter) => `Tướng ${letter}`);
+  const ownedTactics = [1, 2, 3, 4, 5, 6, 11, 12, 13, 14, 15, 21, 22, 23, 24, 25].map((number) => `CP ${number}`);
+  for (const fullBox of [false, true]) {
+    const { portfolioTeams } = recommendRoster({
+      seasonTeams: [], seasonTier: [], legacyTeams: [short1, short2, independent, complete], legacyTier: [], mode: "redStars", fullBox,
+      ownedHeroes, ownedTactics, maxTeams: 2,
+    });
+    assert.deepEqual(portfolioTeams.map((entry) => [entry.team.id, entry.status]), [
+      ["du-6", "build-now"],
+      ["trong-6", "unreconciled"],
+    ], `fullBox=${fullBox}`);
+  }
+});
+
+test("Meta: tham lam và full-box cùng xếp đội đủ ô có món bù trên đội thiếu ô không có món bù (cùng bậc, tranh tướng)", () => {
+  const substituted = { id: "du-co-bu", name: "Đủ có bù", heroes: [
+    { name: "Tướng A", tactics: [{ name: "CP 1", alternatives: [] }, { name: "CP 2", alternatives: [] }] },
+  ] };
+  const short = { id: "thieu-1", name: "Thiếu 1", heroes: [
+    { name: "Tướng A", tactics: [{ name: "CP 3", alternatives: [] }, { name: "CP lạ", alternatives: [], unresolved: true }] },
+  ] };
+  for (const fullBox of [false, true]) {
+    const { portfolioTeams } = recommendRoster({
+      seasonTeams: [short, substituted], seasonTier: tiers(["du-co-bu", "thieu-1"]), mode: "meta", fullBox,
+      tacticOverrides: [{ teamId: "du-co-bu", heroIndex: 0, slotIndex: 1, tactic: "CP 8" }],
+      ownedHeroes: ["Tướng A"], ownedTactics: ["CP 1", "CP 3", "CP 8"],
+    });
+    assert.deepEqual(portfolioTeams.map((entry) => [entry.team.id, entry.status]), [["du-co-bu", "variant"]], `fullBox=${fullBox}`);
+  }
+});

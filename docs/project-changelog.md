@@ -2,9 +2,9 @@
 
 ## 2026-12-01 (Gợi ý đội: đội cũ thiếu chiến pháp không chiếm chỗ ở chế độ Nhiều hột, #135)
 
-- Fixed: chế độ "Nhiều hột" xếp đội theo số ô chiến pháp chưa kiểm được (ô nguồn chưa đọc được `?` và tên chưa đối chiếu) trước số hột; full-box so tổng số ô này trước tổng hột khi cùng số đội. Đội YouTube thiếu chiến pháp (`unreconciled`, vẫn không bao giờ `build-now`) chỉ lấp chỗ trống, không đẩy đội đủ 6 chiến pháp ra. "Meta" xếp số ô này ngay sau bậc. `rankingTuple` có thêm phần tử số ô chưa kiểm được sau bậc; entry mang `redCopyScore`, `unresolvedCount`. Engine dùng chung với MCP nên `WORKFLOW_BUILD_ID` đổi.
+- Fixed: chế độ "Nhiều hột" xếp đội theo số ô chiến pháp chưa kiểm được (ô nguồn chưa đọc được `?` và tên chưa đối chiếu) trước số hột. Full-box Nhiều hột tối đa số đội đủ chiến pháp (0 ô chưa kiểm được) trước, rồi số đội, tổng số ô chưa kiểm được, tổng hột: không đổi một đội đủ lấy nhiều đội thiếu ô; cận cắt nhánh tính theo số đội đủ còn lại. Đội YouTube thiếu chiến pháp (`unreconciled`, vẫn không bao giờ `build-now`) chỉ lấp chỗ trống, không đẩy đội đủ 6 chiến pháp ra. "Meta" xếp số ô này ngay sau bậc, trước bản đã thay, ở cả tham lam và full-box: `rankingTuple` của entry là bậc, số ô chưa kiểm được, bản đã thay, hột, khóa đội. Entry mang `redCopyScore`, `unresolvedCount`. Engine dùng chung với MCP nên `WORKFLOW_BUILD_ID` đổi.
 - Fixed: ô "?" trên thẻ kết quả ghi "chưa đọc được từ nguồn" (zh 来源未能识别, ja 出典から読み取れず) thay vì "chưa đối chiếu"; ghi chú dưới thẻ đếm số ô chưa đọc được, tên chưa đối chiếu vẫn liệt kê theo tên. Chữ mới `authored-vi` qua gate dịch (`ui:roster/tactic-unread`, `ui:roster/tactic-unread-note`); re-pin hash `js/roster-recommend-ui.js`, baseline inventory 76818 → 76820, publish generation Đội chuẩn `44b4c80f…` (prune `8e449aef…`), rebind giữ 1681/443 handle, receipt không đổi.
-- Tests: `tests-js/roster-season-candidates.test.mjs` (Nhiều hột, greedy và full-box), `tests-js/roster-unresolved-tactic-labels.test.mjs`.
+- Tests: `tests-js/roster-season-candidates.test.mjs` (Nhiều hột greedy và full-box: một đổi một, một đổi hai, cùng số đội; Meta đủ ô có món bù với thiếu ô, greedy và full-box), `tests-js/roster-unresolved-tactic-labels.test.mjs`.
 
 ## 2026-11-26 (Đội chuẩn / Đội khác: dựng sẵn khung bộ lọc lúc build, hết nhảy bố cục khi boot)
 
