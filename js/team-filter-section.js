@@ -480,17 +480,44 @@ export function createRecommendedSection({mount,family,onQuery,onReplaceQuery=on
     seasonStatus.hidden=selected!==registry.defaultSourceSeasonId;
   }
 
+  // Chỗ giữ của thanh kho (`min-height` bằng chiều cao bản dựng sẵn) và ResizeObserver gỡ nó khi bề rộng thanh đổi; `null` khi không giữ.
+  let reservation=null;
+
+  /** Gỡ chỗ giữ: thanh kho về chiều cao tự nhiên. */
+  function releaseReservation() {
+    if (!reservation) return;
+    reservation.disconnect();
+    reservation=null;
+    rosterBar.style.removeProperty('min-height');
+  }
+
+  /**
+   * Thanh thật vừa thay khung giữ chỗ của máy có kho và thấp hơn nó (số giữ chỗ rộng hơn số thật): giữ chiều cao `height` của khung để
+   * danh sách không bị kéo lên. Chỗ giữ chỉ che đúng lần thay này: lần vẽ thanh kế tiếp (`paintRosterBar`) hay bề rộng thanh đổi
+   * (xoay máy, đổi cỡ cửa sổ: chiều cao cũ không còn nghĩa ở bố cục mới) thì gỡ.
+   */
+  function reserveRosterBar(height) {
+    const {width,height:natural}=rosterBar.getBoundingClientRect();
+    if (height-natural<=0.5) return;
+    rosterBar.style.minHeight=`${height}px`;
+    reservation=new ResizeObserver(()=>{
+      if (Math.abs(rosterBar.getBoundingClientRect().width-width)>0.5) releaseReservation();
+    });
+    reservation.observe(rosterBar);
+  }
+
   /**
    * Thanh kho phía trên danh sách: tóm tắt + nút lọc/sắp khi có kho, một dòng dẫn khi máy chưa có kho.
    * Bản dựng sẵn của Đội chuẩn đã vẽ thanh trước (`data-state="prepaint"`, dạng do script bảo vệ đoán qua `data-ssr-roster` của mount):
    * giữ nguyên nó tới khi kho được trao lần đầu để danh sách không bị đẩy (#181). Thanh thật thay khung giữ chỗ của máy có kho thì
-   * giữ ít nhất chiều cao đã giữ (số giữ chỗ rộng hơn số thật) tới lần cập nhật kế tiếp do người dùng (`update`).
+   * giữ chiều cao của khung (`reserveRosterBar`) tới lần vẽ thanh kế tiếp; mọi lần vẽ khác bắt đầu bằng việc gỡ chỗ giữ đó.
    */
   function paintRosterBar() {
     const prepaint=rosterBar.dataset.state==='prepaint';
     if (prepaint && !rosterGiven) return;
     const reserved=prepaint && (mount.dataset.ssrRoster || '').split(' ').includes('ready') ? rosterBar.getBoundingClientRect().height : 0;
     delete mount.dataset.ssrRoster;
+    releaseReservation();
     if (family!=='recommended' || rosterSource===undefined || (rosterSource && !coverage)) {
       rosterBar.hidden=true;
       rosterBar.removeAttribute('data-state');
@@ -509,7 +536,7 @@ export function createRecommendedSection({mount,family,onQuery,onReplaceQuery=on
       rosterControlNodes({filter:state.rosterFilter,sort:state.rosterSort,summary:narrowingCount(state) ? null : coverage.summary,onChange:change=>{trackRosterChange(change); onQuery(change);}}),
     );
     rosterBar.dataset.state='ready';
-    if (reserved) rosterBar.style.minHeight=`${reserved}px`;
+    if (reserved) reserveRosterBar(reserved);
     if (focused) rosterBar.querySelector(`[data-focus-key="${CSS.escape(focused)}"]`)?.focus({preventScroll:true});
   }
 
@@ -675,10 +702,7 @@ export function createRecommendedSection({mount,family,onQuery,onReplaceQuery=on
     update(data,nextState,nextRegistry){
       if (other) { payload=data; rows=Array.isArray(data?.records) ? data.records : []; }
       else rows=data;
-      state=nextState;registry=nextRegistry;updated=true;restoredDisclosures=null;
-      // Cập nhật do điều hướng: thanh kho trở về chiều cao tự nhiên (đổi chỗ lúc này đi sau thao tác của người dùng).
-      if (rosterBar.style.minHeight) rosterBar.style.removeProperty('min-height');
-      render();
+      state=nextState;registry=nextRegistry;updated=true;restoredDisclosures=null;render();
     },
     /** Trao kho của người xem: `null` = máy chưa có kho; hàm `seasonId => độ phủ` = có kho. Vẽ lại nếu danh sách đã dựng. */
     setRoster(source){

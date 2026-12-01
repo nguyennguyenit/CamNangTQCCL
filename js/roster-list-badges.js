@@ -288,25 +288,29 @@ export function rosterControlNodes({ filter = null, sort = null, summary = null,
   return group;
 }
 
-/** Số giữ chỗ của bản vẽ trước (ẩn): ba chữ số rộng nhất, để thanh thật (số thường ngắn hơn) không cao hơn chỗ đã giữ. */
+/** Số giữ chỗ của bản vẽ trước (ẩn): ba chữ số rộng nhất, để thanh thật (số thường ngắn hơn) không cao hơn chỗ đã giữ. Mọi số của
+ *  khung (kể cả số trên nút "Thiếu tối đa 2", vốn là ráp được + thiếu 1–2) đều là số này, không số nào dài hơn ba chữ số. */
 const PREPAINT_COUNT = 888;
 
 /**
  * Con của thanh kho trong bản dựng sẵn của Đội chuẩn, để thanh có đúng chỗ của nó trước khi `js/app.js` đọc được kho (#181):
  * hai nhóm `display: contents` (`.roster-prepaint`), nhóm `empty` là khối dẫn khi máy chưa có kho (hiện mặc định, cả hai câu dẫn),
- * nhóm `ready` là khung của thanh có kho với số giữ chỗ, ẩn chữ (`visibility: hidden`), có cả hai dòng nguồn kho và ghi chú sắp.
+ * nhóm `ready` là khung của thanh có kho với số giữ chỗ, ẩn chữ (`visibility: hidden`, `aria-hidden`: số giả không lọt vào trình đọc
+ * màn hình), có cả hai dòng nguồn kho và ghi chú sắp.
  * Script bảo vệ của mount (`rosterPrepaintMark`) đoán trạng thái kho từ storage và gắn `data-ssr-roster`; CSS chọn nhóm, câu dẫn,
  * dòng nguồn và ghi chú theo dấu đó. Trình duyệt thay cả thanh bằng bản thật khi kho được trao lần đầu.
  */
 export function rosterBarPrepaintTrees() {
   const count = PREPAINT_COUNT;
   const summary = { complete: count, near: count, far: count, total: count };
+  // Nút "Thiếu tối đa 2" đếm ráp được + thiếu 1–2: cho `near` bằng 0 để nút mang đúng số giữ chỗ (không phải 1776).
+  const chipSummary = { complete: count, near: 0 };
   const source = (kind) => rosterSourceTree({ source: kind, heroes: count, tactics: count }, { dataset: { rosterSource: kind } });
   return [
     t("div", { class: "roster-prepaint", dataset: { prepaint: "empty" } }, rosterHintTrees(null)),
-    t("div", { class: "roster-prepaint", dataset: { prepaint: "ready" } }, [
+    t("div", { class: "roster-prepaint", dataset: { prepaint: "ready" }, "aria-hidden": "true" }, [
       summaryBlockTree(summary, false, [source("local"), source("cloud")]),
-      rosterControlsTree({ filter: null, sort: ROSTER_SORT_EASIEST, summary }),
+      rosterControlsTree({ filter: null, sort: ROSTER_SORT_EASIEST, summary: chipSummary }),
     ]),
   ];
 }

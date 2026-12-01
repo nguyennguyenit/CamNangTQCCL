@@ -4918,8 +4918,17 @@ body[data-page-section="team-khac"] .layout {
     order: 2;
   }
 
+  /* Số đội lấp phần còn lại của hàng nút (cơ sở 0, không tính bề rộng chữ khi xếp dòng) và tự xuống dòng bên trong khi chật (chỉ ở
+     dấu cách: "編成" không bị tách): số đổi khi kho tới và lọc `kho` ("169 / 169" → "2 / 169") không làm hàng nút xuống dòng hay gộp
+     dòng, đẩy danh sách (#181). */
   .reference-toolbar .reference-count {
     order: 3;
+    display: block;
+    flex: 1 1 0;
+    min-width: 0;
+    white-space: normal;
+    word-break: keep-all;
+    text-align: right;
   }
 
   .reference-toolbar .reference-view-toggle {
@@ -4956,10 +4965,6 @@ body[data-page-section="team-khac"] .layout {
     border-color: var(--select);
     background: var(--select);
     color: var(--select-ink);
-  }
-
-  .reference-count {
-    margin-left: auto;
   }
 
   .view-btn {
@@ -5163,10 +5168,12 @@ body[data-page-section="team-khac"] .layout {
 /* moi:bai-viet-kho:start */
 /* Đội chuẩn có kho (artboard MainKho / MainKhoMobile, component `the-doi-kho`): thanh kho là khung thẻ hai cột —
    tóm tắt (câu ráp được, thanh đo, chú giải, nguồn kho) bên trái, nút lọc/sắp bên phải; chưa có kho thì viền đứt,
-   biểu tượng kho + dòng dẫn + nút "Nhập kho". */
+   biểu tượng kho + dòng dẫn + nút "Nhập kho".
+   Hai cột chia đôi bề rộng thanh, không theo nội dung: nhãn và ghi chú sắp (`width: 100%`) hay số trên nút (số giữ chỗ của bản dựng sẵn
+   rộng hơn số thật) không được nới cột nút và bóp cột tóm tắt, nên khung giữ chỗ và thanh thật xuống dòng như nhau (#181). */
 .reference-roster-bar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
   gap: var(--space-12) var(--space-24);
   padding: var(--space-14) var(--space-16);
