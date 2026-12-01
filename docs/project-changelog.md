@@ -1,5 +1,9 @@
 # Project Changelog
 
+## 2026-12-01 (Đội chuẩn: thanh kho có sẵn chỗ, hết đẩy danh sách khi kho tới, #181)
+
+- Changed: bản dựng sẵn của `/doi-chuan/` phát thanh kho ở trạng thái `prepaint` (khối dẫn nhập kho, hoặc khung thanh có kho khi script bảo vệ đoán máy có kho từ storage), nên thanh kho hiện ra không còn đẩy thẻ đầu xuống (trước đó ~1 hàng với khách, ~318px ở 390px và ~135px ở 1440px với máy có kho). Huy hiệu số lọc của nút "Bộ lọc" trên mobile nằm đè góc nút, nên `?kho=` đếm muộn không làm thanh công cụ xuống dòng (+54px). Spec layout-shift: thẻ đầu lệch ≤1px ở 390px và 1440px cho khách, máy có kho và URL `?kho=`/`?xep=`. Generation Recommended mới `f17c5e6e` (dữ liệu không đổi, chỉ ghim lại hash nguồn).
+
 ## 2026-11-26 (Đội chuẩn / Đội khác: dựng sẵn khung bộ lọc lúc build, hết nhảy bố cục khi boot)
 
 - Changed: build phát sẵn cả khung bộ lọc quanh danh sách của `/doi-chuan/` và `/doi-khac/` (vi/zh/ja) ở trạng thái mặc định: ô chọn mùa (Đội khác là nhãn mùa tĩnh), thanh công cụ, sidebar lọc có chip đã đếm và hàng "Xem thêm". Trước đó `recommendedSectionTrees` chỉ phát đầu mục và danh sách; phần còn lại do `createRecommendedSection` dựng sau khi `js/app.js` tải xong dữ liệu, nên lúc boot danh sách bị đẩy ngang 308px (cột sidebar 272px + gap 36px) và xuống một hàng thanh công cụ (nợ ghi ở `plans/261015-1658-seo-ai-render-san/reports/phase-02.md`). Plan `plans/261126-0819-dung-san-khung-bo-loc-doi-chuan-doi-khac/` (3 phase).

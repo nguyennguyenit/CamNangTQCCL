@@ -407,7 +407,7 @@ test("Đội chuẩn trên mobile (?kho=, máy có kho): ngay sau boot, lúc kho
     expect(before.panel, "panel lọc phải có chiều cao thật trước boot").toBeGreaterThan(100);
     appGate.open();
     await expect(page.locator("body")).toHaveAttribute("data-boot", "ready");
-    await expect(page.locator(".reference-roster-bar"), "kho chưa tới nên thanh kho chưa hiện").toHaveJSProperty("hidden", true);
+    await expect(page.locator(".reference-roster-bar"), "kho chưa tới nên thanh kho còn là bản giữ chỗ dựng sẵn").toHaveAttribute("data-state", "prepaint");
     const atBoot = await measureBack(page);
     expect(atBoot.display, "panel lọc phải còn mở ngay sau boot, lúc kho chưa tới").not.toBe("none");
     expect(Math.abs(atBoot.panel - before.panel), `panel đổi cao ${atBoot.panel - before.panel}px khi boot`).toBeLessThanOrEqual(1);
@@ -416,8 +416,7 @@ test("Đội chuẩn trên mobile (?kho=, máy có kho): ngay sau boot, lúc kho
     await expect(page.locator("#section-team-chuan .filter-collapse-toggle")).toHaveAttribute("aria-expanded", "true");
     rosterGate.open();
     await expect(page.locator(".reference-roster-bar")).toHaveAttribute("data-state", "ready");
-    // Kho tới: panel vẫn mở (bước hoãn không đóng/mở lại nó). Đầu thân danh sách lúc này dịch vì phần phụ thuộc kho hiện muộn (huy hiệu
-    // số bộ lọc `kho` làm thanh công cụ cao thêm, thanh kho): cùng loại với #181, không thuộc việc mở panel nên không đo ở đây.
+    // Kho tới: panel vẫn mở (bước hoãn không đóng/mở lại nó).
     const after = await measureBack(page);
     expect(after.display, "panel lọc vẫn mở khi kho tới").not.toBe("none");
     expect(Math.abs(after.panel - before.panel), `panel đổi cao ${after.panel - before.panel}px khi kho tới`).toBeLessThanOrEqual(1);
