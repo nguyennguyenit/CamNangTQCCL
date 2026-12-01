@@ -193,14 +193,18 @@ export function referenceFiltersChildrenTree({mountId,scopeItems,state,labels,fa
 const keep=tree=>tree;
 
 /**
- * Vùng kết quả: thanh kho (ẩn, trình duyệt tự vẽ), thông báo, danh sách (`viewTree`), "Xem thêm" và dòng "không có đội". Cờ `hidden`
+ * Vùng kết quả: thanh kho, thông báo, danh sách (`viewTree`), "Xem thêm" và dòng "không có đội". Cờ `hidden`
  * của ba phần tử sau tính bằng `referenceNoticeHidden`/`referenceMoreHidden`/`referenceEmptyHidden`. `moreTrees`: con của hàng
  * "Xem thêm" (nút + ghi chú); hàng ẩn thì không có con. `lock` (mặc định giữ nguyên) áp lên từng phần tử ngoài danh sách: bản dựng sẵn
- * khoá điều khiển của khung bằng nó, còn nút trong danh sách do builder danh sách tự quyết.
+ * khoá điều khiển của khung bằng nó, còn nút trong danh sách do builder danh sách tự quyết. `rosterBarTrees`: con của thanh kho dựng sẵn
+ * (`rosterBarPrepaintTrees`, chỉ bản dựng sẵn của Đội chuẩn) — thanh hiện ngay ở trạng thái `prepaint` để giữ chỗ tới khi trình duyệt
+ * đọc được kho; không có thì thanh ẩn và trình duyệt tự vẽ.
  */
-export function referenceResultsBodyTree({noticeText,emptyText,emptyHidden,moreHidden,moreTrees=[],viewTree,lock=keep}) {
+export function referenceResultsBodyTree({noticeText,emptyText,emptyHidden,moreHidden,moreTrees=[],viewTree,rosterBarTrees=null,lock=keep}) {
   return t('div',{class:'reference-results-body'},[
-    lock(t('div',{class:'reference-roster-bar',hidden:true})),
+    lock(rosterBarTrees
+      ? t('div',{class:'reference-roster-bar',dataset:{state:'prepaint'}},rosterBarTrees)
+      : t('div',{class:'reference-roster-bar',hidden:true})),
     lock(t('p',{class:'scope-note reference-notice',role:'status',hidden:referenceNoticeHidden(noticeText)},noticeText || null)),
     viewTree,
     lock(t('div',{class:'lookup-more-row reference-more',hidden:moreHidden},moreHidden ? [] : moreTrees)),

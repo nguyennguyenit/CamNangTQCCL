@@ -4918,8 +4918,17 @@ body[data-page-section="team-khac"] .layout {
     order: 2;
   }
 
+  /* Số đội lấp phần còn lại của hàng nút (cơ sở 0, không tính bề rộng chữ khi xếp dòng) và tự xuống dòng bên trong khi chật (chỉ ở
+     dấu cách: "編成" không bị tách): số đổi khi kho tới và lọc `kho` ("169 / 169" → "2 / 169") không làm hàng nút xuống dòng hay gộp
+     dòng, đẩy danh sách (#181). */
   .reference-toolbar .reference-count {
     order: 3;
+    display: block;
+    flex: 1 1 0;
+    min-width: 0;
+    white-space: normal;
+    word-break: keep-all;
+    text-align: right;
   }
 
   .reference-toolbar .reference-view-toggle {
@@ -4941,16 +4950,21 @@ body[data-page-section="team-khac"] .layout {
     background: var(--panel);
     color: var(--ink);
     font: var(--type-control);
+    position: relative;
+  }
+
+  /* Huy hiệu số lọc nằm đè góc nút, không chiếm chỗ trong nút: huy hiệu hiện muộn (lọc `kho` chỉ được đếm khi kho tới) không làm nút
+     rộng ra và thanh công cụ xuống dòng, đẩy danh sách (#181). */
+  .filter-collapse-toggle .filter-count {
+    position: absolute;
+    top: calc(var(--space-6) * -1);
+    right: calc(var(--space-6) * -1);
   }
 
   .filter-collapse-toggle[aria-expanded="true"] {
     border-color: var(--select);
     background: var(--select);
     color: var(--select-ink);
-  }
-
-  .reference-count {
-    margin-left: auto;
   }
 
   .view-btn {
@@ -5154,10 +5168,12 @@ body[data-page-section="team-khac"] .layout {
 /* moi:bai-viet-kho:start */
 /* Đội chuẩn có kho (artboard MainKho / MainKhoMobile, component `the-doi-kho`): thanh kho là khung thẻ hai cột —
    tóm tắt (câu ráp được, thanh đo, chú giải, nguồn kho) bên trái, nút lọc/sắp bên phải; chưa có kho thì viền đứt,
-   biểu tượng kho + dòng dẫn + nút "Nhập kho". */
+   biểu tượng kho + dòng dẫn + nút "Nhập kho".
+   Hai cột chia đôi bề rộng thanh, không theo nội dung: nhãn và ghi chú sắp (`width: 100%`) hay số trên nút (số giữ chỗ của bản dựng sẵn
+   rộng hơn số thật) không được nới cột nút và bóp cột tóm tắt, nên khung giữ chỗ và thanh thật xuống dòng như nhau (#181). */
 .reference-roster-bar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
   gap: var(--space-12) var(--space-24);
   padding: var(--space-14) var(--space-16);
@@ -5166,10 +5182,46 @@ body[data-page-section="team-khac"] .layout {
   background: var(--panel);
 }
 
-.reference-roster-bar[data-state="empty"] {
+/* Dạng "chưa có kho": thanh thật (`empty`) và thanh dựng sẵn (`prepaint`) khi script bảo vệ không đoán là máy có kho. */
+.reference-roster-bar:is([data-state="empty"], [data-state="prepaint"]:not([data-ssr-roster~="ready"] *)) {
   grid-template-columns: auto minmax(0, 1fr) auto;
   border-style: dashed;
   background: var(--panel-3);
+}
+
+/* Thanh kho dựng sẵn của Đội chuẩn (#181) giữ đúng chỗ của thanh thật trước khi app.js đọc được kho: hai nhóm `display: contents`
+   (con của chúng là ô lưới của thanh). Mặc định là khối dẫn khi chưa có kho; mount mang `data-ssr-roster` (script bảo vệ đoán từ
+   storage) thì chọn câu dẫn khi đã đăng nhập (`signed`), hoặc khung thanh có kho (`ready`) với dòng nguồn kho tài khoản (`cloud`) và
+   ghi chú sắp (`sorted`). Khung có kho chỉ giữ chỗ: chữ và số giữ chỗ ẩn, chỉ còn viền và nền của thanh. */
+.roster-prepaint {
+  display: contents;
+}
+
+.roster-prepaint[data-prepaint="ready"],
+[data-ssr-roster~="ready"] .roster-prepaint[data-prepaint="empty"],
+.roster-prepaint [data-roster-hint="signed"],
+[data-ssr-roster~="signed"] .roster-prepaint [data-roster-hint="guest"],
+.roster-prepaint [data-roster-source="cloud"],
+[data-ssr-roster~="cloud"] .roster-prepaint [data-roster-source="local"],
+.roster-prepaint .roster-sorted-note {
+  display: none;
+}
+
+[data-ssr-roster~="ready"] .roster-prepaint[data-prepaint="ready"] {
+  display: contents;
+}
+
+[data-ssr-roster~="signed"] .roster-prepaint [data-roster-hint="signed"] {
+  display: inline;
+}
+
+[data-ssr-roster~="cloud"] .roster-prepaint [data-roster-source="cloud"],
+[data-ssr-roster~="sorted"] .roster-prepaint .roster-sorted-note {
+  display: block;
+}
+
+.roster-prepaint[data-prepaint="ready"] > * {
+  visibility: hidden;
 }
 
 .roster-summary-block {
@@ -5299,12 +5351,12 @@ body[data-page-section="team-khac"] .layout {
   color: var(--ink-2);
 }
 
-.reference-roster-bar[data-state="empty"] .reference-roster-hint {
+.reference-roster-bar:is([data-state="empty"], [data-state="prepaint"]) .reference-roster-hint {
   color: var(--ink-2);
   font: var(--type-book-line);
 }
 
-.reference-roster-bar[data-state="empty"] .reference-roster-hint a {
+.reference-roster-bar:is([data-state="empty"], [data-state="prepaint"]) .reference-roster-hint a {
   color: var(--accent);
   font-weight: var(--weight-semibold);
 }
@@ -5396,11 +5448,11 @@ body[data-page-section="team-khac"] .layout {
     padding: var(--space-12) var(--space-14);
   }
 
-  .reference-roster-bar[data-state="empty"] {
+  .reference-roster-bar:is([data-state="empty"], [data-state="prepaint"]:not([data-ssr-roster~="ready"] *)) {
     grid-template-columns: auto minmax(0, 1fr);
   }
 
-  .reference-roster-bar[data-state="empty"] .roster-empty-cta {
+  .reference-roster-bar:is([data-state="empty"], [data-state="prepaint"]) .roster-empty-cta {
     grid-column: 1 / -1;
   }
 
@@ -7878,7 +7930,7 @@ html:not([data-lookup-js]) #section-lookup .lookup-more-row {
    (`data-ssr-failed`) thì khung dựng sẵn là điều khiển chết: ẩn hẳn, để danh sách đọc được chiếm cả hàng. Nhãn mùa tĩnh của Đội khác
    vẫn hiện (nội dung). */
 @media (scripting: none) {
-  :is(#section-team-chuan, #section-team-khac) :is(.reference-toolbar, .reference-filters, label.reference-season-field, .reference-more) {
+  :is(#section-team-chuan, #section-team-khac) :is(.reference-toolbar, .reference-filters, label.reference-season-field, .reference-more, .reference-roster-bar) {
     display: none;
   }
 
@@ -7888,7 +7940,7 @@ html:not([data-lookup-js]) #section-lookup .lookup-more-row {
   }
 }
 
-:is(#section-team-chuan, #section-team-khac)[data-ssr-failed] :is(.reference-toolbar, .reference-filters, label.reference-season-field, .reference-more) {
+:is(#section-team-chuan, #section-team-khac)[data-ssr-failed] :is(.reference-toolbar, .reference-filters, label.reference-season-field, .reference-more, .reference-roster-bar) {
   display: none;
 }
 
