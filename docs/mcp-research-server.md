@@ -12,6 +12,8 @@
 - `tqccl_normalize_entities`
 - `tqccl_recommend_teams` — ghép đội từ kho bằng đúng `recommendRoster` của trang Gợi ý kho (`basis:"source-reference-fit"`, `rulesetVerified:false`).
 
+Ô chiến pháp của `tqccl_find_teams`/`tqccl_get_team`: khi có `tacticId`, `tactics[].vi` (và `alternatives[].vi`) luôn là tên trong game của catalog (`viet` trong `data/tactics.json`, cùng tên với Tra cứu và `tqccl_recommend_teams`); Hán-Việt nằm ở trường `hanViet` riêng, chỉ có khi khác `vi`. Ô chưa khớp được `tacticId` giữ tên nguồn. Client khớp kho theo `tacticId`/`heroId`, không theo tên.
+
 CLI thêm lệnh `search-rules` (chỉ CLI, không phải MCP tool) gọi lõi knowledge.
 
 Catalog/reference/recommend cần snapshot manifest v3; v1/v2 trả `CAPABILITY_UNAVAILABLE` (riêng `collection:"engine"` vẫn đọc được). `locale` (`vi`|`zh`) chỉ đổi tên hiển thị và `pagePath`. `expectedWorkflowVersion` tùy chọn ở tool đọc, bắt buộc khi có `cursor`/`confirmationBinding`; cursor gắn tool, bộ lọc chuẩn hoá, locale và `workflowVersion`. Mỗi kết quả dưới 40.000 ký tự và 42 KiB; `content[0].text` là JSON tương đương `structuredContent` nên phản hồi mang hai bản, vừa trần `TQCCL_MCP_MAX_RESULT_BYTES` 98304. `tools/list` công bố output schema gọn (bỏ mô tả field lồng, error envelope phẳng dùng chung), có test ghim dưới 90 KiB.

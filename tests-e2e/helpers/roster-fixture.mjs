@@ -2,6 +2,10 @@
 // Dữ liệu đọc từ generation đang pin, cùng nguồn với trang, nên kho luôn khớp mùa mặc định hiện hành.
 import { readFileSync } from "node:fs";
 import { buildSeasonCandidates } from "../../js/roster-season-candidates.js";
+import { emptyCloudState, mergeLocal } from "../../js/roster-cloud-store.js";
+import { createRosterIdResolver } from "../../js/roster-id-resolve.js";
+
+export { CLOUD_STORAGE_KEY } from "../../js/roster-cloud-store.js";
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../../${path}`, import.meta.url), "utf8"));
 const { generationId } = read("src/data/recommended-reference/current.json");
@@ -25,4 +29,10 @@ export function rosterOfFirstTeam() {
     }
   }
   return { ownedHeroes: [...heroes].map((name) => ({ name })), ownedTactics: [...tactics].map((name) => ({ name })), lockedTeams: [], confirmed: true, updatedAt: "2026-11-11T00:00:00.000Z" };
+}
+
+/** Cache kho tài khoản (`CLOUD_STORAGE_KEY`) của `userId` chứa đúng kho `roster` (máy đã đăng nhập đọc kho từ đây). */
+export function cloudCacheOf(roster, userId) {
+  const { state } = mergeLocal(emptyCloudState(userId), { ...roster, tacticOverrides: [] }, createRosterIdResolver(dicts), { now: 1_700_000_000_000 });
+  return { userId: state.userId, cursor: state.cursor, pulledKinds: state.pulledKinds, records: state.records, dirty: state.dirty, rejected: state.rejected };
 }

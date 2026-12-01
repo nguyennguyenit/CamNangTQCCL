@@ -115,9 +115,12 @@ const text2k = (description: string) => z.string().max(2_048).nullable().optiona
 const idText = (description: string) => z.string().max(256).nullable().optional().describe(description);
 const count = (description: string) => z.number().int().nonnegative().describe(description);
 
+const tacticHanViet = text2k("Âm Hán-Việt của chiến pháp, chỉ có khi khác `vi`; không dùng để khớp kho.");
+
 const altTacticSchema = z
   .object({
-    vi: text2k("Tên chiến pháp thay thế theo nguồn."),
+    vi: text2k("Tên chiến pháp thay thế: tên trong game (catalog) khi có tacticId, tên nguồn khi chưa khớp."),
+    hanViet: tacticHanViet,
     tacticId: idText("ID chiến pháp thay thế nếu khớp được."),
     pagePath: z.string().max(512).optional().describe("Trang tra cứu chiến pháp thay thế theo locale."),
   })
@@ -126,7 +129,8 @@ const altTacticSchema = z
 const slotTacticSchema = z
   .object({
     slot: count("Chỉ số ô chiến pháp trên holder."),
-    vi: text2k("Tên chiến pháp tiếng Việt."),
+    vi: text2k("Tên chiến pháp trong game (catalog) khi có tacticId, tên nguồn khi chưa khớp. Khớp kho theo tacticId."),
+    hanViet: tacticHanViet,
     raw: text2k("Tên chiến pháp nguyên bản của nguồn."),
     tacticId: idText("ID chiến pháp nếu nguồn khớp được."),
     pagePath: z.string().max(512).optional().describe("Trang tra cứu chiến pháp theo locale."),
@@ -145,7 +149,8 @@ const summaryHeroSchema = z
         z
           .object({
             slot: count("Chỉ số ô chiến pháp."),
-            vi: text2k("Tên chiến pháp tiếng Việt."),
+            vi: text2k("Tên chiến pháp trong game (catalog) khi có tacticId, tên nguồn khi chưa khớp. Khớp kho theo tacticId."),
+            hanViet: tacticHanViet,
             tacticId: idText("ID chiến pháp nếu khớp được."),
           })
           .strict(),
@@ -218,7 +223,7 @@ function localized(paths: LocalePaths | undefined, loc: Locale): string | undefi
   return paths?.[loc];
 }
 
-function summaryItem(view: TeamSummaryView, loc: Locale, reference: ReferenceSelector): TeamItem {
+function summaryItem(view: TeamSummaryView, loc: Locale, reference: ReferenceSelector, names: TacticNames): TeamItem {
   return {
     reference,
     ref: view.ref,
@@ -236,17 +241,50 @@ function summaryItem(view: TeamSummaryView, loc: Locale, reference: ReferenceSel
     unitTypes: [...view.unitTypes],
     translationStatus: view.translationStatus,
     pagePath: view.pagePath[loc],
-    heroes: view.heroes.map(compactHero),
+    heroes: view.heroes.map((hero) => compactHero(hero, names)),
   };
 }
 
-function compactHero(hero: TeamHeroSummary) {
+function compactHero(hero: TeamHeroSummary, names: TacticNames) {
   return {
     holder: hero.holder,
     heroId: hero.heroId,
     nameVi: hero.nameVi,
-    tactics: hero.tactics.map((tactic) => ({ slot: tactic.slot, vi: tactic.vi, tacticId: tactic.tacticId })),
+    tactics: hero.tactics.map((tactic) => ({ slot: tactic.slot, ...tacticName(names, tactic.tacticId, tactic.vi), tacticId: tactic.tacticId })),
   };
+}
+
+interface TacticCatalogName {
+  viet: string;
+  hanViet: string | null;
+}
+type TacticNames = ReadonlyMap<string, TacticCatalogName>;
+
+/** Một map cho mỗi artifact `tactics` (bất biến trong snapshot). */
+const tacticNameMaps = new WeakMap<object, TacticNames>();
+
+/** tacticId → tên catalog: `viet` là tên trong game, cùng tên với Tra cứu và tqccl_recommend_teams. */
+function tacticNames(ctx: ToolContext): TacticNames {
+  const rows = ctx.snapshot.artifacts.tactics;
+  const cached = tacticNameMaps.get(rows);
+  if (cached) return cached;
+  const map = new Map<string, TacticCatalogName>();
+  for (const row of rows) {
+    const viet = nullableString(row.viet);
+    if (typeof row.id === "string" && viet !== null) map.set(row.id, { viet, hanViet: nullableString(row.hanViet) });
+  }
+  tacticNameMaps.set(rows, map);
+  return map;
+}
+
+/**
+ * Tên một ô chiến pháp: khớp được tacticId thì `vi` luôn là tên trong game của catalog (nguồn đội có lúc ghi Hán-Việt);
+ * chưa khớp thì giữ tên nguồn. `hanViet` tách riêng, chỉ có khi khác `vi`.
+ */
+function tacticName(names: TacticNames, id: unknown, sourceVi: unknown): { vi: string | null; hanViet?: string } {
+  const entry = typeof id === "string" ? names.get(id) : undefined;
+  if (entry === undefined) return { vi: nullableString(sourceVi) };
+  return entry.hanViet === null || entry.hanViet === entry.viet ? { vi: entry.viet } : { vi: entry.viet, hanViet: entry.hanViet };
 }
 
 function viewReference(view: TeamSummaryView, variantId?: string): ReferenceSelector {
@@ -271,17 +309,17 @@ function otherTeamFields(variant: ArtifactRecord): { teamGroupId?: string; optio
 }
 
 /** Mỗi phương án `other` (admitted + đủ dữ liệu như website) là một mục có selector và trang riêng. */
-function expandedItems(pub: PublicationReadModel, views: readonly TeamSummaryView[], loc: Locale): TeamItem[] {
+function expandedItems(pub: PublicationReadModel, views: readonly TeamSummaryView[], loc: Locale, names: TacticNames): TeamItem[] {
   const items: TeamItem[] = [];
   for (const view of views) {
     if (view.collection !== "other") {
-      items.push(summaryItem(view, loc, viewReference(view)));
+      items.push(summaryItem(view, loc, viewReference(view), names));
       continue;
     }
     const detail = pub.getTeam(view.ref) as { variants?: ArtifactRecord[] } | undefined;
     for (const variant of detail?.variants ?? []) {
       if (typeof variant.variantId !== "string") continue;
-      const item = summaryItem(view, loc, viewReference(view, publicVariantId(variant.variantId)));
+      const item = summaryItem(view, loc, viewReference(view, publicVariantId(variant.variantId)), names);
       const holders = Array.isArray(variant.holders) ? (variant.holders as ArtifactRecord[]) : [];
       const resolved = Array.isArray((variant.resolved as ArtifactRecord | undefined)?.heroes) ? (((variant.resolved as ArtifactRecord).heroes as ArtifactRecord[])) : [];
       // Mỗi biến thể dùng chính tướng/tên/bậc của nó, không mượn biến thể đầu.
@@ -302,7 +340,7 @@ function expandedItems(pub: PublicationReadModel, views: readonly TeamSummaryVie
             nameVi: String(holder.displayNameVi ?? holder.nameRaw ?? ""),
             tactics: ((Array.isArray(hero.tactics) ? hero.tactics : []) as ArtifactRecord[]).map((tactic) => ({
               slot: tactic.slot as number,
-              vi: typeof tactic.vi === "string" ? tactic.vi : null,
+              ...tacticName(names, tactic.tacticId, tactic.vi),
               tacticId: typeof tactic.tacticId === "string" ? tactic.tacticId : null,
             })),
           };
@@ -373,6 +411,7 @@ function stringList(value: unknown): string[] {
 
 function engineItem(ctx: ToolContext, team: ArtifactRecord, configId?: string): TeamItem {
   const resolve = engineHeroNames(ctx);
+  const names = tacticNames(ctx);
   const id = text(team.id);
   const heroes = (Array.isArray(team.heroes) ? team.heroes : []) as ArtifactRecord[];
   return {
@@ -393,11 +432,10 @@ function engineItem(ctx: ToolContext, team: ArtifactRecord, configId?: string): 
       holder,
       heroId: resolve.hero(text(hero.name)),
       nameVi: text(hero.name),
-      tactics: ((Array.isArray(hero.tactics) ? hero.tactics : []) as ArtifactRecord[]).map((tactic, slot) => ({
-        slot,
-        vi: text(tactic.name),
-        tacticId: resolve.tactic(text(tactic.name)),
-      })),
+      tactics: ((Array.isArray(hero.tactics) ? hero.tactics : []) as ArtifactRecord[]).map((tactic, slot) => {
+        const id = resolve.tactic(text(tactic.name));
+        return { slot, ...tacticName(names, id, tactic.name), tacticId: id };
+      }),
     })),
   };
 }
@@ -492,7 +530,7 @@ export async function handleFindTeams(ctx: ToolContext, rawInput: unknown) {
       ...(input.sourceCategoryId === undefined ? {} : { sourceCategoryId: input.sourceCategoryId }),
       ...(query === "" ? {} : { query }),
     });
-    const items = expandedItems(pub, views, loc);
+    const items = expandedItems(pub, views, loc, tacticNames(ctx));
     all = heroes.length === 0 ? items : matchPublicItems(items, heroes, minHeroes);
   }
 
@@ -864,7 +902,7 @@ function qilueSection(pub: PublicationReadModel, raw: unknown): z.infer<typeof q
   };
 }
 
-function buildRecommended(pub: PublicationReadModel, selector: ReferenceSelector, loc: Locale): TeamParts {
+function buildRecommended(pub: PublicationReadModel, selector: ReferenceSelector, loc: Locale, names: TacticNames): TeamParts {
   const ref = `recommended:${selector.sourceConfigId}`;
   const detail = pub.getTeam(ref);
   const summary = pub.teams.find((team) => team.ref === ref);
@@ -893,7 +931,7 @@ function buildRecommended(pub: PublicationReadModel, selector: ReferenceSelector
         const path = tacticPath(pub, match?.tacticId, loc);
         return {
           slot: index,
-          vi: nullableString(vi[index]),
+          ...tacticName(names, match?.tacticId, vi[index]),
           raw: nullableString(rawName),
           tacticId: typeof match?.tacticId === "string" ? match.tacticId : null,
           ...(path === undefined ? {} : { pagePath: path }),
@@ -921,7 +959,7 @@ function buildRecommended(pub: PublicationReadModel, selector: ReferenceSelector
   const qilue = qilueSection(pub, detail.qilue);
   return {
     team: {
-      ...itemHeader(summary, loc, selector),
+      ...itemHeader(summary, loc, selector, names),
       sourceSeasonNameVi: nullableString(record.sourceSeasonNameVi),
       alternativeHoldersRaw: stringList(record.alternativeHoldersRaw),
       // Cấu hình gốc chưa đổi ô: điểm nguồn đi cùng đúng cấu hình này.
@@ -935,12 +973,12 @@ function buildRecommended(pub: PublicationReadModel, selector: ReferenceSelector
   };
 }
 
-function itemHeader(summary: TeamSummaryView, loc: Locale, selector: ReferenceSelector) {
-  const { heroes: _heroes, heroHit: _a, tacticHit: _b, total: _c, score: _score, ...header } = summaryItem(summary, loc, selector);
+function itemHeader(summary: TeamSummaryView, loc: Locale, selector: ReferenceSelector, names: TacticNames) {
+  const { heroes: _heroes, heroHit: _a, tacticHit: _b, total: _c, score: _score, ...header } = summaryItem(summary, loc, selector, names);
   return header;
 }
 
-function buildOther(pub: PublicationReadModel, selector: ReferenceSelector, loc: Locale): TeamParts {
+function buildOther(pub: PublicationReadModel, selector: ReferenceSelector, loc: Locale, names: TacticNames): TeamParts {
   const ref = `other:${selector.legacyTeamId}`;
   const detail = pub.getTeam(ref) as { variants?: ArtifactRecord[] } | undefined;
   const summary = pub.teams.find((team) => team.ref === ref);
@@ -963,11 +1001,11 @@ function buildOther(pub: PublicationReadModel, selector: ReferenceSelector, loc:
       note: nullableString(holder.notesRaw),
       tactics: asRecords(hero.tactics).map((tactic) => ({
         slot: tactic.slot as number,
-        vi: nullableString(tactic.vi),
+        ...tacticName(names, tactic.tacticId, tactic.vi),
         tacticId: typeof tactic.tacticId === "string" ? tactic.tacticId : null,
         ...(tacticPath(pub, tactic.tacticId, loc) === undefined ? {} : { pagePath: tacticPath(pub, tactic.tacticId, loc)! }),
         alternatives: asRecords(tactic.alternatives).map((alt) => ({
-          vi: nullableString(alt.vi),
+          ...tacticName(names, alt.tacticId, alt.vi),
           tacticId: typeof alt.tacticId === "string" ? alt.tacticId : null,
           ...(tacticPath(pub, alt.tacticId, loc) === undefined ? {} : { pagePath: tacticPath(pub, alt.tacticId, loc)! }),
         })),
@@ -1004,7 +1042,7 @@ function buildOther(pub: PublicationReadModel, selector: ReferenceSelector, loc:
   };
   return {
     team: {
-      ...itemHeader(summary, loc, { ...selector, legacyVariantId: publicVariantId(String(variant.variantId)) }),
+      ...itemHeader(summary, loc, { ...selector, legacyVariantId: publicVariantId(String(variant.variantId)) }, names),
       nickname: nullableString(variant.nickname),
       recommended: variant.recommended === true,
       ...otherTeamFields(variant),
@@ -1018,7 +1056,7 @@ function buildOther(pub: PublicationReadModel, selector: ReferenceSelector, loc:
   };
 }
 
-function buildKhaiHoang(pub: PublicationReadModel, selector: ReferenceSelector, loc: Locale): TeamParts {
+function buildKhaiHoang(pub: PublicationReadModel, selector: ReferenceSelector, loc: Locale, names: TacticNames): TeamParts {
   const ref = `khaihoang:${selector.khaiHoangTeamId}`;
   const detail = pub.getTeam(ref);
   const summary = pub.teams.find((team) => team.ref === ref);
@@ -1039,7 +1077,7 @@ function buildKhaiHoang(pub: PublicationReadModel, selector: ReferenceSelector, 
         note: nullableString(source.note) ?? nullableString(source.buildNote),
         tactics: asRecords(hero.tactics).map((tactic) => ({
           slot: tactic.slot as number,
-          vi: nullableString(tactic.vi),
+          ...tacticName(names, tactic.tacticId, tactic.vi),
           raw: null,
           tacticId: typeof tactic.tacticId === "string" ? tactic.tacticId : null,
           ...(tacticPath(pub, tactic.tacticId, loc) === undefined ? {} : { pagePath: tacticPath(pub, tactic.tacticId, loc)! }),
@@ -1073,7 +1111,7 @@ function buildKhaiHoang(pub: PublicationReadModel, selector: ReferenceSelector, 
   const guide = allowGuide(team.guide);
   return {
     team: {
-      ...itemHeader(summary, loc, selector),
+      ...itemHeader(summary, loc, selector, names),
       nameVi: nullableString(team.title) ?? summary.nameVi,
       context: { period: nullableString(team.period), region: nullableString(team.region), season: nullableString(detail.season), commanderBefore: nullableString(team.commanderBefore), commanderAfter: nullableString(team.commanderAfter) },
       heroes,
@@ -1090,6 +1128,7 @@ function buildEngine(ctx: ToolContext, selector: ReferenceSelector, seasonContex
   const teamId = requested.startsWith("team:") ? requested.slice("team:".length) : requested;
   if (selector.configId !== undefined && seasonContext === undefined) throw fail("INVALID_REQUEST", ["reference.configId"]);
   const resolve = engineHeroNames(ctx);
+  const names = tacticNames(ctx);
   const named = (team: ArtifactRecord, configId?: string) => {
     const item = engineItem(ctx, team, configId);
     return { item, heroes: asRecords(team.heroes) };
@@ -1100,12 +1139,18 @@ function buildEngine(ctx: ToolContext, selector: ReferenceSelector, seasonContex
       heroId: resolve.hero(text(hero.name)),
       nameVi: nullableString(hero.name),
       note: nullableString(hero.note),
-      tactics: asRecords(hero.tactics).map((tactic, slot) => ({
-        slot,
-        vi: nullableString(tactic.name),
-        tacticId: resolve.tactic(text(tactic.name)),
-        alternatives: stringList(tactic.alternatives).map((name) => ({ vi: name, tacticId: resolve.tactic(name) })),
-      })),
+      tactics: asRecords(hero.tactics).map((tactic, slot) => {
+        const id = resolve.tactic(text(tactic.name));
+        return {
+          slot,
+          ...tacticName(names, id, tactic.name),
+          tacticId: id,
+          alternatives: stringList(tactic.alternatives).map((name) => {
+            const altId = resolve.tactic(name);
+            return { ...tacticName(names, altId, name), tacticId: altId };
+          }),
+        };
+      }),
       books: asRecords(hero.books).map((book, slot) => ({ slot, vi: nullableString(book.name), raw: null, bookId: null })),
       alternatives: stringList(hero.alternatives).map((name) => ({ vi: name, heroId: resolve.hero(name) })),
     }));
@@ -1182,10 +1227,11 @@ export async function handleGetTeam(ctx: ToolContext, rawInput: unknown) {
   if (selector.collection === "engine") parts = buildEngine(ctx, selector, seasonContext);
   else {
     const pub = ctx.publication();
+    const names = tacticNames(ctx);
     parts =
-      selector.collection === "recommended" ? buildRecommended(pub, selector, loc)
-      : selector.collection === "other" ? buildOther(pub, selector, loc)
-      : buildKhaiHoang(pub, selector, loc);
+      selector.collection === "recommended" ? buildRecommended(pub, selector, loc, names)
+      : selector.collection === "other" ? buildOther(pub, selector, loc, names)
+      : buildKhaiHoang(pub, selector, loc, names);
   }
 
   const sections = (

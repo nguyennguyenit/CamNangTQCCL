@@ -5,7 +5,7 @@
 
 import { localePath, withLocale } from '../../js/i18n.js';
 import { khaihoangTableTree, seasonCoexistGroup, t } from '../../js/render.js';
-import { projectRecommendedRows, referenceSectionState } from '../../js/recommended-reference-state.js';
+import { ROSTER_SORT_EASIEST, projectRecommendedRows, referenceSectionState } from '../../js/recommended-reference-state.js';
 import { otherTeamListEntries } from '../../js/other-team-groups.js';
 import { coexistTeamCard, recommendedListTrees } from '../../js/recommended-reference-render.js';
 import { coexistGroups, coexistScenarioIds, readSeasonQuery } from '../../js/season-ui-state.js';
@@ -25,6 +25,10 @@ import {
 } from '../../js/team-filter-section.js';
 import { activeFilterCount, referenceEmptyHidden, referenceMoreHidden, referenceShellTree } from '../../js/reference-shell-tree.js';
 import { disableControls } from '../../js/view-tree.js';
+import { rosterBarPrepaintTrees } from '../../js/roster-list-badges.js';
+import { rosterPrepaintMark } from './roster-bar-prepaint-mark.js';
+import { ROSTER_SCAN_STORAGE_KEY } from '../../js/roster-scan-state.js';
+import { CLOUD_STORAGE_KEY, MAIN_BOX_ID } from '../../js/roster-cloud-store.js';
 
 /**
  * Nút dựng sẵn mà sự kiện chỉ có sau khi `js/app.js` / `js/khaihoang-detail.js` gắn (chip chiến pháp "tìm", chip cấu hình
@@ -89,6 +93,8 @@ export function recommendedSectionTrees({ family, rows, payload, registry, local
         moreHidden: referenceMoreHidden(limit, filtered.length),
         moreTrees: referenceMoreTrees(),
         viewTree,
+        // Đội chuẩn: thanh kho có sẵn chỗ trước khi kho được đọc (#181); Đội khác không có thanh kho.
+        rosterBarTrees: other ? null : rosterBarPrepaintTrees(),
         lock,
       }),
     ];
@@ -190,6 +196,10 @@ const SECTION_PATHS = { 'team-chuan': '/doi-chuan/', 'team-khac': '/doi-khac/', 
  * (`disclosures.filters === true`) thì gắn `data-ssr-filters-open` để CSS mở sẵn panel trên mobile, khỏi đẩy danh sách xuống
  * khi app.js mở lại panel. Panel lọc không phụ thuộc danh sách nên mở sớm cả khi URL có `kho`/`xep` (chỉ thẻ đích, focus và cuộn
  * chờ kho tới, xem `restoreReturnState`). Dấu này do `setFiltersExpanded` và `finally` của `main()` gỡ.
+ *
+ * Đội chuẩn còn đoán trạng thái kho của máy (`rosterPrepaintMark`, đọc storage đồng bộ) và gắn `data-ssr-roster` khi khác mặc định
+ * (khách chưa có kho): CSS dựa vào dấu đó cho thanh kho dựng sẵn đúng dạng và đúng chiều cao trước khi app.js đọc được kho, nên
+ * danh sách không bị đẩy xuống khi kho tới (#181). Dấu này do `paintRosterBar` gỡ khi kho được trao lần đầu.
  */
 export function ssrStaleGuardScript(section) {
   const teamList = section === 'team-chuan' || section === 'team-khac';
@@ -202,6 +212,8 @@ export function ssrStaleGuardScript(section) {
     returnKey: section === 'khaihoang' ? TEAM_RETURN_STORAGE_KEY : null,
     // Chỉ hai trang có khung lọc dựng sẵn mới đọc snapshot của panel lọc: script (và HTML) của Cùng Tồn / Khai hoang giữ nguyên.
     ...(teamList ? { openKey: TEAM_RETURN_STORAGE_KEY, allowed: SECTION_QUERY_KEYS[SECTION_PATHS[section]] } : {}),
+    // Khoá dấu phiên trùng `SESSION_HINT_KEY` của `js/community-api.js` (module trình duyệt, không nạp lúc build).
+    ...(section === 'team-chuan' ? { roster: { session: 'tqccl:community-session', cloud: CLOUD_STORAGE_KEY, scan: ROSTER_SCAN_STORAGE_KEY, mainBox: MAIN_BOX_ID, sortKey: 'xep', sortValue: ROSTER_SORT_EASIEST } } : {}),
   };
   // Khối thứ hai độc lập với khối `data-ssr-stale` (lỗi ở khối này không làm mất khối kia).
   const openBlock = teamList
@@ -211,6 +223,9 @@ export function ssrStaleGuardScript(section) {
       + `for(i=0;i<o.length&&!hit;i++){x=o[i];if(x&&x.version===1&&typeof x.url==='string'){try{if(n(x.url)===cur)hit=x;}catch(e){}}}`
       + `if(hit&&hit.disclosures&&hit.disclosures.filters===true)document.getElementById(c.id).dataset.ssrFiltersOpen='';}catch(e){}`
     : '';
+  const rosterBlock = section === 'team-chuan'
+    ? `try{var rm=(${rosterPrepaintMark.toString()})(localStorage,location.search,c.roster);if(rm)document.getElementById(c.id).dataset.ssrRoster=rm;}catch(e){}`
+    : '';
   return `(function(c){try{var q=new URLSearchParams(location.search),s=c.keys.some(function(k){return q.has(k);});`
     + `if(!s&&c.viewKey){s=c.otherViews.indexOf(localStorage.getItem(c.viewKey))>=0;}`
     + `if(!s&&c.returnKey){var r=[history.state&&history.state.teamReturn];try{r.push(JSON.parse(sessionStorage.getItem(c.returnKey)));}catch(e){}`
@@ -218,5 +233,6 @@ export function ssrStaleGuardScript(section) {
     + `&&new URL(x.url,location.href).pathname===location.pathname;});}`
     + `if(s)document.getElementById(c.id).dataset.ssrStale='';}catch(e){}`
     + openBlock
+    + rosterBlock
     + `})(${JSON.stringify(config)});`;
 }

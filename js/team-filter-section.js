@@ -334,8 +334,9 @@ export function createRecommendedSection({mount,family,onQuery,onReplaceQuery=on
   /** Khóa `data-reference-key` của một mục: thẻ team Đội khác mang khóa của phương án đại diện. */
   const itemKey=item=>referenceRowKey(other ? item.displayRecord : item);
   // Kho của người xem (chỉ Đội chuẩn): `undefined` = chưa biết, `null` = máy chưa có kho, hàm = mùa → độ phủ kho
-  // (`buildListCoverage`). `coverage` là độ phủ của mùa đang xem; `null` khi không gắn badge được.
-  let rosterSource, coverage=null, updated=false;
+  // (`buildListCoverage`). `coverage` là độ phủ của mùa đang xem; `null` khi không gắn badge được. `rosterGiven`: app.js đã
+  // trao kho ít nhất một lần (`setRoster`), kể cả trao lại `undefined` khi lỗi hay khi hỏi lại phiên.
+  let rosterSource, coverage=null, updated=false, rosterGiven=false;
   // Trạng thái mở/đóng vừa khôi phục khi quay lại từ trang chi tiết; dùng lại nếu kho tới sau và làm danh sách dựng lại.
   let restoredDisclosures=null;
   const openFacets=new Set();
@@ -479,8 +480,44 @@ export function createRecommendedSection({mount,family,onQuery,onReplaceQuery=on
     seasonStatus.hidden=selected!==registry.defaultSourceSeasonId;
   }
 
-  /** Thanh kho phía trên danh sách: tóm tắt + nút lọc/sắp khi có kho, một dòng dẫn khi máy chưa có kho. */
+  // Chỗ giữ của thanh kho (`min-height` bằng chiều cao bản dựng sẵn) và ResizeObserver gỡ nó khi bề rộng thanh đổi; `null` khi không giữ.
+  let reservation=null;
+
+  /** Gỡ chỗ giữ: thanh kho về chiều cao tự nhiên. */
+  function releaseReservation() {
+    if (!reservation) return;
+    reservation.disconnect();
+    reservation=null;
+    rosterBar.style.removeProperty('min-height');
+  }
+
+  /**
+   * Thanh thật vừa thay khung giữ chỗ của máy có kho và thấp hơn nó (số giữ chỗ rộng hơn số thật): giữ chiều cao `height` của khung để
+   * danh sách không bị kéo lên. Chỗ giữ chỉ che đúng lần thay này: lần vẽ thanh kế tiếp (`paintRosterBar`) hay bề rộng thanh đổi
+   * (xoay máy, đổi cỡ cửa sổ: chiều cao cũ không còn nghĩa ở bố cục mới) thì gỡ.
+   */
+  function reserveRosterBar(height) {
+    const {width,height:natural}=rosterBar.getBoundingClientRect();
+    if (height-natural<=0.5) return;
+    rosterBar.style.minHeight=`${height}px`;
+    reservation=new ResizeObserver(()=>{
+      if (Math.abs(rosterBar.getBoundingClientRect().width-width)>0.5) releaseReservation();
+    });
+    reservation.observe(rosterBar);
+  }
+
+  /**
+   * Thanh kho phía trên danh sách: tóm tắt + nút lọc/sắp khi có kho, một dòng dẫn khi máy chưa có kho.
+   * Bản dựng sẵn của Đội chuẩn đã vẽ thanh trước (`data-state="prepaint"`, dạng do script bảo vệ đoán qua `data-ssr-roster` của mount):
+   * giữ nguyên nó tới khi kho được trao lần đầu để danh sách không bị đẩy (#181). Thanh thật thay khung giữ chỗ của máy có kho thì
+   * giữ chiều cao của khung (`reserveRosterBar`) tới lần vẽ thanh kế tiếp; mọi lần vẽ khác bắt đầu bằng việc gỡ chỗ giữ đó.
+   */
   function paintRosterBar() {
+    const prepaint=rosterBar.dataset.state==='prepaint';
+    if (prepaint && !rosterGiven) return;
+    const reserved=prepaint && (mount.dataset.ssrRoster || '').split(' ').includes('ready') ? rosterBar.getBoundingClientRect().height : 0;
+    delete mount.dataset.ssrRoster;
+    releaseReservation();
     if (family!=='recommended' || rosterSource===undefined || (rosterSource && !coverage)) {
       rosterBar.hidden=true;
       rosterBar.removeAttribute('data-state');
@@ -499,6 +536,7 @@ export function createRecommendedSection({mount,family,onQuery,onReplaceQuery=on
       rosterControlNodes({filter:state.rosterFilter,sort:state.rosterSort,summary:narrowingCount(state) ? null : coverage.summary,onChange:change=>{trackRosterChange(change); onQuery(change);}}),
     );
     rosterBar.dataset.state='ready';
+    if (reserved) reserveRosterBar(reserved);
     if (focused) rosterBar.querySelector(`[data-focus-key="${CSS.escape(focused)}"]`)?.focus({preventScroll:true});
   }
 
@@ -669,6 +707,7 @@ export function createRecommendedSection({mount,family,onQuery,onReplaceQuery=on
     /** Trao kho của người xem: `null` = máy chưa có kho; hàm `seasonId => độ phủ` = có kho. Vẽ lại nếu danh sách đã dựng. */
     setRoster(source){
       rosterSource=source;
+      rosterGiven=true;
       if (!updated) return;
       const previousKey=listKey;
       render({keepSameList:true});
