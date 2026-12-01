@@ -179,6 +179,9 @@ export function normalizeTeamCandidate(
     return seasonContext ? { ...slot, slotId: `slot:${key}:${index}` } : slot;
   });
   const redCopyScore = redStarBonus(heroSlots, redByHero);
+  const slots = tacticSlots(team, heroSlots, tacticIdOf, minTacticsPerHero);
+  // Ô không kiểm được (tên chưa đối chiếu, hoặc ô nguồn chưa đọc được): đội càng nhiều ô này càng xếp sau.
+  const unresolvedCount = slots.filter((slot) => slot.unresolved).length;
   return {
     team,
     ...(seasonContext ? { candidateKey: key, configId: team.configId, seasonContext } : {}),
@@ -186,22 +189,26 @@ export function normalizeTeamCandidate(
     tierRankings: [...rankings],
     heroSlots,
     requiredHeroes: heroSlots.map((slot) => slot.alternatives[0].displayName),
-    tacticSlots: tacticSlots(team, heroSlots, tacticIdOf, minTacticsPerHero),
+    tacticSlots: slots,
     redCopyScore,
-    rankingTuple: [TIER_RANK.get(tier) ?? Number.MAX_SAFE_INTEGER, -redCopyScore, String(key || "")],
+    unresolvedCount,
+    rankingTuple: [TIER_RANK.get(tier) ?? Number.MAX_SAFE_INTEGER, unresolvedCount, -redCopyScore, String(key || "")],
   };
 }
 
 /**
- * "Nhiều hột" (`redStars`) xếp số hột đỏ trước bậc; "Meta" giữ bậc trước, hột chỉ để phân định.
+ * "Nhiều hột" (`redStars`) xếp đội ít ô chưa kiểm được trước, rồi số hột đỏ, rồi bậc: đội thiếu ô (ví dụ đội YouTube
+ * chưa đọc được chiến pháp) cần ít món hơn nên không được chiếm chỗ của đội đủ chiến pháp. "Meta" giữ bậc trước, rồi
+ * số ô chưa kiểm được; hột chỉ để phân định.
  * Bản đã thay (`substituted`, món bù do người dùng chọn) xếp sau đội cùng bậc không bị thay.
  */
 function compareCandidates(a, b, mode) {
   const tier = (TIER_RANK.get(a.tier) ?? Number.MAX_SAFE_INTEGER) - (TIER_RANK.get(b.tier) ?? Number.MAX_SAFE_INTEGER);
+  const unresolved = a.unresolvedCount - b.unresolvedCount;
   const substituted = Number(a.substituted === true) - Number(b.substituted === true);
   const red = b.redCopyScore - a.redCopyScore;
   return (
-    (mode === "redStars" ? red || tier || substituted : tier || substituted || red) ||
+    (mode === "redStars" ? unresolved || red || tier || substituted : tier || unresolved || substituted || red) ||
     (a.seasonContext ? compareSeasonIds(a.candidateKey, b.candidateKey) : String(a.team.id || "").localeCompare(String(b.team.id || "")))
   );
 }
@@ -420,7 +427,9 @@ function makeEntry(candidate, heroUse, tacticUse, experimentalUntiered) {
     originalTier: candidate.tier,
     experimentalUntiered: experimentalUntiered === true && candidate.tier === "",
     source: "team",
-    // Bản đã thay xếp sau đội cùng bậc không bị thay (phần tử 1 của tuple).
+    redCopyScore: candidate.redCopyScore,
+    unresolvedCount: candidate.unresolvedCount,
+    // Bản đã thay xếp sau đội cùng bậc không bị thay (phần tử 1 của tuple), sau đó tới số ô chưa kiểm được.
     rankingTuple: [tierRank, substitutions.length > 0 ? 1 : 0, ...rest],
   };
 }
@@ -600,9 +609,11 @@ function searchPortfolio(
       return portfolio.length > currentBest.length;
     }
     if (mode === "redStars") {
-      // rankingTuple[2] = -redCopyScore của đội (xem normalizeTeamCandidate/makeEntry); đội khóa không tính.
-      const redTotal = (entries) => entries.reduce((sum, entry) => sum - (entry.locked ? 0 : entry.rankingTuple[2]), 0);
-      const difference = redTotal(portfolio) - redTotal(currentBest);
+      // Đội khóa không tính. Ít ô chưa kiểm được hơn thắng trước khi so hột: đội thiếu ô không đẩy đội đủ chiến pháp ra.
+      const total = (entries, field) => entries.reduce((sum, entry) => sum + (entry.locked ? 0 : entry[field] || 0), 0);
+      const unresolved = total(currentBest, "unresolvedCount") - total(portfolio, "unresolvedCount");
+      if (unresolved !== 0) return unresolved > 0;
+      const difference = total(portfolio, "redCopyScore") - total(currentBest, "redCopyScore");
       if (difference !== 0) return difference > 0;
     }
     const tuples = portfolio
@@ -708,8 +719,7 @@ function metaKey(portfolio) {
     if (entry.tier === "T0") t0++;
     const modified = entry.variantUnrated === true || (entry.usedAlternatives || []).length > 0;
     if (!modified && Number.isFinite(entry.team?.score)) score += entry.team.score;
-    // rankingTuple[2] = -redCopyScore (xem normalizeTeamCandidate/makeEntry).
-    red -= entry.rankingTuple?.[2] ?? 0;
+    red += entry.redCopyScore || 0;
   }
   return [top, t0, portfolio.length, score, red];
 }

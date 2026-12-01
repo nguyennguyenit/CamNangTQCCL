@@ -1,5 +1,11 @@
 # Project Changelog
 
+## 2026-12-01 (Gợi ý đội: đội cũ thiếu chiến pháp không chiếm chỗ ở chế độ Nhiều hột, #135)
+
+- Fixed: chế độ "Nhiều hột" xếp đội theo số ô chiến pháp chưa kiểm được (ô nguồn chưa đọc được `?` và tên chưa đối chiếu) trước số hột; full-box so tổng số ô này trước tổng hột khi cùng số đội. Đội YouTube thiếu chiến pháp (`unreconciled`, vẫn không bao giờ `build-now`) chỉ lấp chỗ trống, không đẩy đội đủ 6 chiến pháp ra. "Meta" xếp số ô này ngay sau bậc. `rankingTuple` có thêm phần tử số ô chưa kiểm được sau bậc; entry mang `redCopyScore`, `unresolvedCount`. Engine dùng chung với MCP nên `WORKFLOW_BUILD_ID` đổi.
+- Fixed: ô "?" trên thẻ kết quả ghi "chưa đọc được từ nguồn" (zh 来源未能识别, ja 出典から読み取れず) thay vì "chưa đối chiếu"; ghi chú dưới thẻ đếm số ô chưa đọc được, tên chưa đối chiếu vẫn liệt kê theo tên. Chữ mới `authored-vi` qua gate dịch (`ui:roster/tactic-unread`, `ui:roster/tactic-unread-note`); re-pin hash `js/roster-recommend-ui.js`, baseline inventory 76818 → 76820, publish generation Đội chuẩn `44b4c80f…` (prune `8e449aef…`), rebind giữ 1681/443 handle, receipt không đổi.
+- Tests: `tests-js/roster-season-candidates.test.mjs` (Nhiều hột, greedy và full-box), `tests-js/roster-unresolved-tactic-labels.test.mjs`.
+
 ## 2026-11-26 (Đội chuẩn / Đội khác: dựng sẵn khung bộ lọc lúc build, hết nhảy bố cục khi boot)
 
 - Changed: build phát sẵn cả khung bộ lọc quanh danh sách của `/doi-chuan/` và `/doi-khac/` (vi/zh/ja) ở trạng thái mặc định: ô chọn mùa (Đội khác là nhãn mùa tĩnh), thanh công cụ, sidebar lọc có chip đã đếm và hàng "Xem thêm". Trước đó `recommendedSectionTrees` chỉ phát đầu mục và danh sách; phần còn lại do `createRecommendedSection` dựng sau khi `js/app.js` tải xong dữ liệu, nên lúc boot danh sách bị đẩy ngang 308px (cột sidebar 272px + gap 36px) và xuống một hàng thanh công cụ (nợ ghi ở `plans/261015-1658-seo-ai-render-san/reports/phase-02.md`). Plan `plans/261126-0819-dung-san-khung-bo-loc-doi-chuan-doi-khac/` (3 phase).

@@ -317,3 +317,30 @@ test("đội gốc thiếu một ô vẫn phải đủ món ở các ô còn l�
   assert.equal(short.status, "unreconciled");
   assert.deepEqual(short.unresolvedTactics, ["?"]);
 });
+
+test("Nhiều hột: đội cũ thiếu chiến pháp (YouTube, unreconciled) không đẩy đội đủ 6 chiến pháp ra dù nhiều hột hơn", () => {
+  const full = [["Đồng Lòng Hợp Sức", "Hợp Quân Tụ Chúng"], ["Thiêu Đốt Doanh Lũy", "Vạn Quân Đoạt Soái"], ["Lấy Nhàn Chờ Mệt", "Trận Nhạn Hành"]];
+  const team = (id, heroes, tactics = heroes.map(() => [])) => ({
+    id, source: "team-intro", unitType: ["Cung"],
+    heroes: heroes.map((name, index) => ({ name, tactics: tactics[index].map((tactic) => ({ name: tactic, alternatives: [] })) })),
+  });
+  const complete = team("du-6", ["Tào Tháo", "Lục Tốn", "SP Điêu Thuyền"], full);
+  // Dùng chung Tào Tháo với đội đủ: chỉ một trong hai vào được danh sách.
+  const rival = team("youtube-rival", ["Tào Tháo", "Tướng D", "Tướng E"]);
+  const separate = team("youtube-rieng", ["Tướng F", "Tướng G", "Tướng H"]);
+  const ownedHeroes = [
+    ...["Tào Tháo", "Lục Tốn", "SP Điêu Thuyền"].map((name) => ({ name, redStars: 0 })),
+    ...["Tướng D", "Tướng E", "Tướng F", "Tướng G", "Tướng H"].map((name) => ({ name, redStars: 5 })),
+  ];
+  for (const fullBox of [false, true]) {
+    const { portfolioTeams } = recommendRoster({
+      seasonTeams: [], seasonTier: [], legacyTeams: [rival, separate, complete], legacyTier: [], mode: "redStars", fullBox,
+      ownedHeroes, ownedTactics: full.flat(),
+    });
+    assert.deepEqual(portfolioTeams.map((entry) => [entry.team.id, entry.status]), [
+      ["du-6", "build-now"],
+      // Đội thiếu ô không tranh tướng vẫn được lấp chỗ trống, xếp sau và không bao giờ build-now.
+      ["youtube-rieng", "unreconciled"],
+    ], `fullBox=${fullBox}`);
+  }
+});
