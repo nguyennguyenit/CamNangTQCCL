@@ -72,7 +72,7 @@ Snapshot công khai 2026-09-27:
 
 | ID | Tiêu chí |
 |---|---|
-| AC-01 | `npm run build` tạo `dist/`; preview HTTP tải dữ liệu và mở được cả 9 hash section. |
+| AC-01 | `pnpm run build` tạo `dist/`; preview HTTP tải dữ liệu và mở được cả 9 hash section. |
 | AC-02 | Hai tab team render đúng source và filter không rò dữ liệu giữa tab. |
 | AC-03 | Tracker/scan state round-trip hợp lệ; không serialize ảnh, base64, blob hoặc token. |
 | AC-04 | Vision request hợp lệ đi qua Worker; lỗi origin, token, ảnh, quota và model được trả an toàn. |

@@ -83,7 +83,7 @@ KHÔNG lưu ảnh. Log tối thiểu (đếm, không nội dung). IP chỉ lưu 
 
 ## Setup deploy
 
-1. **Cloudflare account** + cài wrangler: `npm i -g wrangler` rồi `wrangler login`.
+1. **Cloudflare account** + cài wrangler: `pnpm add -g wrangler` rồi `wrangler login`.
 2. **KV namespace**: `wrangler kv namespace create RL` → dán `id` vào `wrangler.toml` (`[[kv_namespaces]] id`).
 3. **Turnstile** (Cloudflare dashboard → Turnstile): tạo site với đủ hostname của site (`tqccl.com`, `www.tqccl.com`, `tqccl.pages.dev`) → lấy **site-key** (public, để vào `js/config.js`) + **secret**.
 4. **Nhà cung cấp AI**: không nằm trong env. Admin cấu hình ở tab **AI** của `/quan-tri/` (community-worker ghi bản ghi
@@ -99,14 +99,14 @@ KHÔNG lưu ảnh. Log tối thiểu (đếm, không nội dung). IP chỉ lưu 
    (không đọc/ghi KV, không gọi Turnstile hay model). Đổi secret làm bộ đếm per-IP bắt đầu lại (TTL 2 giờ).
    Thiếu `AI_CONFIG_SECRET`, sai giá trị (giải mã lỗi), chưa có cấu hình hoặc nhóm của mode không có mắt xích chạy
    được → cũng **503** `Dịch vụ soi ảnh chưa được cấu hình` (không ghi KV, không gọi Turnstile hay model).
-7. **Deploy**: `npm install && npm run deploy`. Dev: copy `.dev.vars.example`→`.dev.vars`, `npm run dev`.
+7. **Deploy**: `pnpm install && pnpm run deploy`. Dev: copy `.dev.vars.example`→`.dev.vars`, `pnpm run dev`.
 
 ## Test
 
 ```bash
-npm install
-npm test          # vitest: handler, schema (M1), guard (H4), rate-limit/cap (H5), Turnstile, danh sách tướng
-npm run typecheck
+pnpm install
+pnpm test          # vitest: handler, schema (M1), guard (H4), rate-limit/cap (H5), Turnstile, danh sách tướng
+pnpm run typecheck
 ```
 
 ## Bộ ảnh chuẩn Soi đội (`eval/`)
@@ -115,12 +115,12 @@ npm run typecheck
 
 ```bash
 EVAL_ENDPOINT=https://api.deepseek.com/chat/completions EVAL_API_KEY=… EVAL_MODEL=deepseek-flash \
-  npm run eval:vision -- --save base                 # lưu output AI vào eval/.cache/base/ (gitignored)
-npm run eval:vision -- --from base                   # chấm lại không tốn token (sau khi sửa từ điển/bộ khớp)
-npm run eval:vision -- --effort high --runs 3        # so effort; --only <tên> chạy một ảnh
+  pnpm run eval:vision --save base                 # lưu output AI vào eval/.cache/base/ (gitignored)
+pnpm run eval:vision --from base                   # chấm lại không tốn token (sau khi sửa từ điển/bộ khớp)
+pnpm run eval:vision --effort high --runs 3        # so effort; --only <tên> chạy một ảnh
 ```
 
-Fixture ảnh client Nhật (trường `locale: "ja"` hoặc tên `*-ja-*`) được gọi AI với `locale: "ja"` (prompt chép nguyên tự dạng Nhật) và chấm bằng chỉ mục có alias tên Nhật nạp từ `data/lookup-ja.json` (`withLocaleAliases`); fixture vi/zh không đổi. Ví dụ: `npm run eval:vision -- --only battle-ja-1`.
+Fixture ảnh client Nhật (trường `locale: "ja"` hoặc tên `*-ja-*`) được gọi AI với `locale: "ja"` (prompt chép nguyên tự dạng Nhật) và chấm bằng chỉ mục có alias tên Nhật nạp từ `data/lookup-ja.json` (`withLocaleAliases`); fixture vi/zh không đổi. Ví dụ: `pnpm run eval:vision --only battle-ja-1`.
 
 Model ngoài catalog `shared/ai-models.ts` cần `EVAL_EFFORT_STYLE=deepseek|openai|none`; `EVAL_TIMEOUT_MS` mặc định 45000. Sửa `VISION_PROMPT` hay đổi effort/timeout của nhóm `teamScan` ở tab AI thì chạy trước với cấu hình cũ (`--save`) làm mốc rồi so. Ảnh người dùng gửi qua nút "Gửi ảnh này" được duyệt ở tab **Soi đội** của `/quan-tri/`; nút "Tải fixture" xuất JSON không có `screen`/`sideCount` (nhãn AI tự đoán không phải đáp án) — tải ảnh, che tên tài khoản, lưu vào `eval/images/` với tên trong trường `image`, điền `screen` (và `sideCount` nếu ảnh có hai phe) sau khi tự xem ảnh.
 

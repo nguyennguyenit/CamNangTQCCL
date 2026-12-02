@@ -28,7 +28,7 @@ fi
 
 for dir in mcp-worker community-worker; do
   if [[ ! -d "$dir/node_modules" ]]; then
-    echo "pre-push: $dir/node_modules is missing; run '(cd $dir && npm ci)' first." >&2
+    echo "pre-push: $dir/node_modules is missing; run '(cd $dir && pnpm install --frozen-lockfile)' first." >&2
     exit 1
   fi
 done
@@ -37,21 +37,21 @@ step() { echo "pre-push: $*" >&2; }
 
 step "mcp-worker: local secrets, workflow build, knowledge bundle, typecheck"
 (cd mcp-worker \
-  && npm run --silent check:local-secrets \
-  && npm run --silent check:workflow-build \
-  && npm run --silent check:knowledge-bundle \
-  && npm run --silent typecheck)
+  && pnpm run --silent check:local-secrets \
+  && pnpm run --silent check:workflow-build \
+  && pnpm run --silent check:knowledge-bundle \
+  && pnpm run --silent typecheck)
 
 step "community-worker: tests, typecheck"
-(cd community-worker && npm test --silent && npm run --silent typecheck)
+(cd community-worker && pnpm test --silent && pnpm run --silent typecheck)
 
 step "python unittest"
 python3 -m unittest discover -s tests
 
 if [[ "$to_main" -eq 1 ]]; then
   step "push to main: build + verify (same gate as pages-deploy.yml)"
-  npm run build
-  npm run verify
+  pnpm run build
+  pnpm run verify
 fi
 
 step "ok"

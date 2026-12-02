@@ -13,7 +13,7 @@ const hookSource = path.join(repoRoot, ".githooks", "pre-push");
 const ZERO = "0".repeat(40);
 const SHA = "a".repeat(40);
 
-// Throwaway git repo + fake npm/python3 that log "<dir> <tool> <args>" and
+// Throwaway git repo + fake pnpm/python3 that log "<dir> <tool> <args>" and
 // exit 1 when the line contains $FAIL_ON.
 function sandbox() {
   const root = mkdtempSync(path.join(tmpdir(), "pre-push-"));
@@ -29,7 +29,7 @@ function sandbox() {
   git("commit", "-q", "-m", "init");
   const bin = path.join(root, ".fakebin");
   mkdirSync(bin);
-  for (const tool of ["npm", "python3"]) {
+  for (const tool of ["pnpm", "python3"]) {
     writeFileSync(
       path.join(bin, tool),
       `#!/bin/sh\nline="$(basename "$PWD") ${tool} $*"\necho "$line" >> "$LOG"\n[ -n "$FAIL_ON" ] && case "$line" in *"$FAIL_ON"*) exit 1;; esac\nexit 0\n`,
@@ -77,12 +77,12 @@ test("all commands passing runs every step in order and exits 0", () => {
     const r = s.run(push("refs/heads/feature"));
     assert.equal(r.status, 0, r.stderr);
     assert.deepEqual(r.lines, [
-      "mcp-worker npm run --silent check:local-secrets",
-      "mcp-worker npm run --silent check:workflow-build",
-      "mcp-worker npm run --silent check:knowledge-bundle",
-      "mcp-worker npm run --silent typecheck",
-      "community-worker npm test --silent",
-      "community-worker npm run --silent typecheck",
+      "mcp-worker pnpm run --silent check:local-secrets",
+      "mcp-worker pnpm run --silent check:workflow-build",
+      "mcp-worker pnpm run --silent check:knowledge-bundle",
+      "mcp-worker pnpm run --silent typecheck",
+      "community-worker pnpm test --silent",
+      "community-worker pnpm run --silent typecheck",
       path.basename(s.root) + " python3 -m unittest discover -s tests",
     ]);
   } finally { s.cleanup(); }
@@ -124,13 +124,13 @@ test("dirty working tree is refused before any command", () => {
   } finally { s.cleanup(); }
 });
 
-test("missing node_modules is refused with npm ci guidance", () => {
+test("missing node_modules is refused with pnpm install guidance", () => {
   const s = sandbox();
   try {
     rmSync(path.join(s.root, "community-worker", "node_modules"), { recursive: true });
     const r = s.run(push("refs/heads/feature"));
     assert.equal(r.status, 1);
-    assert.match(r.stderr, /npm ci/);
+    assert.match(r.stderr, /pnpm install --frozen-lockfile/);
     assert.equal(r.lines.length, 0);
   } finally { s.cleanup(); }
 });
@@ -141,8 +141,8 @@ test("pushing to main also runs build and verify after the always-on steps", () 
     const main = s.run(push("refs/heads/main"));
     assert.equal(main.status, 0, main.stderr);
     const n = main.lines.length;
-    assert.match(main.lines[n - 2], /npm run build$/);
-    assert.match(main.lines[n - 1], /npm run verify$/);
+    assert.match(main.lines[n - 2], /pnpm run build$/);
+    assert.match(main.lines[n - 1], /pnpm run verify$/);
     assert.match(main.lines[n - 3], /python3 -m unittest/);
     rmSync(path.join(s.root, "hook.log"));
     const other = s.run(push("refs/heads/feature"));

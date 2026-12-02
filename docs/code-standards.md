@@ -79,7 +79,7 @@ Chuẩn dự án ưu tiên YAGNI, KISS, DRY; thay đổi nhỏ, test được v�
 - `public/_headers` là nguồn duy nhất của luật cache (shell, trang mục, trang chi tiết, `/zh/*`, `/ja/*`, blog/RSS, bộ llms, JS/CSS/font/data, ảnh tĩnh; mọi asset mutable dùng `max-age=0, must-revalidate`); thêm output công khai mới thì thêm luật và để `tests-js/pages-headers-contract.test.mjs` kiểm, không chép danh sách luật vào docs. Rule `/*` là ngoại lệ duy nhất: đặt `Referrer-Policy: strict-origin-when-cross-origin` cho mọi route vì trang chi tiết đội đọc `document.referrer` cùng origin để dựng nút Quay lại; cùng giá trị chạy ở zone Cloudflare nhưng phải nằm trong repo để test khóa nó.
 - Root và trang con dùng chung `src/layouts/SiteLayout.astro` cùng một `/css/styles.css`; không thêm stylesheet hoặc shell riêng cho trang chi tiết.
 - **Font self-host** nằm ở `public/fonts/` (Be Vietnam Pro 400/500/600/700 + Noto Serif Display 700, subset latin/latin-ext/vietnamese, `font-display: swap`), khai `@font-face` trong `css/styles.css`, và phải có rule cache trong `public/_headers` cùng entry trong verifier; `public/fonts/OFL.txt` giữ license.
-- **CSS chỉ dùng token**: mọi giá trị vi mô lấy từ `docs/design/so-binh-phap/tokens.json` (nguồn duy nhất); `node scripts/design-tokens.mjs --check` phải pass (kể cả ngưỡng tương phản `meta.contrast`, cũng được `tests-js/design-tokens.test.mjs` giữ trong `npm run test:node`) và `node scripts/design-compare.mjs --tokens --phase NN` phải 0 lệch chưa giải thích. Không viết mã màu/px trực tiếp và không giữ lại khối legacy.
+- **CSS chỉ dùng token**: mọi giá trị vi mô lấy từ `docs/design/so-binh-phap/tokens.json` (nguồn duy nhất); `node scripts/design-tokens.mjs --check` phải pass (kể cả ngưỡng tương phản `meta.contrast`, cũng được `tests-js/design-tokens.test.mjs` giữ trong `pnpm run test:node`) và `node scripts/design-compare.mjs --tokens --phase NN` phải 0 lệch chưa giải thích. Không viết mã màu/px trực tiếp và không giữ lại khối legacy.
 - `link rel="canonical"` và `og:url` chỉ khai cho URL công khai ổn định và luôn cùng một giá trị: `src/layouts/SiteLayout.astro` phát từ prop `canonicalUrl`; Landing (`pageKind="landing"`) và 8 trang mục cũng đi qua chính layout đó và truyền pathname sạch của mình (gom mọi biến thể query), cả ba họ trang chi tiết và trang riêng Tra cứu truyền pathname chính nó kèm `og:type="article"`. Link nội bộ tới trang chi tiết trỏ thẳng URL canonical (kèm `variant` chọn nội dung), không `?from=`: Google khuyên link nội bộ trỏ canonical và `from` sinh biến thể URL không có trần. `src/pages/404.astro` chỉ khai `robots=noindex`, không canonical/`og:url`. Mọi trang còn khai `og:site_name` (tên logo), `og:locale=vi_VN` và `og:image` tuyệt đối trỏ `/og-image.png` (kèm kích thước 1200×630); bài blog có ảnh bìa truyền ảnh bìa qua prop `ogImage` (không khai kích thước).
 - `public/robots.txt` và `src/pages/sitemap.xml.ts` là surface crawl công khai: sitemap phát root, 8 đường dẫn mục (`/doi-chuan/`, `/doi-khac/`, `/cung-ton/`, `/khai-hoang/`, `/tra-cuu/`, `/theo-doi-chieu-mo/`, `/soi-doi-tu-anh/`, `/goi-y-doi-tu-kho/`), 7 trang nhóm Tra cứu, trang tĩnh, inventory route của `src/lib/team-detail-routes.ts`, các trang mùa Đội chuẩn của `seasonPages()` và mọi trang riêng Tra cứu của `lookupDetailRoutes()`, cùng bản `/zh` và `/ja` của toàn bộ tập đó (mỗi bộ khai `xhtml:link` hreflang vi, zh-Hans, ja, x-default = bản Việt; tập route ở `mirroredSitemapPaths`), ba trang danh sách blog (`/bai-viet/`, `/zh/bai-viet/`, `/ja/bai-viet/`, cũng là một bộ hreflang; bài viết chỉ ghép cặp khi có bản dịch cùng `translationKey`) và mọi bài viết (bài và trang danh sách blog có `<lastmod>` từ `updatedAt`), và origin công khai duy nhất khai ở `site` của `astro.config.mjs` — robots, sitemap, canonical và `og:url` đều phải khớp origin đó. robots cho phép toàn site cho mọi bot và khai tường minh các bot AI (`GPTBot`, `ClaudeBot`, `PerplexityBot`, `Google-Extended`); chỉ `Disallow` trang quản trị (`/quan-tri/`, `/zh/quan-tri/`, `/ja/quan-tri/`) và `/api/`. Không thêm `Disallow` cho `/js/`, `/css/`, `/data/` vì crawler cần chúng để render.
 - Blog (`src/lib/blog-posts.ts`, `src/lib/blog-seo.ts`, `src/components/blog/`): Markdown render bằng Sätteri (`satteri`, devDependency pin chính xác) với plugin làm sạch — bỏ HTML thô và comment, link chỉ nhận `#`, đường dẫn cùng site, http(s), mailto (link ngoài site thêm `rel="noopener noreferrer"` + tab mới), ảnh chỉ nhận https hoặc đường dẫn cùng site; h1 trong thân bài hạ thành h2. Trang bài phát JSON-LD `BlogPosting` + `BreadcrumbList` (+ `FAQPage` khi có FAQ), hreflang tới bản dịch cùng `translationKey`; nhúng JSON-LD luôn qua `jsonLd()` để thoát `<`/`>`/`&`.
@@ -145,7 +145,7 @@ Chuẩn dự án ưu tiên YAGNI, KISS, DRY; thay đổi nhỏ, test được v�
 - HTTP giữ thứ tự guard rẻ → đắt, server/transport theo request và chỉ đọc allowlisted Worker Static Assets qua `DataSource`.
 - Release phải build deterministic manifest + sáu JSON từ exact Git tree sạch, verify candidate `0%` bằng Version Override, rồi promote duy nhất `100%` dưới expected-current guard.
 - Bearer và Cloudflare token chỉ đi qua managed environment ở đúng step tiêu thụ; không argv/query/log/artifact. Gate phải từ chối file secret tạm chưa dọn.
-- `npm run check` không được gọi live deploy. `.github/workflows/mcp-gate.yml` là browser CI owner duy nhất; `npm run check:repository` phải bao phủ MCP, Astro build/dist/`npm run verify`/E2E, JS, Python, Vision Worker và Wrangler dry-run. `.github/workflows/mcp-release.yml` chỉ chạy gate phạm vi Worker (`npm run check`, `test:worker`, `deploy:dry-run`) trước release; `push.paths` của nó phải phủ mọi đầu vào Worker (test `workflow-release-contract` giữ điều này).
+- `pnpm run check` không được gọi live deploy. `.github/workflows/mcp-gate.yml` là browser CI owner duy nhất; `pnpm run check:repository` phải bao phủ MCP, Astro build/dist/`pnpm run verify`/E2E, JS, Python, Vision Worker và Wrangler dry-run. `.github/workflows/mcp-release.yml` chỉ chạy gate phạm vi Worker (`pnpm run check`, `test:worker`, `deploy:dry-run`) trước release; `push.paths` của nó phải phủ mọi đầu vào Worker (test `workflow-release-contract` giữ điều này).
 - MCP core coverage (`src/data`, `src/domain`, `src/research`) phải đạt statements/lines/functions 80% và branches 70%; không hạ threshold để né regression.
 
 ## Quy ước tên và tài liệu
@@ -160,15 +160,15 @@ Chuẩn dự án ưu tiên YAGNI, KISS, DRY; thay đổi nhỏ, test được v�
 Chạy test hẹp trước, rồi full gate khi đổi contract chung:
 
 ```bash
-npm run check
-npm run build
-npm run test:dist
-npm run verify
-npm run test:e2e
-npm run test:node
+pnpm run check
+pnpm run build
+pnpm run test:dist
+pnpm run verify
+pnpm run test:e2e
+pnpm run test:node
 python3 -m unittest discover -s tests
-(cd worker && npm ci && npm test && npm run typecheck)
-(cd mcp-worker && npm ci && npm run check:repository)
+(cd worker && pnpm install --frozen-lockfile && pnpm test && pnpm run typecheck)
+(cd mcp-worker && pnpm install --frozen-lockfile && pnpm run check:repository)
 ```
 
 Không che test/lint/type error và không làm yếu assertion để hợp thức hóa regression.

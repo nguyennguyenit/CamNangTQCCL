@@ -13,7 +13,7 @@
   // same-zone đi thẳng origin và trả 522. Mọi fetch khác của Worker (GitHub, Turnstile, nhà cung cấp AI) vốn ra Internet.
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "observability": { "enabled": true },
-  // D1 tạo bằng `npx wrangler d1 create tqccl-community` (APAC).
+  // D1 tạo bằng `pnpm exec wrangler d1 create tqccl-community` (APAC).
   "d1_databases": [
     {
       "binding": "DB",
@@ -22,7 +22,7 @@
       "migrations_dir": "migrations"
     }
   ],
-  // R2: `npx wrangler r2 bucket create tqccl-community-media`.
+  // R2: `pnpm exec wrangler r2 bucket create tqccl-community-media`.
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "tqccl-community-media" }],
   // KV dùng chung với worker/ (namespace RL): bản ghi mã hoá `ai:config`, admin sửa ở tab AI của /quan-tri/.
   "kv_namespaces": [{ "binding": "AI_KV", "id": "6fff7d73c885457dbb71756de99e66fa" }],
