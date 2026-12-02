@@ -3,6 +3,7 @@
 ## 2026-12-02 (Chuyển npm sang pnpm 12)
 
 - Changed: root, `community-worker/`, `mcp-worker/` và `worker/` cài bằng pnpm `12.15.0` (`packageManager` ở `package.json` gốc). Mỗi package giữ lockfile riêng (`pnpm-lock.yaml`, sinh bằng `pnpm import` từ `package-lock.json` cũ, cùng version đã resolve); không dùng pnpm workspace. `pnpm-workspace.yaml` trong từng Worker chỉ khai `allowBuilds` (esbuild, workerd, sharp) để script cài đặt chạy như với npm. Lệnh: `pnpm install --frozen-lockfile`, `pnpm run <script>`, `pnpm exec <bin>`; đối số cho script đặt thẳng sau tên script, không có `--`.
+- Deps: khai rõ phụ thuộc mà npm chỉ có nhờ hoist, đúng version npm đã resolve: `@better-auth/core` 1.7.6 (test `community-worker`), `ajv` 8.20.0 (test `mcp-worker`), `@emnapi/runtime` 1.11.3 (root; giữ peer của `@astrojs/check` như cây npm, nếu không `astro check` bỏ qua kiểm tra mà vẫn exit 0). Không nâng version nào.
 - CI: mọi workflow dùng `pnpm/action-setup` + `actions/setup-node` (`cache: pnpm`); `.githooks/pre-push`, `check:repository` và Playwright `webServer` gọi pnpm.
 
 ## 2026-12-01 (Đội chuẩn: thanh kho có sẵn chỗ, hết đẩy danh sách khi kho tới, #181)
