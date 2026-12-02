@@ -99,12 +99,12 @@ KHÔNG lưu ảnh. Log tối thiểu (đếm, không nội dung). IP chỉ lưu 
    (không đọc/ghi KV, không gọi Turnstile hay model). Đổi secret làm bộ đếm per-IP bắt đầu lại (TTL 2 giờ).
    Thiếu `AI_CONFIG_SECRET`, sai giá trị (giải mã lỗi), chưa có cấu hình hoặc nhóm của mode không có mắt xích chạy
    được → cũng **503** `Dịch vụ soi ảnh chưa được cấu hình` (không ghi KV, không gọi Turnstile hay model).
-7. **Deploy**: `pnpm install && pnpm run deploy`. Dev: copy `.dev.vars.example`→`.dev.vars`, `pnpm run dev`.
+7. **Deploy**: `pnpm install --frozen-lockfile && pnpm run deploy`. Dev: copy `.dev.vars.example`→`.dev.vars`, `pnpm run dev`.
 
 ## Test
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 pnpm test          # vitest: handler, schema (M1), guard (H4), rate-limit/cap (H5), Turnstile, danh sách tướng
 pnpm run typecheck
 ```

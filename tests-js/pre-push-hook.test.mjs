@@ -81,7 +81,7 @@ test("all commands passing runs every step in order and exits 0", () => {
       "mcp-worker pnpm run --silent check:workflow-build",
       "mcp-worker pnpm run --silent check:knowledge-bundle",
       "mcp-worker pnpm run --silent typecheck",
-      "community-worker pnpm test --silent",
+      "community-worker pnpm --silent test",
       "community-worker pnpm run --silent typecheck",
       path.basename(s.root) + " python3 -m unittest discover -s tests",
     ]);

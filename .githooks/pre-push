@@ -43,7 +43,7 @@ step "mcp-worker: local secrets, workflow build, knowledge bundle, typecheck"
   && pnpm run --silent typecheck)
 
 step "community-worker: tests, typecheck"
-(cd community-worker && pnpm test --silent && pnpm run --silent typecheck)
+(cd community-worker && pnpm --silent test && pnpm run --silent typecheck)
 
 step "python unittest"
 python3 -m unittest discover -s tests
