@@ -932,7 +932,7 @@ test("menu mobile toàn màn hình khóa cuộn nền và trả focus về ☰",
 /** Mọi bề mặt shell: menu thả desktop, lớp phủ mobile, footer. */
 const OUTBOUND_SURFACES = {desktop: ".site-nav", mobile: "#section-menu-items", footer: ".site-footer"};
 
-test("link HTTP(S) ở cả ba bề mặt shell mở tab mới an toàn; mailto và link nội bộ thì không", async ({ page, context }) => {
+test("link HTTP(S) ở cả ba bề mặt shell mở tab mới an toàn; link nội bộ (kể cả CSKH) thì không", async ({ page, context }) => {
   for (const path of ["/", "/doi-chuan/", "/tra-cuu/"]) {
     await page.goto(path);
     await waitForBoot(page).catch(() => {});
@@ -949,6 +949,7 @@ test("link HTTP(S) ở cả ba bề mặt shell mở tab mới an toàn; mailto 
             rel: anchor.getAttribute("rel") ?? "",
             indicator: Boolean(anchor.querySelector("svg[aria-hidden='true']")),
             notice: anchor.textContent.includes("(mở tab mới)"),
+            cskh: anchor.textContent.includes("Chăm sóc khách hàng"),
           });
         }
       }
@@ -956,7 +957,7 @@ test("link HTTP(S) ở cả ba bề mặt shell mở tab mới an toàn; mailto 
     }, OUTBOUND_SURFACES);
 
     // Đúng số link HTTP(S) của từng bề mặt: 4 link chính thức + 3 cộng đồng + 3 tải game (menu),
-    // và 4 + 3 ở dải footer (link CSKH là mailto nên không tính).
+    // và 4 + 3 ở dải footer (link CSKH là trang Liên hệ trong site nên không tính).
     expect(audit.filter((row) => row.surface === "desktop" && row.external).length).toBe(10);
     expect(audit.filter((row) => row.surface === "mobile" && row.external).length).toBe(10);
     expect(audit.filter((row) => row.surface === "footer" && row.external).length).toBe(7);
@@ -975,13 +976,15 @@ test("link HTTP(S) ở cả ba bề mặt shell mở tab mới an toàn; mailto 
       }
     }
 
-    // mailto CSKH: có chỉ báo ↗ theo artboard nhưng không target và không chữ ẩn.
-    const mailto = audit.filter((row) => row.href.startsWith("mailto:"));
-    expect(mailto.length).toBe(3);
-    for (const row of mailto) {
+    // CSKH (#192): Cloudflare viết lại mọi mailto thành /cdn-cgi/l/email-protection (404), nên cả ba bề mặt trỏ
+    // trang Liên hệ trong site, không target, không chữ ẩn; không còn link mailto nào.
+    expect(audit.filter((row) => row.href.startsWith("mailto:")).length).toBe(0);
+    const cskh = audit.filter((row) => row.cskh);
+    expect(cskh.map((row) => row.surface).sort()).toEqual(["desktop", "footer", "mobile"]);
+    for (const row of cskh) {
+      expect(row.href).toBe("/lien-he/");
       expect(row.target, row.href).toBeNull();
       expect(row.notice, row.href).toBe(false);
-      expect(row.indicator, row.href).toBe(true);
     }
   }
 

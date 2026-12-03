@@ -29,7 +29,10 @@ export const POLICY_PAGES = [
     label: {vi: 'Miễn trừ trách nhiệm', zh: '免责声明', ja: '免責事項'},
     description: {vi: 'Bản quyền game, bản dịch, giới hạn', zh: '游戏版权、译名与责任限制', ja: 'ゲームの著作権、訳名、責任の制限'},
   },
+  {
+    // Không phải chính sách nhưng cùng nhóm "Về cẩm nang": đích của link CSKH và câu liên hệ ở các trang trên.
+    path: '/lien-he/',
+    label: {vi: 'Liên hệ', zh: '联系我们', ja: 'お問い合わせ'},
+    description: {vi: 'CSKH nhà phát hành và góp ý cho cẩm nang', zh: '发行商客服与本手册反馈', ja: '運営会社サポートと本手帳へのご意見'},
+  },
 ] as const satisfies readonly PolicyPage[];
-
-/** Hộp thư liên hệ chung của mọi trang chính sách (cũng là tài khoản quản trị). */
-export const POLICY_CONTACT_EMAIL = 'nguyennlt.ncc@gmail.com';

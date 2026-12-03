@@ -126,8 +126,34 @@ test("markdown marks only off-site links as external and keeps same-site links i
   assert.match(html, /<a href="https:\/\/example\.com\/a" rel="noopener noreferrer" target="_blank">ngoài<\/a>/u);
   assert.match(html, /<a href="\/doi-chuan\/">trong<\/a>/u);
   assert.match(html, /<a href="https:\/\/tqccl\.com\/tra-cuu\/">tuyệt đối<\/a>/u);
-  assert.match(html, /<a href="mailto:a@b\.vn" rel="noopener noreferrer">thư<\/a>/u);
+  // `mailto:` bị bỏ href (#192): Cloudflare viết lại mọi mailto trong HTML thành /cdn-cgi/l/email-protection (404).
+  assert.match(html, /<a>thư<\/a>/u);
   assert.match(html, /<img src="\/api\/media\/k1" alt="ảnh" loading="lazy" decoding="async">/u);
+});
+
+test("#192 markdown: email thô, email GFM tự thành link và mailto đều ra chữ đã che, không còn email hay mailto trong HTML", () => {
+  const { html, headings, text } = renderBlogMarkdown(
+    "## Hỏi a@b.vn\n\nGửi s3g.service@thienthuonghoa.com hoặc <x@y.com>, [thư](mailto:z@w.vn \"m@n.vn\") ![ảnh p@q.vn](/api/media/k1) [YouTube](https://www.youtube.com/@kenh)",
+  );
+  assert.doesNotMatch(html, /mailto:|@[a-z]+\.(vn|com)/u, html);
+  assert.match(html, /s3g\.service \[at\] thienthuonghoa\.com/u);
+  assert.match(html, /<a>x \[at\] y\.com<\/a>/u);
+  assert.match(html, /<a title="m \[at\] n\.vn">thư<\/a>/u);
+  assert.match(html, /alt="ảnh p \[at\] q\.vn"/u);
+  assert.match(html, /href="https:\/\/www\.youtube\.com\/@kenh"/u);
+  assert.equal(headings[0].text, "Hỏi a [at] b.vn");
+  assert.doesNotMatch(text, /a@b\.vn/u);
+});
+
+test("#192 payload: tiêu đề, mô tả, FAQ, tag và tác giả hiện trên trang có email bị che", () => {
+  const [shown] = validatePostsPayload({
+    items: [post({ title: "Hỏi a@b.vn", description: "Mail c@d.vn", faq: [{ q: "e@f.vn?", a: "g@h.vn" }], tags: ["i@j.vn"], author: { name: "k@l.vn" } })],
+  });
+  assert.equal(shown.title, "Hỏi a [at] b.vn");
+  assert.equal(shown.description, "Mail c [at] d.vn");
+  assert.deepEqual(shown.faq, [{ q: "e [at] f.vn?", a: "g [at] h.vn" }]);
+  assert.deepEqual(shown.tags, ["i [at] j.vn"]);
+  assert.equal(shown.author.name, "k [at] l.vn");
 });
 
 test("markdown demotes h1, gives headings unique ids and lists h2/h3 for the table of contents", () => {
