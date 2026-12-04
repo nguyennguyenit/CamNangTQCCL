@@ -1,15 +1,16 @@
 /**
- * Danh mục trang mùa Đội chuẩn (`/doi-chuan/<mã mùa>/`, `/zh/doi-chuan/<mã mùa>/`): một nguồn cho trang, sitemap,
- * verifier, khối "Các mùa khác" của `/doi-chuan/` và luật 301 của mùa hiện tại. Không ghim, không đọc file thứ hai:
+ * Danh mục trang mùa Đội chuẩn (`/doi-chuan/<mã mùa>/`, bản zh/ja thêm tiền tố): một nguồn cho trang, sitemap,
+ * verifier và khối "Các mùa khác" của `/doi-chuan/`. Không ghim, không đọc file thứ hai:
  * registry là `seasons.json` của generation đã pin (cùng chỗ `recommendedSeasonOrder`), số đội đếm trên route của catalog.
  *
  * - Slug là `displayCode` viết thường (`pk-s24`, `s1`), cũng là tiền tố `routeSegment` của mọi đội trong mùa
  *   (`routeSeasonSegment` ở team-detail-routes.ts); slug đội luôn có `-<handle>` nên không bao giờ trùng slug mùa.
- * - Mùa hiện tại (`defaultSourceSeasonId`) không có trang: nội dung của nó là `/doi-chuan/`. Khi mùa mặc định đổi,
- *   trang cũ của mùa mới hiện tại biến mất và được 301 về `/doi-chuan/` (`seasonRedirectRules`).
+ * - Mọi mùa có đội, kể cả mùa hiện tại (`defaultSourceSeasonId`), có trang riêng. Trang đó tự canonical về
+ *   `/doi-chuan/<slug>/`. Hub `/doi-chuan/` vẫn là danh sách lọc (title, H1 và canonical khác), không phải bản sao
+ *   của trang mùa. Không 301 slug mùa về danh sách: URL đã index của mùa mặc định phải trả 200 (`seasonRedirectRules`).
  * - Mùa 0 đội (chưa thu thập) không có trang; registry rỗng cho 0 trang.
  */
-import { LOCALE_PREFIX, SITE_LOCALES, pick } from '../../js/i18n.js';
+import { pick } from '../../js/i18n.js';
 import { localRawName } from '../../js/website-display.js';
 import type { SiteLocale } from './locale-routes.ts';
 import { websiteDisplayPublicationSnapshot } from './root-static-artifacts.ts';
@@ -43,9 +44,9 @@ export interface SeasonPage extends SeasonSummary {
 
 export interface SeasonPageCatalog {
   defaultSourceSeasonId: string | null;
-  /** Mùa hiện tại (không có trang riêng); `null` khi registry rỗng. */
+  /** Mùa hiện tại; `null` khi registry rỗng. Có đội thì cũng nằm trong `pages`. */
   current: SeasonSummary | null;
-  /** Mùa không phải mùa hiện tại có đội, theo thứ tự registry. */
+  /** Mọi mùa có đội, kể cả mùa hiện tại, theo thứ tự registry. */
   pages: SeasonPage[];
 }
 
@@ -102,7 +103,7 @@ export function seasonPageCatalog(
     const slug = displayCode.toLowerCase();
     const count = counts.get(sourceSeasonId) ?? 0;
     const isCurrent = sourceSeasonId === defaultSourceSeasonId;
-    // Mùa 0 đội (chưa thu thập) không có trang và không cần slug hợp lệ; mùa hiện tại vẫn cần slug để 301.
+    // Mùa 0 đội (chưa thu thập) không có trang và không cần slug hợp lệ; mùa hiện tại vẫn cần slug để nhận diện.
     if (!count && !isCurrent) continue;
     if (!SLUG.test(slug)) throw new Error(`Season ${sourceSeasonId} has no usable page slug: ${JSON.stringify(displayCode)}`);
     if (seen.has(slug)) throw new Error(`Season page slug is used by two seasons: ${slug}`);
@@ -120,17 +121,20 @@ export function seasonPageCatalog(
   }
   const current = summaries.find((summary) => summary.sourceSeasonId === defaultSourceSeasonId) ?? null;
   const pages = summaries
-    .filter((summary) => summary.sourceSeasonId !== defaultSourceSeasonId && summary.count > 0)
+    .filter((summary) => summary.count > 0)
     .map((summary) => ({ ...summary, routePath: `/doi-chuan/${summary.slug}/`, htmlPath: `doi-chuan/${summary.slug}/index.html`,
       older: isOldSeason(summary.sourceSeasonId, defaultSourceSeasonId),
     }));
   return { defaultSourceSeasonId, current, pages };
 }
 
-/** 301 của slug mùa hiện tại về trang danh sách (mọi locale): URL đã index của mùa vừa thành mùa mặc định không bị 404. */
+/**
+ * Không 301 slug mùa. Mùa có đội, kể cả mùa mặc định, có trang riêng tự canonical;
+ * 301 về `/doi-chuan/` sẽ gộp URL đang có traffic vào hub và làm hai đường dẫn trùng canonical.
+ */
 export function seasonRedirectRules(catalog: Pick<SeasonPageCatalog, 'current'>): SeasonRedirectRule[] {
-  if (!catalog.current) return [];
-  return SITE_LOCALES.map((locale) => LOCALE_PREFIX[locale]).map((prefix) => ({ from: `${prefix}/doi-chuan/${catalog.current!.slug}/`, to: `${prefix}/doi-chuan/`, status: 301 as const }));
+  // `catalog.current` vẫn là mùa mặc định; slug của nó là trang, không phải đích 301.
+  return catalog.current ? [] : [];
 }
 
 /** Danh mục của publication đã pin của repo (đúng bản mà trang dùng). */

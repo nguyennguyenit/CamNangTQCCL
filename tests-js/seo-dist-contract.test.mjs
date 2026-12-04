@@ -502,6 +502,41 @@ test("sitemap.xml có mọi trang mùa × (vi, zh) với cặp hreflang", async 
   }
 });
 
+test("mùa mặc định có trang riêng: canonical và hreflang tự trỏ, khác hub, có trong sitemap, không 301", async () => {
+  const { pages, defaultSourceSeasonId } = await seasonFixtures();
+  const page = pages.find((item) => item.sourceSeasonId === defaultSourceSeasonId);
+  assert.ok(page, "mùa mặc định phải có trang");
+  assert.equal(page.older, false);
+  const sitemap = await read("sitemap.xml");
+  const redirects = await read("_redirects");
+  for (const [locale, prefix] of [["vi", ""], ["zh", "/zh"], ["ja", "/ja"]]) {
+    const path = `${prefix}${page.routePath}`;
+    const where = `${locale} ${path}`;
+    const html = await read(pageFile(path));
+    const listPath = `${prefix}/doi-chuan/`;
+    const list = await read(pageFile(listPath));
+    assert.equal(canonicalOf(html), `${ORIGIN}${path}`, `${where}: canonical`);
+    assert.equal(canonicalOf(list), `${ORIGIN}${listPath}`, `${where}: canonical hub`);
+    assert.notEqual(canonicalOf(html), canonicalOf(list), `${where}: hai trang không được trùng canonical`);
+    assert.notEqual(titleOf(html), titleOf(list), `${where}: hai trang không được trùng title`);
+    assert.ok(titleOf(html).includes(page.displayCode), `${where}: title trang mùa thiếu mã`);
+    assert.notEqual(html, list, `${where}: hai trang không được trùng nội dung`);
+    assert.ok(html.includes('id="section-season-page"') && html.includes(`data-season="${page.slug}"`), where);
+    assert.ok(!html.includes('src="/js/app.js"'), `${where}: trang mùa không phải bản sao hub`);
+    assert.ok(list.includes('id="section-team-chuan"'), where);
+    for (const [hreflang, href] of [
+      ["vi", `${ORIGIN}${page.routePath}`],
+      ["zh-Hans", `${ORIGIN}/zh${page.routePath}`],
+      ["ja", `${ORIGIN}/ja${page.routePath}`],
+      ["x-default", `${ORIGIN}${page.routePath}`],
+    ]) {
+      assert.ok(html.includes(`<link rel="alternate" hreflang="${hreflang}" href="${href}">`), `${where}: thiếu hreflang ${hreflang}`);
+    }
+    assert.ok(sitemap.includes(`<loc>${ORIGIN}${path}</loc>`), `sitemap thiếu ${path}`);
+    assert.ok(!redirects.split("\n").some((line) => line.startsWith(`${prefix}/doi-chuan/${page.slug}/ `)), `${where}: _redirects còn 301`);
+  }
+});
+
 test("/doi-chuan/ không JS: khối \"Các mùa khác\" có <a href> thật tới mọi trang mùa, nằm ngoài vùng client thay thế", async () => {
   const { pages } = await seasonFixtures();
   for (const [locale, prefix] of LOCALES) {

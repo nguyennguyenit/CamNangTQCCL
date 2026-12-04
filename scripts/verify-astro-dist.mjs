@@ -552,7 +552,7 @@ export async function verifyAstroDist({
   if (catalog.generationId !== recommended.pin.generationId) {
     throw new Error("Team detail catalog and emitted Recommended generation differ");
   }
-  // Trang mùa Đội chuẩn (mùa cũ có đội) từ cùng registry đã pin; registry rỗng thì không có trang nào.
+  // Trang mùa Đội chuẩn (mọi mùa có đội, kể cả mùa hiện tại) từ cùng registry đã pin; registry rỗng thì không có trang nào.
   const seasons = seasonPageCatalog(JSON.parse(Buffer.from(recommended.files["seasons.json"]).toString("utf8")), catalog);
   // Trang riêng từng mục Tra cứu: ledger đóng băng + corpus của chính gốc dự án này. Chỉ khi manifest phát cả bundle Tra cứu
   // lẫn books-dict (dist thật); fixture rút gọn không có kho Tra cứu đầy đủ nên không có trang mục.
@@ -1058,10 +1058,14 @@ export async function verifyAstroDist({
     }
   }
 
-  // Mùa hiện tại không có trang: slug cũ của nó phải 301 về danh sách (luật sinh bởi pipeline/lookup_route_handles.py).
+  // Mùa hiện tại có trang riêng: không 301 slug của nó về danh sách (luật sinh bởi pipeline/lookup_route_handles.py).
+  if (seasonRedirectRules(seasons).length) throw new Error("current season must not emit a redirect; it has its own page");
   const redirects = (await readFile(resolve(distPath, "_redirects"), "utf8")).split("\n");
-  for (const rule of seasonRedirectRules(seasons)) {
-    if (!redirects.includes(`${rule.from} ${rule.to} ${rule.status}`)) throw new Error(`dist _redirects lacks the current-season rule: ${rule.from}`);
+  if (seasons.current) {
+    for (const locale of SITE_LOCALES) {
+      const from = `${LOCALE_PREFIX[locale]}/doi-chuan/${seasons.current.slug}/`;
+      if (redirects.some((line) => line.startsWith(`${from} `))) throw new Error(`dist _redirects still redirects the current season page: ${from}`);
+    }
   }
 
   for (const [sourcePath, outputPath] of staticDirectoryFiles) {
