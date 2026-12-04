@@ -11503,17 +11503,16 @@
   },
   {
     "aliases": [
-      "朱恆",
-      "朱恒",
+      "朱桓",
       "Chu Hoàn"
     ],
-    "chinese": "朱恆",
+    "chinese": "朱桓",
     "cost": "6",
     "faction": "Ngô",
     "hanViet": "Chu Hằng",
     "iconUrl": "/heroes/chu-hang.webp",
     "id": "hero:chu-hang",
-    "inheritTacticCn": null,
+    "inheritTacticCn": "千里馳援",
     "isSP": false,
     "linkScore": null,
     "lookup": {
@@ -11670,7 +11669,7 @@
     "hanViet": "Chu Tuấn",
     "iconUrl": "/heroes/chu-tuan.webp",
     "id": "hero:chu-tuan",
-    "inheritTacticCn": "千里馳援",
+    "inheritTacticCn": "聲東擊西",
     "isSP": false,
     "linkScore": null,
     "lookup": {
@@ -12851,17 +12850,17 @@
   },
   {
     "aliases": [
-      "諸葛璟",
-      "诸葛璟",
+      "諸葛瑾",
+      "诸葛瑾",
       "Gia Cát Cẩn"
     ],
-    "chinese": "諸葛璟",
+    "chinese": "諸葛瑾",
     "cost": "4",
     "faction": "Ngô",
     "hanViet": "Gia Cát Cảnh",
     "iconUrl": "/heroes/gia-cat-canh.webp",
     "id": "hero:gia-cat-canh",
-    "inheritTacticCn": null,
+    "inheritTacticCn": "養兵千日",
     "isSP": false,
     "linkScore": null,
     "lookup": {

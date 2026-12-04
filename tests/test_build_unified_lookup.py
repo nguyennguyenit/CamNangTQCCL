@@ -251,6 +251,69 @@ class BuildUnifiedLookupTest(unittest.TestCase):
                     output=directory / "candidate",
                 )
 
+    def test_reviewed_hero_han_correction_is_published_and_ledgered(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "candidate"
+            self._build(output)
+            heroes = json.loads((output / "heroes-dict.json").read_bytes())
+            by_id = {row["id"]: row for row in heroes}
+            self.assertEqual(
+                (by_id["hero:chu-tuan"]["chinese"], by_id["hero:chu-tuan"]["hanViet"], by_id["hero:chu-tuan"]["inheritTacticCn"], by_id["hero:chu-tuan"]["aliases"]),
+                ("朱儁", "Chu Tuấn", "聲東擊西", ["朱儁"]),
+            )
+            self.assertEqual(
+                (by_id["hero:chu-hang"]["chinese"], by_id["hero:chu-hang"]["hanViet"], by_id["hero:chu-hang"]["inheritTacticCn"], by_id["hero:chu-hang"]["aliases"]),
+                ("朱桓", "Chu Hằng", "千里馳援", ["朱桓", "Chu Hoàn"]),
+            )
+            self.assertEqual(
+                (by_id["hero:gia-cat-canh"]["chinese"], by_id["hero:gia-cat-canh"]["hanViet"], by_id["hero:gia-cat-canh"]["inheritTacticCn"], by_id["hero:gia-cat-canh"]["aliases"]),
+                ("諸葛瑾", "Gia Cát Cảnh", "養兵千日", ["諸葛瑾", "诸葛瑾", "Gia Cát Cẩn"]),
+            )
+            field_ledger = json.loads((output / "ledger.json").read_bytes())
+            canonical_sha = lambda value: hashlib.sha256(
+                (json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n").encode()
+            ).hexdigest()
+            corrected = {
+                (row["entityId"], row["fieldPath"]): row
+                for row in field_ledger
+                if row["entityId"] in {"hero:chu-tuan", "hero:chu-hang", "hero:gia-cat-canh"} and row["disposition"] == "corrected-public"
+            }
+            self.assertEqual(
+                set(corrected),
+                {
+                    ("hero:chu-tuan", "inheritTacticCn"),
+                    ("hero:chu-hang", "chinese"),
+                    ("hero:chu-hang", "aliases"),
+                    ("hero:chu-hang", "inheritTacticCn"),
+                    ("hero:gia-cat-canh", "chinese"),
+                    ("hero:gia-cat-canh", "aliases"),
+                    ("hero:gia-cat-canh", "inheritTacticCn"),
+                },
+            )
+            chu_tuan = corrected[("hero:chu-tuan", "inheritTacticCn")]
+            self.assertEqual((chu_tuan["chosenInput"], chu_tuan["sourceFieldPath"], chu_tuan["translationInputFingerprint"]), ("source", "attributes.inheritedTacticName", None))
+            self.assertEqual(chu_tuan["sourceValueHash"], canonical_sha("千里馳援"))
+            self.assertEqual(chu_tuan["localValueHash"], canonical_sha("聲東擊西"))
+            chu_hang = corrected[("hero:chu-hang", "chinese")]
+            self.assertEqual(chu_hang["sourceValueHash"], canonical_sha("朱恆"))
+            self.assertEqual(chu_hang["localValueHash"], canonical_sha("朱桓"))
+            self.assertEqual(corrected[("hero:chu-hang", "inheritTacticCn")]["sourceValueHash"], canonical_sha(None))
+            self.assertEqual(corrected[("hero:gia-cat-canh", "chinese")]["sourceValueHash"], canonical_sha("諸葛璟"))
+            self.assertEqual(corrected[("hero:gia-cat-canh", "chinese")]["localValueHash"], canonical_sha("諸葛瑾"))
+
+    def test_stale_hero_han_correction_fails_the_build(self):
+        # Tên và inheritedTacticName nằm trong fingerprint identity, nên capture lệch đã bị chặn trước.
+        # Bảng hiệu chỉnh lệch capture (raw không còn khớp) phải tự làm build dừng.
+        drifted = {
+            **build_module.HERO_HAN_CORRECTIONS["hero:chu-tuan"],
+            "rawInheritTacticCn": "聲東擊西",
+        }
+        with tempfile.TemporaryDirectory() as directory, mock.patch.dict(
+            build_module.HERO_HAN_CORRECTIONS, {"hero:chu-tuan": drifted}
+        ):
+            with self.assertRaisesRegex(ValueError, "stale hero han correction: hero:chu-tuan"):
+                self._build(Path(directory) / "candidate")
+
     def test_hero_guide_publishes_reviewed_usage_and_card_packs(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "candidate"
