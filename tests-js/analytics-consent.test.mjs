@@ -125,7 +125,7 @@ test("track import được trong Node và là no-op khi không có window", () 
   assert.doesNotThrow(() => track("search", { search_term: "x" }));
 });
 
-test("track chỉ gửi sự kiện search (chữ người dùng gõ) khi đã đồng ý; sự kiện khác đi ở mọi trạng thái đồng ý", () => {
+test("track chỉ gửi sự kiện search khi đã đồng ý; sự kiện khác đi khi chưa chọn hoặc từ chối, và không đi sau khi hết hạn", () => {
   const send = (options, name, params) => {
     const page = fakeWindow("https://tqccl.com/tra-cuu/tuong/", { gtag: true, ...options });
     withWindow(page.win, () => track(name, params));
@@ -136,7 +136,6 @@ test("track chỉ gửi sự kiện search (chữ người dùng gõ) khi đã �
   const states = {
     "chưa chọn": {},
     "từ chối": { stored: JSON.stringify({ v: 1, choice: "denied", at: Date.now() }) },
-    "hết hạn": { stored: grant(Date.now() - CONSENT_TTL_MS - 60_000) },
     "sai phiên bản": { stored: JSON.stringify({ v: 2, choice: "granted", at: Date.now() }) },
     "dữ liệu hỏng": { stored: "{hỏng" },
     "storage bị chặn": { failStorage: true },
@@ -146,6 +145,10 @@ test("track chỉ gửi sự kiện search (chữ người dùng gõ) khi đã �
     assert.deepEqual(send(options, "select_content", content), [["event", "select_content", content]], `sự kiện khác vẫn đi khi ${label}`);
   }
   assert.deepEqual(send({ stored: grant() }, "search", search), [["event", "search", search]], "đã đồng ý thì search đi");
+  const expired = { stored: grant(Date.now() - CONSENT_TTL_MS - 60_000) };
+  const revoked = [["consent", "update", { analytics_storage: "denied" }]];
+  assert.deepEqual(send(expired, "search", search), revoked, "search hết hạn không gửi chữ, chỉ thu hồi");
+  assert.deepEqual(send(expired, "select_content", content), revoked, "sự kiện khác cũng không đi sau khi hết hạn");
 });
 
 test("track chỉ gọi gtag('event', …) trên trang bật GA, với tham số đã làm sạch", () => {
@@ -637,6 +640,23 @@ test("initConsentBanner: bỏ qua click ngoài hai nút và đổi lựa chọn 
   assert.equal(dom.banner.hidden, true);
   assert.equal(dom.opener.getAttribute("aria-expanded"), "false");
   assert.deepEqual(dom.calls, [["consent", "update", { analytics_storage: "granted" }]]);
+});
+
+test("cùng tab: track phát hiện consent hết hạn thì thu hồi và không gửi sự kiện, không cần sự kiện storage", () => {
+  const dom = fakeDom("https://tqccl.com/doi-chuan/", { gtag: true, stored: grant(), cookies: { _ga: "1", session: "keep" } });
+  initConsentBanner({ doc: dom.doc, win: dom.win });
+  assert.equal(dom.banner.hidden, true);
+  dom.store.set(CONSENT_STORAGE_KEY, JSON.stringify({ v: 1, choice: "granted", at: Date.now() - CONSENT_TTL_MS - 1 }));
+  withWindow(dom.win, () => {
+    track("filter_change", { filter: "view", filter_value: "bang" });
+    track("search", { search_term: "kiếm", lookup_group: "heroes" });
+    track("select_content", { content_type: "heroes", content_id: "hero:ma-sieu" });
+  });
+  assert.equal(dom.banner.hidden, false, "thanh hiện lại ngay trên tab phát hiện hết hạn");
+  assert.deepEqual(dom.calls.filter((call) => call[0] === "event"), [], "không còn sự kiện sau khi hết hạn");
+  assert.deepEqual(dom.calls.filter((call) => call[0] === "consent"), [["consent", "update", { analytics_storage: "denied" }]]);
+  assert.equal(dom.store.has(CONSENT_STORAGE_KEY), false);
+  assert.deepEqual([...dom.jar.keys()], ["session"]);
 });
 
 test("initConsentBanner: tab khác xoá consent hết hạn thì thu hồi granted và hỏi lại", () => {

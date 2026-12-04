@@ -127,7 +127,8 @@ test('lựa chọn hết hạn sau 12 tháng, sai phiên bản hoặc hỏng th�
     await page.goto(`${PRODUCTION_ORIGIN}${SHELL_PATH}`);
     await ready(page);
     await expect(banner(page), label).toBeVisible();
-    expect(await consentUpdates(page), label).toEqual([]);
+    // Hết hạn thì module thu hồi (một update denied). Bản ghi không hợp lệ không cấp quyền và cũng không thu hồi.
+    expect(await consentUpdates(page), label).toEqual(label === 'hết hạn' ? [{ analytics_storage: 'denied' }] : []);
     await context.close();
   }
 });
@@ -150,7 +151,7 @@ test('lựa chọn hết hạn bị xoá khỏi localStorage và cookie _ga*', a
   await page.goto(`${PRODUCTION_ORIGIN}${SHELL_PATH}`);
   await ready(page);
   await expect(banner(page)).toBeVisible();
-  expect(await consentUpdates(page)).toEqual([]);
+  expect(await consentUpdates(page)).toEqual([{ analytics_storage: 'denied' }]);
   expect(await page.evaluate((key) => localStorage.getItem(key), KEY)).toBeNull();
   await expect.poll(async () => (await context.cookies(PRODUCTION_ORIGIN)).map((cookie) => cookie.name).sort()).toEqual(['khac']);
 });
@@ -327,6 +328,32 @@ test('tab đang granted bị thu hồi khi tab khác xoá lựa chọn hết h�
     { analytics_storage: 'granted' },
     { analytics_storage: 'denied' },
   ]);
+  expect(await page.evaluate((key) => localStorage.getItem(key), KEY)).toBeNull();
+});
+
+test('cùng tab: hết hạn thì thu hồi ngay, hiện lại thanh, và không gửi sự kiện sau đó', async ({ context, page }) => {
+  await seedConsent(context, 'granted');
+  await page.goto(`${PRODUCTION_ORIGIN}${SHELL_PATH}`);
+  await ready(page);
+  await expect(banner(page)).toBeHidden();
+  expect(await consentUpdates(page)).toEqual([{ analytics_storage: 'granted' }]);
+
+  // Cùng document: ghi đè mốc hết hạn rồi gọi track. removeItem không bắn storage cho chính tab này.
+  await page.evaluate(async ([key, ttl]) => {
+    localStorage.setItem(key, JSON.stringify({ v: 1, choice: 'granted', at: Date.now() - ttl - 1000 }));
+    const { track } = await import('/js/analytics.js');
+    track('filter_change', { filter: 'view', filter_value: 'bang' });
+    track('search', { search_term: 'kiếm', lookup_group: 'heroes' });
+    track('select_content', { content_type: 'heroes', content_id: 'hero:ma-sieu' });
+  }, [KEY, 366 * DAY_MS]);
+
+  await expect(banner(page)).toBeVisible();
+  expect(await consentUpdates(page)).toEqual([
+    { analytics_storage: 'granted' },
+    { analytics_storage: 'denied' },
+  ]);
+  const events = (await dataLayerEntries(page)).filter(command('event')).map((entry) => entry[1]);
+  expect(events).toEqual(['page_view']);
   expect(await page.evaluate((key) => localStorage.getItem(key), KEY)).toBeNull();
 });
 

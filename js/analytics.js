@@ -91,10 +91,62 @@ function isExpiredStoredConsent(raw, now, ttlMs, version) {
   }
 }
 
+/** Cửa sổ đã thu hồi vì lựa chọn hết hạn hoặc bị xoá, cho tới khi có lựa chọn hợp lệ mới. */
+const revokedWindows = new WeakSet();
+/** Listener theo từng cửa sổ: `removeItem` không bắn `storage` trên chính tab vừa xoá, nên thu hồi phải báo thẳng. */
+const revocationListeners = new WeakMap();
+
+/**
+ * Đăng ký việc hiện lại thanh đồng ý khi chính tab này thu hồi. Trả hàm gỡ đăng ký.
+ * Listener chỉ cập nhật giao diện; không gọi lại `getConsent`/`revokeAnalyticsConsent`.
+ * @param {any} win
+ * @param {() => void} listener
+ */
+export function onConsentRevoked(win, listener) {
+  let listeners = revocationListeners.get(win);
+  if (!listeners) {
+    listeners = new Set();
+    revocationListeners.set(win, listeners);
+  }
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/**
+ * Một đường thu hồi: hạ Consent Mode về `denied`, xoá cookie `_ga*`, gỡ khóa đã lưu và báo cho thanh đồng ý của chính
+ * cửa sổ này. Gọi khi phát hiện hết hạn và khi tab khác đã xoá lựa chọn. Lần sau trên cùng cửa sổ không gửi lại
+ * `consent update`.
+ * @param {any} [win]
+ */
+export function revokeAnalyticsConsent(win = pageWindow()) {
+  if (!win) return;
+  const first = !revokedWindows.has(win);
+  revokedWindows.add(win);
+  try {
+    win.localStorage.removeItem(CONSENT_STORAGE_KEY);
+  } catch {
+    // Không xoá được khóa (storage chặn giữa chừng): vẫn hạ Consent Mode và xoá cookie bên dưới.
+  }
+  if (!first) {
+    deleteAnalyticsCookies(win);
+    return;
+  }
+  applyConsent('denied', win);
+  const listeners = revocationListeners.get(win);
+  if (!listeners) return;
+  for (const listener of [...listeners]) {
+    try {
+      listener();
+    } catch {
+      // Một listener hỏng không được chặn việc thu hồi.
+    }
+  }
+}
+
 /**
  * Lựa chọn đồng ý đang có hiệu lực của trình duyệt này; `null` khi chưa chọn, đã hết hạn hoặc storage bị chặn.
- * Lựa chọn đúng định dạng nhưng đã quá hạn thì xoá hẳn: gỡ khóa `analyticsConsent` và cookie `_ga*` (chúng còn tới lần
- * chọn sau nếu chỉ trả `null`).
+ * Lựa chọn đúng định dạng nhưng đã quá hạn thì đi đúng đường `revokeAnalyticsConsent` (không chờ sự kiện `storage`,
+ * vì `removeItem` không bắn sự kiện đó trên tab đang chạy).
  * @param {any} [win]
  * @param {number} [now]
  */
@@ -102,15 +154,12 @@ export function getConsent(win = pageWindow(), now = Date.now()) {
   try {
     const raw = win.localStorage.getItem(CONSENT_STORAGE_KEY);
     const choice = parseStoredConsent(raw, now, CONSENT_TTL_MS, CONSENT_VERSION);
-    if (choice === null && isExpiredStoredConsent(raw, now, CONSENT_TTL_MS, CONSENT_VERSION)) {
-      try {
-        win.localStorage.removeItem(CONSENT_STORAGE_KEY);
-      } catch {
-        // Không xoá được khóa (storage chặn giữa chừng): vẫn xoá cookie bên dưới.
-      }
-      deleteAnalyticsCookies(win);
+    if (choice === 'granted' || choice === 'denied') {
+      revokedWindows.delete(win);
+      return choice;
     }
-    return choice;
+    if (isExpiredStoredConsent(raw, now, CONSENT_TTL_MS, CONSENT_VERSION)) revokeAnalyticsConsent(win);
+    return null;
   } catch {
     return null;
   }
@@ -153,6 +202,7 @@ export function deleteAnalyticsCookies(win = pageWindow()) {
  */
 export function setConsent(choice, win = pageWindow(), now = Date.now()) {
   if ((choice !== 'granted' && choice !== 'denied') || !isAnalyticsEnabled(win)) return false;
+  revokedWindows.delete(win);
   try {
     win.localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify({ v: CONSENT_VERSION, choice, at: now }));
   } catch {
@@ -171,10 +221,10 @@ export function setConsent(choice, win = pageWindow(), now = Date.now()) {
 export function applyConsent(choice, win = pageWindow()) {
   try {
     win.gtag('consent', 'update', { analytics_storage: choice });
-    if (choice === 'denied') deleteAnalyticsCookies(win);
   } catch {
     // Analytics không được làm hỏng trang.
   }
+  if (choice === 'denied') deleteAnalyticsCookies(win);
 }
 
 /**
@@ -200,10 +250,11 @@ const CONSENT_ONLY_EVENTS = Object.freeze(['search']);
 
 /**
  * Gửi một sự kiện tuỳ chỉnh tới GA4. Người gọi không kiểm đồng ý: Consent Mode quyết định gtag gửi gì, riêng sự kiện nằm
- * trong `CONSENT_ONLY_EVENTS` (`search`, chữ tự do) thì chính hàm này bỏ khi chưa có lựa chọn "granted" còn hạn. Trang không
- * bật GA (host ngoài `ANALYTICS_CONFIG.hosts`, trang quản trị, chưa có gtag) thì không làm gì; không bao giờ ném lỗi. Tham số
- * chỉ mang id công khai/enum, không email, tên, tài khoản, nội dung kho, ảnh hay chữ tự do (ngoại lệ duy nhất: từ khóa Tra
- * cứu đã debounce của `search`, chỉ khi đã đồng ý).
+ * trong `CONSENT_ONLY_EVENTS` (`search`, chữ tự do) thì chính hàm này bỏ khi chưa có lựa chọn "granted" còn hạn. Mọi sự kiện
+ * đều đọc `getConsent` trước: lựa chọn hết hạn thì thu hồi ngay trên tab này và không gửi gì cho tới khi có lựa chọn mới.
+ * Trang không bật GA (host ngoài `ANALYTICS_CONFIG.hosts`, trang quản trị, chưa có gtag) thì không làm gì; không bao giờ ném
+ * lỗi. Tham số chỉ mang id công khai/enum, không email, tên, tài khoản, nội dung kho, ảnh hay chữ tự do (ngoại lệ duy nhất:
+ * từ khóa Tra cứu đã debounce của `search`, chỉ khi đã đồng ý).
  * @param {string} name
  * @param {Record<string, string | number | boolean>} [params]
  */
@@ -211,7 +262,9 @@ export function track(name, params = {}) {
   try {
     const win = pageWindow();
     if (typeof name !== 'string' || !name || !isAnalyticsEnabled(win)) return;
-    if (CONSENT_ONLY_EVENTS.includes(name) && getConsent(win) !== 'granted') return;
+    const choice = getConsent(win);
+    if (revokedWindows.has(win)) return;
+    if (CONSENT_ONLY_EVENTS.includes(name) && choice !== 'granted') return;
     win.gtag('event', name, sanitizeParams(params));
   } catch {
     // Analytics không được làm hỏng tính năng đang chạy.
