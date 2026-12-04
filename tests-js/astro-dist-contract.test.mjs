@@ -1072,7 +1072,7 @@ test("built dist declares canonical, article metadata, robots and the catalog si
   // PK-S27) — mỗi route một trang cho mỗi locale — và trang danh sách blog của mỗi locale (build không khai COMMUNITY_API_ORIGIN nên chưa có bài).
   const lookupRoutes = await lookupDetailRoutes();
   assert.equal(lookupRoutes.entries.length, 1029);
-  // + trang mùa Đội chuẩn: mỗi mùa cũ có đội một trang, hai ngôn ngữ (mùa hiện tại và mùa 0 đội không có).
+  // + trang mùa Đội chuẩn: mỗi mùa có đội một trang, kể cả mùa hiện tại, mỗi locale (mùa 0 đội không có).
   const { seasonPages } = await import("../src/lib/season-pages.ts");
   const { pages: seasonPageList } = await seasonPages();
   assert.ok(seasonPageList.length > 10);
