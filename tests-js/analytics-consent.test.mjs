@@ -40,6 +40,10 @@ function fakeWindow(url, { stored = null, gtag = false, failStorage = false, coo
         if (failStorage) throw new Error("storage blocked");
         store.set(key, value);
       },
+      removeItem(key) {
+        if (failStorage) throw new Error("storage blocked");
+        store.delete(key);
+      },
     },
     document: {
       get cookie() {
@@ -271,6 +275,41 @@ test("rút lại đồng ý xoá cookie _ga* ở mọi biến thể domain và g
   assert.doesNotThrow(() => deleteAnalyticsCookies(null));
 });
 
+test("getConsent xoá hẳn lựa chọn hết hạn: gỡ analyticsConsent và cookie _ga*", () => {
+  const expiredAt = NOW - CONSENT_TTL_MS - 1;
+  const page = fakeWindow("https://tqccl.com/doi-chuan/", {
+    gtag: true,
+    stored: JSON.stringify({ v: 1, choice: "granted", at: expiredAt }),
+    cookies: { _ga: "GA1.1.1.2", [`_ga_${ID.slice(2)}`]: "GS2.1.s1", session: "keep" },
+  });
+  assert.equal(getConsent(page.win, NOW), null);
+  assert.equal(page.store.has(CONSENT_STORAGE_KEY), false, "khoá analyticsConsent bị xoá");
+  assert.deepEqual([...page.jar.keys()], ["session"], "cookie _ga* bị xoá, cookie khác còn");
+
+  const denied = fakeWindow("https://tqccl.com/doi-chuan/", {
+    gtag: true,
+    stored: JSON.stringify({ v: 1, choice: "denied", at: expiredAt }),
+    cookies: { _ga: "left-over" },
+  });
+  assert.equal(getConsent(denied.win, NOW), null);
+  assert.equal(denied.store.has(CONSENT_STORAGE_KEY), false, "lựa chọn từ chối hết hạn cũng bị xoá");
+  assert.deepEqual([...denied.jar.keys()], []);
+
+  const valid = fakeWindow("https://tqccl.com/doi-chuan/", {
+    gtag: true,
+    stored: JSON.stringify({ v: 1, choice: "granted", at: NOW - CONSENT_TTL_MS }),
+    cookies: { _ga: "1" },
+  });
+  assert.equal(getConsent(valid.win, NOW), "granted", "đúng mốc hạn vẫn còn hiệu lực");
+  assert.equal(valid.store.has(CONSENT_STORAGE_KEY), true);
+  assert.deepEqual([...valid.jar.keys()], ["_ga"]);
+
+  const broken = fakeWindow("https://tqccl.com/doi-chuan/", { gtag: true, stored: "{hỏng", cookies: { _ga: "1" } });
+  assert.equal(getConsent(broken.win, NOW), null);
+  assert.equal(broken.store.get(CONSENT_STORAGE_KEY), "{hỏng", "dữ liệu hỏng không phải lựa chọn hết hạn nên không bị xoá");
+  assert.deepEqual([...broken.jar.keys()], ["_ga"]);
+});
+
 test("cấu hình loader lấy id và host từ js/config.js, đủ đường dẫn quản trị của mọi locale", () => {
   assert.match(ID, /^G-[A-Z0-9]{6,}$/u);
   assert.deepEqual([...ANALYTICS_LOADER_CONFIG.hosts], ["tqccl.com"]);
@@ -328,6 +367,23 @@ test("loader áp lựa chọn đã lưu: chỉ granted còn hạn mới gửi up
     assert.equal(result.entries.filter((entry) => entry[0] === "consent" && entry[1] === "update").length, 0, label);
     assert.equal(result.entries.length, 4, label);
   }
+});
+
+test("at ở tương lai không làm lựa chọn còn hạn mãi", () => {
+  const soon = JSON.stringify({ v: 1, choice: "granted", at: NOW + 1 });
+  const far = JSON.stringify({ v: 1, choice: "denied", at: NOW + CONSENT_TTL_MS * 40 });
+  assert.equal(parseStoredConsent(soon, NOW, CONSENT_TTL_MS, CONSENT_VERSION), null, "at vừa mới ở tương lai");
+  assert.equal(parseStoredConsent(far, NOW, CONSENT_TTL_MS, CONSENT_VERSION), null, "at rất xa ở tương lai");
+  assert.equal(parseStoredConsent(far, NOW + CONSENT_TTL_MS * 40 - 1, CONSENT_TTL_MS, CONSENT_VERSION), null, "còn ở tương lai thì vẫn không hợp lệ");
+  assert.equal(parseStoredConsent(JSON.stringify({ v: 1, choice: "granted", at: NOW }), NOW, CONSENT_TTL_MS, CONSENT_VERSION), "granted", "đúng thời điểm hiện tại vẫn hợp lệ");
+
+  const page = fakeWindow("https://tqccl.com/doi-chuan/", { gtag: true, stored: soon, cookies: { _ga: "1" } });
+  assert.equal(getConsent(page.win, NOW), null);
+  assert.equal(page.store.get(CONSENT_STORAGE_KEY), soon, "mốc tương lai không đi vào nhánh dọn lựa chọn hết hạn");
+  assert.deepEqual([...page.jar.keys()], ["_ga"]);
+
+  const loaded = runLoader("https://tqccl.com/doi-chuan/", { stored: soon });
+  assert.equal(loaded.entries.filter((entry) => entry[0] === "consent" && entry[1] === "update").length, 0, "script <head> không cấp quyền");
 });
 
 test("loader vẫn dựng gtag khi storage bị chặn (mặc định từ chối)", () => {
@@ -506,6 +562,57 @@ test("initConsentBanner: lựa chọn còn hạn giữ thanh ẩn; nút footer m
   assert.equal(JSON.parse(dom.store.get(CONSENT_STORAGE_KEY)).choice, "denied");
 });
 
+test("initConsentBanner: Escape đóng thanh đang mở và trả focus về nút đã mở, không đổi lựa chọn", () => {
+  const dom = fakeDom("https://tqccl.com/doi-chuan/", { gtag: true, stored: grant() });
+  initConsentBanner({ doc: dom.doc, win: dom.win });
+  const keydown = dom.listeners.find(([type]) => type === "keydown")?.[1];
+  assert.equal(typeof keydown, "function", "thanh lắng nghe phím Escape");
+  const press = (key) => {
+    const event = { key, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
+    keydown(event);
+    return event;
+  };
+
+  const ignored = press("Escape");
+  assert.equal(dom.banner.hidden, true, "Escape khi thanh đang đóng không làm gì");
+  assert.equal(ignored.defaultPrevented, false);
+  assert.equal(dom.opener.focused, 0);
+
+  dom.opener.handlers.click();
+  assert.equal(dom.banner.hidden, false);
+  const stored = dom.store.get(CONSENT_STORAGE_KEY);
+  press("Enter");
+  assert.equal(dom.banner.hidden, false, "phím khác không đóng thanh");
+  const closing = press("Escape");
+  assert.equal(closing.defaultPrevented, true);
+  assert.equal(dom.banner.hidden, true);
+  assert.equal(dom.opener.focused, 1, "focus trả về nút đã mở thanh");
+  assert.equal(dom.opener.getAttribute("aria-expanded"), "false");
+  assert.equal(dom.root.attrs.has("data-consent-banner"), false);
+  assert.equal(dom.root.props.has("--consent-banner-height"), false);
+  assert.equal(dom.store.get(CONSENT_STORAGE_KEY), stored, "Escape không ghi lựa chọn");
+  assert.deepEqual(dom.calls, [], "Escape không báo Consent Mode");
+  assert.equal(dom.main.focused, 0);
+
+  dom.doc.querySelector = () => ({ open: true });
+  dom.opener.handlers.click();
+  assert.equal(dom.banner.hidden, false);
+  press("Escape");
+  assert.equal(dom.banner.hidden, false, "hộp thoại đang mở thì Escape để hộp thoại xử lý");
+  dom.doc.querySelector = () => null;
+  press("Escape");
+  assert.equal(dom.banner.hidden, true);
+
+  const first = fakeDom("https://tqccl.com/doi-chuan/", { gtag: true });
+  initConsentBanner({ doc: first.doc, win: first.win });
+  assert.equal(first.banner.hidden, false);
+  first.state.active = first.banner;
+  first.listeners.find(([type]) => type === "keydown")[1]({ key: "Escape", preventDefault() {} });
+  assert.equal(first.banner.hidden, true, "lần hỏi đầu Escape cũng đóng thanh");
+  assert.equal(first.main.focused, 1, "focus đang trong thanh thì chuyển tới vùng nội dung chính");
+  assert.equal(first.store.has(CONSENT_STORAGE_KEY), false, "Escape không ghi lựa chọn mới");
+});
+
 test("initConsentBanner: bỏ qua click ngoài hai nút và đổi lựa chọn từ tab khác thì áp theo", () => {
   const dom = fakeDom("https://tqccl.com/doi-chuan/", { gtag: true });
   initConsentBanner({ doc: dom.doc, win: dom.win });
@@ -526,7 +633,7 @@ test("initConsentBanner: bỏ qua click ngoài hai nút và đổi lựa chọn 
 test("initConsentBanner: dựng lại từ bfcache áp lựa chọn đã đổi ở trang khác, và không gửi lại lựa chọn gtag đã áp", () => {
   const dom = fakeDom("https://tqccl.com/doi-chuan/", { gtag: true });
   initConsentBanner({ doc: dom.doc, win: dom.win });
-  assert.deepEqual(dom.listeners.map(([type]) => type).sort(), ["pageshow", "storage"]);
+  assert.deepEqual(dom.listeners.map(([type]) => type).sort(), ["keydown", "pageshow", "storage"]);
   const pageshow = dom.listeners.find(([type]) => type === "pageshow")[1];
   dom.store.set(CONSENT_STORAGE_KEY, JSON.stringify({ v: 1, choice: "denied", at: Date.now() }));
   pageshow({ persisted: false });

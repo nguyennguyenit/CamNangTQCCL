@@ -49,7 +49,9 @@ export function isAnalyticsEnabled(win = pageWindow()) {
 }
 
 /**
- * Lựa chọn đã lưu còn hiệu lực: `'granted'`, `'denied'`, hoặc `null` (chưa chọn, hỏng, khác phiên bản, quá hạn).
+ * Lựa chọn đã lưu còn hiệu lực: `'granted'`, `'denied'`, hoặc `null` (chưa chọn, hỏng, khác phiên bản, quá hạn,
+ * hoặc `at` ở tương lai). `at` lớn hơn `now` phải bị từ chối: hiệu `now - at` âm nên so với hạn luôn đúng và lựa chọn
+ * không bao giờ hết hạn.
  * Hàm này được nhúng NGUYÊN THÂN vào script inline của <head> (src/lib/analytics-loader.ts) nên phải tự đủ: không tham
  * chiếu biến ngoài thân hàm (mọi hằng nhận qua tham số) và dùng cú pháp ES5 như các script inline khác.
  * @param {string | null | undefined} raw giá trị localStorage
@@ -63,6 +65,7 @@ export function parseStoredConsent(raw, now, ttlMs, version) {
     var value = JSON.parse(String(raw));
     if (!value || value.v !== version || typeof value.at !== 'number') return null;
     if (value.choice !== 'granted' && value.choice !== 'denied') return null;
+    if (value.at > now) return null;
     return now - value.at <= ttlMs ? value.choice : null;
   } catch (error) {
     return null;
@@ -70,13 +73,44 @@ export function parseStoredConsent(raw, now, ttlMs, version) {
 }
 
 /**
+ * Bản ghi đúng định dạng (phiên bản, choice, `at` hữu hạn) nhưng đã quá hạn. `at` ở tương lai không tính: đó không phải
+ * lựa chọn hết hạn, chỉ là mốc không hợp lệ.
+ * @param {string | null | undefined} raw
+ * @param {number} now
+ * @param {number} ttlMs
+ * @param {number} version
+ */
+function isExpiredStoredConsent(raw, now, ttlMs, version) {
+  try {
+    const value = JSON.parse(String(raw));
+    if (!value || value.v !== version || typeof value.at !== 'number' || !Number.isFinite(value.at)) return false;
+    if (value.choice !== 'granted' && value.choice !== 'denied') return false;
+    return now - value.at > ttlMs;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Lựa chọn đồng ý đang có hiệu lực của trình duyệt này; `null` khi chưa chọn, đã hết hạn hoặc storage bị chặn.
+ * Lựa chọn đúng định dạng nhưng đã quá hạn thì xoá hẳn: gỡ khóa `analyticsConsent` và cookie `_ga*` (chúng còn tới lần
+ * chọn sau nếu chỉ trả `null`).
  * @param {any} [win]
  * @param {number} [now]
  */
 export function getConsent(win = pageWindow(), now = Date.now()) {
   try {
-    return parseStoredConsent(win.localStorage.getItem(CONSENT_STORAGE_KEY), now, CONSENT_TTL_MS, CONSENT_VERSION);
+    const raw = win.localStorage.getItem(CONSENT_STORAGE_KEY);
+    const choice = parseStoredConsent(raw, now, CONSENT_TTL_MS, CONSENT_VERSION);
+    if (choice === null && isExpiredStoredConsent(raw, now, CONSENT_TTL_MS, CONSENT_VERSION)) {
+      try {
+        win.localStorage.removeItem(CONSENT_STORAGE_KEY);
+      } catch {
+        // Không xoá được khóa (storage chặn giữa chừng): vẫn xoá cookie bên dưới.
+      }
+      deleteAnalyticsCookies(win);
+    }
+    return choice;
   } catch {
     return null;
   }
@@ -87,7 +121,7 @@ const GA_COOKIE = /^_ga(?:_|$)/;
 
 /**
  * Xoá cookie `_ga*` của domain: GA4 đặt chúng ở domain mức cao nhất cho phép (`tqccl.com`) nên thử mọi hậu tố của host
- * (có và không có dấu chấm đầu) cùng bản chỉ-host. Gọi sau khi người dùng rút lại đồng ý.
+ * (có và không có dấu chấm đầu) cùng bản chỉ-host. Gọi khi người dùng rút lại đồng ý và khi lựa chọn đã lưu hết hạn.
  * @param {any} [win]
  */
 export function deleteAnalyticsCookies(win = pageWindow()) {

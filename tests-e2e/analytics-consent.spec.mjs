@@ -140,6 +140,32 @@ test('lựa chọn còn trong 12 tháng được giữ: không hỏi lại', asy
   expect(await consentUpdates(page)).toEqual([{ analytics_storage: 'granted' }]);
 });
 
+test('lựa chọn hết hạn bị xoá khỏi localStorage và cookie _ga*', async ({ context, page }) => {
+  await context.addCookies([
+    { name: '_ga', value: 'GA1.1.111.222', url: PRODUCTION_ORIGIN },
+    { name: `_ga_${ID.replace(/^G-/u, '')}`, value: 'GS2.1.s1', url: PRODUCTION_ORIGIN },
+    { name: 'khac', value: 'giu-lai', url: PRODUCTION_ORIGIN },
+  ]);
+  await seedRaw(context, JSON.stringify({ v: 1, choice: 'granted', at: Date.now() - 366 * DAY_MS }));
+  await page.goto(`${PRODUCTION_ORIGIN}${SHELL_PATH}`);
+  await ready(page);
+  await expect(banner(page)).toBeVisible();
+  expect(await consentUpdates(page)).toEqual([]);
+  expect(await page.evaluate((key) => localStorage.getItem(key), KEY)).toBeNull();
+  await expect.poll(async () => (await context.cookies(PRODUCTION_ORIGIN)).map((cookie) => cookie.name).sort()).toEqual(['khac']);
+});
+
+test('at ở tương lai không cấp quyền và thanh hỏi lại', async ({ context, page }) => {
+  const at = Date.now() + 366 * DAY_MS;
+  await seedRaw(context, JSON.stringify({ v: 1, choice: 'granted', at }));
+  await page.goto(`${PRODUCTION_ORIGIN}${SHELL_PATH}`);
+  await ready(page);
+  await expect(banner(page)).toBeVisible();
+  expect(await consentUpdates(page)).toEqual([]);
+  const stored = await storedChoice(page);
+  expect(stored).toMatchObject({ v: 1, choice: 'granted', at });
+});
+
 test('lượt xem trang đầu mang URL gốc kể cả tham số theo dõi mà js/app.js gỡ khỏi URL ngay sau đó', async ({ page }) => {
   const path = '/doi-chuan/?utm_source=newsletter&utm_medium=email&gclid=abc123';
   await page.goto(`${PRODUCTION_ORIGIN}${path}`);
@@ -231,6 +257,22 @@ test('"Cài đặt cookie" ở footer mở lại thanh, đưa focus vào đó v�
   await expect(opener(page)).toHaveAttribute('aria-expanded', 'false');
   expect(await storedChoice(page)).toMatchObject({ choice: 'granted' });
   expect(await consentUpdates(page)).toEqual([{ analytics_storage: 'granted' }]);
+});
+
+test('Escape đóng thanh đồng ý đang mở và trả focus về nút Cài đặt cookie, không đổi lựa chọn', async ({ context, page }) => {
+  await seedConsent(context, 'denied');
+  await page.goto(`${PRODUCTION_ORIGIN}${SHELL_PATH}`);
+  await ready(page);
+  await expect(banner(page)).toBeHidden();
+  await opener(page).click();
+  await expect(banner(page)).toBeVisible();
+  await expect(banner(page)).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(banner(page)).toBeHidden();
+  await expect(opener(page)).toBeFocused();
+  await expect(opener(page)).toHaveAttribute('aria-expanded', 'false');
+  expect(await storedChoice(page)).toMatchObject({ v: 1, choice: 'denied' });
+  expect(await consentUpdates(page)).toEqual([]);
 });
 
 test('rút lại đồng ý xoá cookie _ga* của domain và báo denied', async ({ context, page }) => {
