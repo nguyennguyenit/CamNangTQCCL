@@ -304,6 +304,32 @@ test('lựa chọn ở một tab áp sang tab khác đang mở', async ({ contex
   expect(await consentUpdates(page)).toEqual([{ analytics_storage: 'granted' }]);
 });
 
+test('tab đang granted bị thu hồi khi tab khác xoá lựa chọn hết hạn', async ({ context, page }) => {
+  await seedConsent(context, 'granted');
+  await page.goto(`${PRODUCTION_ORIGIN}${SHELL_PATH}`);
+  await ready(page);
+  await expect(banner(page)).toBeHidden();
+  expect(await consentUpdates(page)).toEqual([{ analytics_storage: 'granted' }]);
+
+  const tabA = await context.newPage();
+  await tabA.goto(`${PRODUCTION_ORIGIN}${SHELL_PATH}`);
+  await ready(tabA);
+  await expect(banner(tabA)).toBeHidden();
+
+  await tabA.evaluate(async ([key, ttl]) => {
+    localStorage.setItem(key, JSON.stringify({ v: 1, choice: 'granted', at: Date.now() - ttl - 1000 }));
+    const { getConsent } = await import('/js/analytics.js');
+    getConsent();
+  }, [KEY, 366 * DAY_MS]);
+
+  await expect(banner(page)).toBeVisible();
+  await expect.poll(async () => consentUpdates(page)).toEqual([
+    { analytics_storage: 'granted' },
+    { analytics_storage: 'denied' },
+  ]);
+  expect(await page.evaluate((key) => localStorage.getItem(key), KEY)).toBeNull();
+});
+
 test('/quan-tri/ ở mọi locale: HTML không có dấu vết GA và trình duyệt không dựng gtag, thanh hay nút cookie', async ({ page, request }) => {
   // Đối chứng: trang thường mang script và thanh đồng ý, nên các `not.toContain` bên dưới không rỗng nghĩa.
   const normal = await (await request.get(SHELL_PATH)).text();

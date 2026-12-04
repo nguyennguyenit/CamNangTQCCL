@@ -6,14 +6,17 @@
 //   - Từ chối / Đồng ý: `setConsent` ghi lựa chọn, báo Consent Mode (Từ chối còn xoá cookie `_ga*`) rồi ẩn thanh.
 //   - "Cài đặt cookie" mở lại thanh và đưa focus vào đó; chọn xong focus về lại nút đã mở. Thanh không giam focus.
 //     Nút mang `aria-expanded` theo đúng trạng thái hiện/ẩn của thanh.
-//   - Escape đóng thanh đang mở mà không ghi lựa chọn. Mở từ nút footer thì trả focus về nút; lần hỏi đầu, nếu focus
-//     đang nằm trong thanh, chuyển tới vùng nội dung chính. Hộp thoại `<dialog>` đang mở thì để hộp thoại nhận Escape.
+//   - Escape đóng thanh đang mở mà không ghi lựa chọn. Lắng nghe ở pha capture và chặn lan truyền: menu điều hướng cũng
+//     nghe Escape nhưng không nuốt sự kiện, nên nếu không chặn thì cả hai cùng đóng. Mở từ nút footer thì trả focus về
+//     nút; lần hỏi đầu, nếu focus đang nằm trong thanh, chuyển tới vùng nội dung chính. Hộp thoại `<dialog>` đang mở thì
+//     để hộp thoại nhận Escape.
 //   - Lần hỏi đầu không có nút để trả focus: nếu focus đang nằm trong thanh (nút vừa bấm sắp biến mất) thì chuyển tới vùng
 //     nội dung chính `#main-content` (đích của link bỏ qua điều hướng) thay vì để rơi về <body>.
 //   - Thanh phủ lên đáy trang; chiều cao thật ghi vào `--consent-banner-height` trên <html> để CSS chừa chỗ (đệm cuối trang,
 //     `scroll-padding`) và nâng các thanh/nút/thông báo dính đáy lên trên thanh.
 //   - Tab khác đổi lựa chọn (sự kiện `storage`) hoặc trang được dựng lại từ bfcache (`pageshow`) thì trang này áp theo lựa chọn
-//     đang lưu và ẩn thanh.
+//     đang lưu. Hết hạn, bị xoá hoặc không còn bản ghi hợp lệ thì thu hồi quyền đã cấp (`denied`) và hiện thanh hỏi lại,
+//     trên mọi tab đang mở.
 
 import { CONSENT_STORAGE_KEY, applyConsent, getConsent, isAnalyticsEnabled, setConsent } from './analytics.js';
 
@@ -97,7 +100,14 @@ export function initConsentBanner({ doc = document, win = doc.defaultView } = {}
 
   const syncFromStorage = () => {
     const choice = getConsent(win);
-    if (!choice) return;
+    // `null` là chưa chọn, hết hạn hoặc khóa đã bị tab khác xoá. Tab đang giữ `granted` phải thu hồi, nếu không Consent
+    // Mode vẫn gửi kèm cookie dù `analyticsConsent` không còn.
+    if (!choice) {
+      if (applied === 'granted') applyConsent('denied', win);
+      applied = null;
+      if (banner.hidden) show();
+      return;
+    }
     if (choice !== applied) {
       applyConsent(choice, win);
       applied = choice;
@@ -114,8 +124,9 @@ export function initConsentBanner({ doc = document, win = doc.defaultView } = {}
     if (event.key !== 'Escape' || banner.hidden || event.defaultPrevented) return;
     if (doc.querySelector?.('dialog[open]')) return;
     event.preventDefault();
+    event.stopPropagation();
     close();
-  });
+  }, true);
 
   if (applied === null) show();
   return { show, hide };

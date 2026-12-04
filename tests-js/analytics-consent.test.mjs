@@ -477,7 +477,7 @@ function fakeDom(url, options) {
     getElementById: (id) => ({ "consent-banner": banner, "main-content": main })[id] ?? null,
     querySelectorAll: (selector) => (selector === "[data-consent-open]" ? [opener] : []),
   };
-  page.win.addEventListener = (type, handler) => listeners.push([type, handler]);
+  page.win.addEventListener = (type, handler, options) => listeners.push([type, handler, options]);
   /** Bấm một nút trong thanh; `focused` mô phỏng trình duyệt có focus nút vừa bấm (Safari thì không). */
   const press = (choice, { focused = true } = {}) => {
     state.active = focused ? choiceButton : null;
@@ -565,17 +565,25 @@ test("initConsentBanner: lựa chọn còn hạn giữ thanh ẩn; nút footer m
 test("initConsentBanner: Escape đóng thanh đang mở và trả focus về nút đã mở, không đổi lựa chọn", () => {
   const dom = fakeDom("https://tqccl.com/doi-chuan/", { gtag: true, stored: grant() });
   initConsentBanner({ doc: dom.doc, win: dom.win });
-  const keydown = dom.listeners.find(([type]) => type === "keydown")?.[1];
-  assert.equal(typeof keydown, "function", "thanh lắng nghe phím Escape");
+  const keydown = dom.listeners.find(([type]) => type === "keydown");
+  assert.equal(typeof keydown?.[1], "function", "thanh lắng nghe phím Escape");
+  assert.equal(keydown[2], true, "pha capture, trước listener bubble của menu điều hướng");
   const press = (key) => {
-    const event = { key, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
-    keydown(event);
+    const event = {
+      key,
+      defaultPrevented: false,
+      stopped: false,
+      preventDefault() { this.defaultPrevented = true; },
+      stopPropagation() { this.stopped = true; },
+    };
+    keydown[1](event);
     return event;
   };
 
   const ignored = press("Escape");
   assert.equal(dom.banner.hidden, true, "Escape khi thanh đang đóng không làm gì");
   assert.equal(ignored.defaultPrevented, false);
+  assert.equal(ignored.stopped, false, "thanh đang đóng thì không nuốt Escape của menu");
   assert.equal(dom.opener.focused, 0);
 
   dom.opener.handlers.click();
@@ -585,6 +593,7 @@ test("initConsentBanner: Escape đóng thanh đang mở và trả focus về nú
   assert.equal(dom.banner.hidden, false, "phím khác không đóng thanh");
   const closing = press("Escape");
   assert.equal(closing.defaultPrevented, true);
+  assert.equal(closing.stopped, true, "thanh đang mở thì nuốt Escape, menu điều hướng không đóng theo");
   assert.equal(dom.banner.hidden, true);
   assert.equal(dom.opener.focused, 1, "focus trả về nút đã mở thanh");
   assert.equal(dom.opener.getAttribute("aria-expanded"), "false");
@@ -607,7 +616,7 @@ test("initConsentBanner: Escape đóng thanh đang mở và trả focus về nú
   initConsentBanner({ doc: first.doc, win: first.win });
   assert.equal(first.banner.hidden, false);
   first.state.active = first.banner;
-  first.listeners.find(([type]) => type === "keydown")[1]({ key: "Escape", preventDefault() {} });
+  first.listeners.find(([type]) => type === "keydown")[1]({ key: "Escape", preventDefault() {}, stopPropagation() {} });
   assert.equal(first.banner.hidden, true, "lần hỏi đầu Escape cũng đóng thanh");
   assert.equal(first.main.focused, 1, "focus đang trong thanh thì chuyển tới vùng nội dung chính");
   assert.equal(first.store.has(CONSENT_STORAGE_KEY), false, "Escape không ghi lựa chọn mới");
@@ -628,6 +637,29 @@ test("initConsentBanner: bỏ qua click ngoài hai nút và đổi lựa chọn 
   assert.equal(dom.banner.hidden, true);
   assert.equal(dom.opener.getAttribute("aria-expanded"), "false");
   assert.deepEqual(dom.calls, [["consent", "update", { analytics_storage: "granted" }]]);
+});
+
+test("initConsentBanner: tab khác xoá consent hết hạn thì thu hồi granted và hỏi lại", () => {
+  const dom = fakeDom("https://tqccl.com/doi-chuan/", { gtag: true, stored: grant(), cookies: { _ga: "1", session: "keep" } });
+  initConsentBanner({ doc: dom.doc, win: dom.win });
+  assert.equal(dom.banner.hidden, true);
+  assert.deepEqual(dom.calls, [], "script <head> đã áp granted: không gửi lại");
+
+  dom.store.set(CONSENT_STORAGE_KEY, JSON.stringify({ v: 1, choice: "granted", at: Date.now() - CONSENT_TTL_MS - 1 }));
+  dom.listeners.find(([type]) => type === "storage")[1]({ key: CONSENT_STORAGE_KEY });
+  assert.equal(dom.banner.hidden, false, "hết hạn thì hỏi lại");
+  assert.equal(dom.opener.getAttribute("aria-expanded"), "true");
+  assert.deepEqual(dom.calls, [["consent", "update", { analytics_storage: "denied" }]], "tab đang granted phải bị thu hồi");
+  assert.equal(dom.store.has(CONSENT_STORAGE_KEY), false);
+  assert.deepEqual([...dom.jar.keys()], ["session"]);
+
+  const cleared = fakeDom("https://tqccl.com/doi-chuan/", { gtag: true, stored: grant(), cookies: { _ga: "1", session: "keep" } });
+  initConsentBanner({ doc: cleared.doc, win: cleared.win });
+  cleared.store.delete(CONSENT_STORAGE_KEY);
+  cleared.listeners.find(([type]) => type === "storage")[1]({ key: CONSENT_STORAGE_KEY });
+  assert.equal(cleared.banner.hidden, false, "khóa đã bị xoá thì cũng hỏi lại");
+  assert.deepEqual(cleared.calls, [["consent", "update", { analytics_storage: "denied" }]]);
+  assert.deepEqual([...cleared.jar.keys()], ["session"], "thu hồi xoá cookie _ga* còn sót");
 });
 
 test("initConsentBanner: dựng lại từ bfcache áp lựa chọn đã đổi ở trang khác, và không gửi lại lựa chọn gtag đã áp", () => {
