@@ -10,6 +10,7 @@ import { seasonDisplayName, type SeasonPage } from '../../lib/season-pages';
 import { lookupJaNameResolver } from '../../lib/lookup-pages';
 import { lookupGroupJsonLd } from '../../lib/structured-data.ts';
 import { jsonLd } from '../../lib/blog-posts.ts';
+import { teamPageTitle } from '../../lib/blog-seo.ts';
 import type { SiteLocale } from '../../lib/locale-routes';
 
 interface Props {
@@ -26,7 +27,7 @@ const jaNames = pick(locale, null, null, await lookupJaNameResolver());
 const name = seasonDisplayName(season, locale, jaNames);
 const label = name ? `${name} (${season.displayCode})` : season.displayCode;
 const heading = t(`Đội chuẩn mùa ${label}`, `${name ? `${name}（${season.displayCode}）` : season.displayCode}赛季推荐阵容`, `${name ? `${name}（${season.displayCode}）` : season.displayCode}シーズンのおすすめ編成`);
-const title = `${heading}${t(' — Cẩm Nang Game Tam Quốc Chí - Chiến Lược', ' — 三国志战略版攻略手册', ' — 三國志 真戦 攻略手帳')}`;
+const title = teamPageTitle(heading, 'season', locale);
 const description = t(
   `Danh sách ${season.count} đội hình Đội chuẩn của mùa ${label}, nhóm theo tier: tướng, chiến pháp và link chi tiết từng đội.`,
   `${name ? `${name}（${season.displayCode}）` : season.displayCode}赛季共 ${season.count} 套推荐阵容，按等级分组：武将、战法与各阵容详情链接。`,

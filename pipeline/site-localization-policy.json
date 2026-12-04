@@ -12,13 +12,13 @@
     "notes": {
       "approvedDisplaySlots": 11,
       "blocks": 2708,
-      "concreteInventorySha256": "bdb3204a25a2cc0c523ac518c4fb1cd02d9be400f63fc475572f9cbf514917ec",
+      "concreteInventorySha256": "4f16069dff9363e2b13830ac5154215b7ec8229b634f2a8461977d3667beef52",
       "concreteLocationCount": 76818,
       "hanBlocks": 2617,
       "lookupReviewObligations": 3597,
-      "siteLedgerObligations": 2812,
-      "translationObligations": 6409,
-      "uiTranslateObligations": 62,
+      "siteLedgerObligations": 2810,
+      "translationObligations": 6407,
+      "uiTranslateObligations": 58,
       "uniqueRawTexts": 1609
     },
     "recommended": {
@@ -75,7 +75,7 @@
       "hột": "red-copy count"
     }
   },
-  "policyVersion": "site-vi-261118-release",
+  "policyVersion": "site-vi-261204-rut-hau-to-title",
   "routeFamilies": [
     {
       "entrypoints": [
@@ -812,11 +812,11 @@
     "pipeline/sgsdeck-name-map.json": "0d178ea02ec9a58bbb35382fe6d0c4d93ab8f1952658b60fe61c87b787eb15cc",
     "src/components/landing/Landing.astro": "33d0584da0c155c96949ef5115067154e4692df4bdb0e59895192da6801f6d95",
     "src/components/pages/KhaiHoangDetail.astro": "7f58847425c4c062f4d7cc41294b16dd57d4ff627f551220f4d712d6c4a3e7ec",
-    "src/components/pages/LegacyDetail.astro": "f65ac4ccf3a798edac470e98918a412746f1573be7cffb27bb9ce813e06e25b9",
+    "src/components/pages/LegacyDetail.astro": "f058bf949adc874b77000c772e09d4f62b69cef7117833e3c573381b7a88c060",
     "src/components/pages/LookupGroupPage.astro": "9304df5c8719bac08ad67231e3ebf094d1c370de0d924a5b69500af6ab242eca",
     "src/components/pages/LookupHubPage.astro": "8e3ed5d1aae00298b3cfbd945949ccdbed9dc297799cec40e23e74d14ab54244",
     "src/components/pages/LookupItemPage.astro": "34f3b8685fb1ae6a171064d8980e3b9f1e62d351b662ae29f6fce32858b2f7dc",
-    "src/components/pages/RecommendedDetail.astro": "b595f2f4a47f3a9c9e1fe6f4d4655ca537dbdce6aa1a7354822b08928db011b6",
+    "src/components/pages/RecommendedDetail.astro": "ab9e5890803d043acfaa52df6919f376f977e404b8a0d3d7ae7294a4df358c45",
     "src/components/pages/SectionPage.astro": "ea83c59497182ccfdae47e766b82cada15a7e908708bda59fa0f3e5a860bfa02",
     "src/layouts/SiteLayout.astro": "700f62affdf7f562e01f389889bc8490614c85a049d959ccbb6e6b30b1f1fcf9",
     "src/lib/build-date.ts": "2c46966da5db7675f1f092f79a540dd345125211dea16238fa779bea58c9773f",

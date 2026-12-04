@@ -10,6 +10,34 @@ import type { SiteLocale } from './locale-routes.ts';
 export const SITE_NAME = { vi: 'Cẩm Nang Game Tam Quốc Chí - Chiến Lược', zh: '三国志战略版攻略手册', ja: '三國志 真戦 攻略手帳' } as const;
 
 /**
+ * Hậu tố `<title>` của trang đội (Đội chuẩn, Đội khác) và trang mùa. Một nguồn, không cắt chuỗi ở template.
+ * Bản vi rút thương hiệu còn 8 ký tự để phần lớn title ≤ 60; zh/ja giữ nguyên hậu tố đang phát hành vì đã dưới 60.
+ */
+export const VI_BRAND_TITLE_SUFFIX = ' | TQCCL';
+
+export const TEAM_PAGE_TITLE_SUFFIX = {
+  recommended: {
+    vi: VI_BRAND_TITLE_SUFFIX,
+    zh: ' — 推荐阵容 — 三国志战略版攻略手册',
+    ja: ' — おすすめ編成 — 三國志 真戦 攻略手帳',
+  },
+  legacy: {
+    vi: VI_BRAND_TITLE_SUFFIX,
+    zh: ' — 其他阵容 — 三国志战略版攻略手册',
+    ja: ' — その他の編成 — 三國志 真戦 攻略手帳',
+  },
+  season: {
+    vi: VI_BRAND_TITLE_SUFFIX,
+    zh: ' — 三国志战略版攻略手册',
+    ja: ' — 三國志 真戦 攻略手帳',
+  },
+} as const;
+
+export function teamPageTitle(label: string, family: keyof typeof TEAM_PAGE_TITLE_SUFFIX, locale: SiteLocale): string {
+  return `${label}${TEAM_PAGE_TITLE_SUFFIX[family][locale]}`;
+}
+
+/**
  * Nhãn link "đọc bản dịch" theo [ngôn ngữ bài][ngôn ngữ bản dịch], viết bằng ngôn ngữ bài; thiếu cặp thì build lỗi.
  * Khóa theo mã chuỗi (không theo `SiteLocale`) để khai trước locale chưa bật.
  */

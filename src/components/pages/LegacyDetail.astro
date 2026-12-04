@@ -8,6 +8,7 @@ import type { LegacyDetailProps } from '../../lib/team-detail-pages';
 import { legacyDetailParts } from '../../lib/team-ssr';
 import { teamDetailJsonLd } from '../../lib/structured-data.ts';
 import { jsonLd } from '../../lib/blog-posts.ts';
+import { teamPageTitle } from '../../lib/blog-seo.ts';
 import type { SiteLocale } from '../../lib/locale-routes';
 
 type Props = LegacyDetailProps & { locale: SiteLocale };
@@ -31,7 +32,7 @@ const structured = teamDetailJsonLd({
 });
 ---
 <SiteLayout
-  title={`${pageLabel}${t(' — Đội khác — Cẩm Nang Game Tam Quốc Chí - Chiến Lược', ' — 其他阵容 — 三国志战略版攻略手册', ' — その他の編成 — 三國志 真戦 攻略手帳')}`}
+  title={teamPageTitle(pageLabel, 'legacy', locale)}
   description={description}
   pageKind="detail"
   activeSection="team-khac"
