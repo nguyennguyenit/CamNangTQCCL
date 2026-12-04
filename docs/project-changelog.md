@@ -1,5 +1,13 @@
 # Project Changelog
 
+## 2026-12-03 (Ủng hộ tác giả: thêm Ko-fi và Zypage cho người đọc ở nước ngoài)
+
+- Added: hộp thoại "Ủng hộ tác giả" ở footer có thêm link tới trang Ko-fi (PayPal, thẻ quốc tế) và Zypage (VietQR, MoMo, PayPal), mở tab mới. Link khai báo ở [`src/lib/donate-links.ts`](../src/lib/donate-links.ts); link trống hoặc sai host (`ko-fi.com`, `zypage.com`) thì mục đó không hiện, và khi chưa có link nào thì hộp thoại giữ nguyên như cũ (chỉ QR). Bản vi đặt link sau mã VietQR, bản zh/ja đặt trước vì khoảng một nửa lượt nhấp đến từ Nhật, Đài Loan, Hong Kong (lý do chọn nền tảng: `plans/reports/261203-2120-research-ung-ho-tu-nuoc-ngoai.md`).
+- Changed: ghi chú dưới QR ở bản zh/ja nói rõ đây là VietQR, quét bằng app ngân hàng/ví Việt Nam; câu dẫn nhắc cả link khi có link.
+- Added: sự kiện GA `feedback` với `action: donate_link` và `method: kofi | zypage` khi bấm link (dùng lại khóa `method` có sẵn).
+- Localization: re-pin hash `src/layouts/SiteLayout.astro` (inventory không đổi: `bdb3204a…`, 76818 vị trí), publish generation Recommended `bcbd9089…` (generation cũ `311f4b6d…` đã prune), rebind ledger route (1681/443/20 handle, không đổi).
+- Tests: `tests-js/donate-links.test.mjs` (lọc link theo https/host/đường dẫn, chữ theo locale); e2e `landing` (link mở tab mới với `rel`, thứ tự so với QR theo locale) và `analytics-events` (`feedback.donate_link`). Khi chưa khai báo link, `landing` kiểm hộp thoại không có khối link còn test analytics tự bỏ qua.
+
 ## 2026-12-01 (Đội chuẩn: thanh kho có sẵn chỗ, hết đẩy danh sách khi kho tới, #181)
 
 - Changed: bản dựng sẵn của `/doi-chuan/` phát thanh kho ở trạng thái `prepaint` (khối dẫn nhập kho, hoặc khung thanh có kho khi script bảo vệ đoán máy có kho từ storage), nên thanh kho hiện ra không còn đẩy thẻ đầu xuống (trước đó ~1 hàng với khách, ~318px ở 390px và ~135px ở 1440px với máy có kho). Huy hiệu số lọc của nút "Bộ lọc" trên mobile nằm đè góc nút, nên `?kho=` đếm muộn không làm thanh công cụ xuống dòng (+54px). Spec layout-shift: thẻ đầu lệch ≤1px ở 390px và 1440px cho khách, máy có kho và URL `?kho=`/`?xep=`.
