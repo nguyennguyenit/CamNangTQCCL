@@ -2,6 +2,7 @@
 // Danh sách trang ủng hộ ngoài site (Ko-fi, Zypage) trong hộp thoại "Ủng hộ tác giả" (src/layouts/SiteLayout.astro).
 // Layout đặt khối này trước mã VietQR ở bản zh/ja (người đọc ở nước ngoài) và sau mã ở bản vi; chỉ render khi có link.
 // js/donate.js ghi sự kiện GA `feedback.donate_link` theo `data-donate-link`.
+// `href` của mỗi thẻ là URL `activeDonateLinks` đã chốt, cùng URL trình duyệt sẽ mở.
 import { DONATE_LINKS, donateLinkMethods } from '../lib/donate-links';
 import { EXTERNAL_REL } from '../lib/official-links';
 import { pick } from '../../js/i18n.js';
