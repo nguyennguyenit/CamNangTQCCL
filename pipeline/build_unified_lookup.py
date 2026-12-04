@@ -100,8 +100,9 @@ SOURCE_VALUE_CORRECTIONS = {
 # Chữ Hán và tên chiến pháp truyền thừa đã review (issue #117). Thẻ tướng SGSDeck ghi 朱恆 / 諸葛璟 và ghi
 # 朱儁 kế thừa 千里馳援; catalog chiến pháp cùng snapshot và thẻ client Global thì là 朱桓 → 千里馳援,
 # 諸葛瑾 → 養兵千日, 朱儁 → 聲東擊西. Không sửa byte capture (hash đã pin) và không sửa identity: áp sau khi
-# client ghi đè inheritTacticId. `raw*` lệch capture, hanViet lệch, liên kết client lệch, hoặc catalog không
-# còn chứng nhân thì build dừng. hanViet giữ nguyên chữ client VN.
+# client ghi đè inheritTacticId. `raw*` lệch capture, hanViet lệch, liên kết client thiếu hoặc lệch, hoặc catalog
+# không còn chứng nhân thì build dừng. Cách viết Hán cũ trong aliasesZh của identity giữ làm alias tìm kiếm;
+# tên chính là chữ catalog. hanViet giữ nguyên chữ client VN.
 _HAN_NAME_SPLIT = re.compile(r"[、,，/]")
 HERO_HAN_CORRECTIONS = {
     "hero:chu-tuan": {
@@ -1849,7 +1850,17 @@ def _tactic_catalog_record(records, name_zh):
     return matches[0]
 
 
-def _hero_han_ledger(owner, source_id, field_path, source_field, raw_value, published_value, reason):
+def _tactic_name_witness(record, name):
+    """Field catalog chiến pháp thực sự chứa tên tướng. Thẻ tướng không có `aliasesZh`."""
+    attributes = record["attributes"]
+    for field in ("sources", "inheritedFrom"):
+        value = attributes.get(field)
+        if name in _catalog_general_names(value):
+            return f"attributes.{field}", value
+    raise ValueError(f"hero han correction lost its tactic-catalog witness: {name}")
+
+
+def _hero_han_ledger(owner, source_id, field_path, source_field, raw_value, published_value, reason, evidence):
     return {
         "entityId": owner,
         "fieldPath": field_path,
@@ -1861,15 +1872,14 @@ def _hero_han_ledger(owner, source_id, field_path, source_field, raw_value, publ
         "localValueHash": _sha(canonical_json_bytes(published_value)),
         "reason": reason,
         "translationInputFingerprint": None,
-        "reviewEvidence": ["data/sgsdeck/tactics.json", "pipeline/lookup-client-heroes.json"],
+        "reviewEvidence": evidence,
     }
 
 
 def _apply_reviewed_hero_han(source_docs, source_owner, heroes, tactics, client_heroes):
     """Sửa chữ Hán và inheritTacticCn đã review. Capture và hanViet không bị ghi.
 
-    Fixture client không khai `inheritTacticId` của các tướng này thì bỏ qua. File client thật khai
-    liên kết khác với bảng đã review thì build dừng.
+    Thiếu hoặc lệch `inheritTacticId` đã review thì build dừng. Cách viết Hán cũ giữ trong `aliases`.
     """
     overrides = client_heroes.get("overrides") or {}
     generals = {row["sourceId"]: row for row in source_docs["generals"]["records"]}
@@ -1877,11 +1887,11 @@ def _apply_reviewed_hero_han(source_docs, source_owner, heroes, tactics, client_
     heroes_by_id = {row["id"]: row for row in heroes}
     tactics_by_id = {row["id"]: row for row in tactics}
     ledger = []
+    card_evidence = ["data/sgsdeck/tactics.json", "pipeline/lookup-client-heroes.json"]
+    alias_evidence = ["data/sgsdeck/tactics.json", "pipeline/lookup-identity.json", "pipeline/lookup-client-heroes.json"]
     for owner, spec in HERO_HAN_CORRECTIONS.items():
         declared = overrides.get(owner)
         declared_link = declared.get("inheritTacticId") if isinstance(declared, dict) else None
-        if declared_link is None:
-            continue
         if declared_link != spec["inheritTacticId"]:
             raise ValueError(f"hero han correction lost its client link: {owner}")
         record = generals.get(spec["sourceId"])
@@ -1914,26 +1924,27 @@ def _apply_reviewed_hero_han(source_docs, source_owner, heroes, tactics, client_
                 raise ValueError(f"hero han correction lost its tactic-catalog witness: {owner}")
         if any(name not in row["aliases"] for name in (*spec["rawHanAliases"], *spec["keptAliases"])):
             raise ValueError(f"stale hero han correction: {owner}")
-        published_aliases = list(dict.fromkeys([
-            *spec["hanAliases"],
-            *[name for name in row["aliases"] if name not in spec["rawHanAliases"]],
-        ]))
-        if any(name not in published_aliases for name in spec["keptAliases"]):
+        # Tên catalog đứng trước để tìm đúng chữ. Cách viết cũ và alias Việt giữ nguyên thứ tự phía sau.
+        published_aliases = list(dict.fromkeys([*spec["hanAliases"], *row["aliases"]]))
+        if any(name not in published_aliases for name in (*spec["hanAliases"], *spec["rawHanAliases"], *spec["keptAliases"])):
+            raise ValueError(f"hero han correction dropped a reviewed alias: {owner}")
+        if spec["rawNameZh"] != spec["nameZh"] and published_aliases[0] != spec["nameZh"]:
             raise ValueError(f"hero han correction dropped a reviewed alias: {owner}")
         changed = []
         if row["chinese"] != spec["nameZh"]:
-            changed.append(("chinese", "nameZh", row["chinese"], spec["nameZh"]))
+            changed.append(("chinese", spec["sourceId"], "nameZh", row["chinese"], spec["nameZh"], card_evidence))
             row["chinese"] = spec["nameZh"]
         if row["aliases"] != published_aliases:
-            changed.append(("aliases", "aliasesZh", list(row["aliases"]), published_aliases))
+            source_field, witness = _tactic_name_witness(catalog, spec["tacticCatalogName"])
+            changed.append(("aliases", catalog["sourceId"], source_field, witness, published_aliases, alias_evidence))
             row["aliases"] = published_aliases
         if row["inheritTacticCn"] != spec["inheritTacticCn"]:
-            changed.append(("inheritTacticCn", "attributes.inheritedTacticName", row["inheritTacticCn"], spec["inheritTacticCn"]))
+            changed.append(("inheritTacticCn", spec["sourceId"], "attributes.inheritedTacticName", row["inheritTacticCn"], spec["inheritTacticCn"], card_evidence))
             row["inheritTacticCn"] = spec["inheritTacticCn"]
         if not changed or row["hanViet"] != spec["hanViet"] or row["viet"] != spec["hanViet"]:
             raise ValueError(f"hero han correction is a no-op or rewrote hanViet: {owner}")
-        for field_path, source_field, raw_value, published_value in changed:
-            ledger.append(_hero_han_ledger(owner, spec["sourceId"], field_path, source_field, raw_value, published_value, spec["reason"]))
+        for field_path, source_id, source_field, raw_value, published_value, evidence in changed:
+            ledger.append(_hero_han_ledger(owner, source_id, field_path, source_field, raw_value, published_value, spec["reason"], evidence))
     return ledger
 
 
