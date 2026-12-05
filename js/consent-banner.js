@@ -14,11 +14,13 @@
 //     nội dung chính `#main-content` (đích của link bỏ qua điều hướng) thay vì để rơi về <body>.
 //   - Thanh phủ lên đáy trang; chiều cao thật ghi vào `--consent-banner-height` trên <html> để CSS chừa chỗ (đệm cuối trang,
 //     `scroll-padding`) và nâng các thanh/nút/thông báo dính đáy lên trên thanh.
-//   - Hết hạn thì `getConsent`/`track` gọi thẳng `revokeAnalyticsConsent` trên chính tab này (hạ Consent Mode, xoá cookie,
-//     hiện lại thanh). `removeItem` không bắn `storage` cho tab đang xoá, nên không được chờ sự kiện đó. Tab khác nhận
-//     `storage` (hoặc trang dựng lại từ bfcache, `pageshow`) đi cùng một đường thu hồi khi lựa chọn đã cấp không còn.
+//   - Trạng thái gtag đang giữ chỉ có một nguồn: `appliedConsent` (js/analytics.js), do script <head> ghi khi cấp quyền từ
+//     lựa chọn đã lưu và `applyConsent` ghi mỗi lần báo Consent Mode. `getConsent` đối chiếu storage với nguồn đó và tự thu
+//     hồi (hạ Consent Mode, xoá cookie, hiện lại thanh) khi storage không còn lựa chọn "granted" hợp lệ, dù khóa hết hạn
+//     hay đã bị tab khác xoá. Thanh gọi `getConsent` lúc khởi tạo (sau khi đăng ký listener, để bắt cả khóa bị xoá trước
+//     khi module chạy), khi nhận `storage` và khi dựng lại từ bfcache (`pageshow`); `track` cũng gọi nó trước mỗi sự kiện.
 
-import { CONSENT_STORAGE_KEY, applyConsent, getConsent, isAnalyticsEnabled, onConsentRevoked, revokeAnalyticsConsent, setConsent } from './analytics.js';
+import { CONSENT_STORAGE_KEY, applyConsent, appliedConsent, getConsent, isAnalyticsEnabled, onConsentRevoked, setConsent } from './analytics.js';
 
 const OPEN_ATTRIBUTE = 'data-consent-banner';
 const HEIGHT_PROPERTY = '--consent-banner-height';
@@ -34,8 +36,6 @@ export function initConsentBanner({ doc = document, win = doc.defaultView } = {}
   const openers = [...doc.querySelectorAll('[data-consent-open]')];
   let opener = null;
   let observer = null;
-  // Lựa chọn mà gtag đang áp. Gán sau khi có `show`: `getConsent` có thể thu hồi ngay và listener cần hiện thanh.
-  let applied = null;
 
   const syncHeight = () => root.style.setProperty(HEIGHT_PROPERTY, `${banner.offsetHeight}px`);
   const setExpanded = (expanded) => {
@@ -94,30 +94,21 @@ export function initConsentBanner({ doc = document, win = doc.defaultView } = {}
   banner.addEventListener('click', (event) => {
     const choice = event.target.closest?.('[data-consent-choice]')?.dataset.consentChoice;
     if (!choice || !setConsent(choice, win)) return;
-    applied = choice;
     close();
   });
 
   onConsentRevoked(win, () => {
-    applied = null;
     if (banner.hidden) show();
   });
-  applied = getConsent(win);
 
   const syncFromStorage = () => {
+    // `getConsent` đã thu hồi nếu storage không còn lựa chọn hợp lệ mà gtag còn `granted`; ở đây chỉ còn việc giao diện.
     const choice = getConsent(win);
-    // `null` là chưa chọn, hết hạn hoặc khóa đã bị tab khác xoá. Bản ghi hết hạn thì `getConsent` đã thu hồi (listener
-    // đặt `applied` về null). Khóa đã mất mà tab này vẫn `granted` thì đi cùng đường đó, không hạ Consent Mode ở chỗ khác.
     if (!choice) {
-      if (applied === 'granted') revokeAnalyticsConsent(win);
-      applied = null;
       if (banner.hidden) show();
       return;
     }
-    if (choice !== applied) {
-      applyConsent(choice, win);
-      applied = choice;
-    }
+    if (choice !== appliedConsent(win)) applyConsent(choice, win);
     close();
   };
   win.addEventListener('storage', (event) => {
@@ -134,7 +125,9 @@ export function initConsentBanner({ doc = document, win = doc.defaultView } = {}
     close();
   }, true);
 
-  if (applied === null) show();
+  // Đối chiếu sau khi mọi listener đã đăng ký: khóa có thể đã bị tab khác xoá giữa script <head> (đã cấp quyền) và lúc
+  // module này chạy, khi đó không còn sự kiện `storage` nào tới nữa.
+  if (!getConsent(win) && banner.hidden) show();
   return { show, hide };
 }
 

@@ -3,6 +3,7 @@ import test from "node:test";
 import vm from "node:vm";
 import { ANALYTICS_CONFIG } from "../js/config.js";
 import {
+  CONSENT_STATE_PROPERTY,
   CONSENT_STORAGE_KEY,
   CONSENT_TTL_MS,
   CONSENT_VERSION,
@@ -22,8 +23,11 @@ import { ANALYTICS_LOADER_CONFIG, ANALYTICS_LOADER_SCRIPT } from "../src/lib/ana
 const ID = ANALYTICS_CONFIG.measurementId;
 const NOW = 1_800_000_000_000;
 
-/** Cửa sổ giả: location + localStorage (có thể chặn) + document.cookie có jar thật + head ghi lại script được thêm. */
-function fakeWindow(url, { stored = null, gtag = false, failStorage = false, cookies = {} } = {}) {
+/**
+ * Cửa sổ giả: location + localStorage (có thể chặn) + document.cookie có jar thật + head ghi lại script được thêm.
+ * `applied: 'granted'` dựng trạng thái mà script <head> để lại khi đã cấp quyền từ lựa chọn đã lưu.
+ */
+function fakeWindow(url, { stored = null, gtag = false, failStorage = false, cookies = {}, applied = null } = {}) {
   const { hostname, pathname, href } = new URL(url);
   const store = new Map(stored === null ? [] : [[CONSENT_STORAGE_KEY, stored]]);
   const jar = new Map(Object.entries(cookies));
@@ -67,6 +71,7 @@ function fakeWindow(url, { stored = null, gtag = false, failStorage = false, coo
     },
   };
   if (gtag) win.gtag = (...args) => calls.push(args);
+  if (applied) win[CONSENT_STATE_PROPERTY] = applied;
   return { win, store, jar, cookieWrites, calls };
 }
 
@@ -320,6 +325,7 @@ test("cấu hình loader lấy id và host từ js/config.js, đủ đường d�
   assert.equal(ANALYTICS_LOADER_CONFIG.storageKey, "analyticsConsent");
   assert.equal(ANALYTICS_LOADER_CONFIG.ttlMs, CONSENT_TTL_MS);
   assert.equal(ANALYTICS_LOADER_CONFIG.version, 1);
+  assert.equal(ANALYTICS_LOADER_CONFIG.stateProperty, CONSENT_STATE_PROPERTY);
   assert.ok(ANALYTICS_LOADER_SCRIPT.includes(ID));
   assert.doesNotMatch(ANALYTICS_LOADER_SCRIPT, /=>|\bconst\b|\blet\b|`/u, "script inline giữ cú pháp ES5");
 });
@@ -357,6 +363,7 @@ test("loader áp lựa chọn đã lưu: chỉ granted còn hạn mới gửi up
   const granted = runLoader("https://tqccl.com/doi-chuan/", { stored: grant() });
   assert.deepEqual(granted.entries.map((entry) => entry.slice(0, 2)).map((pair) => pair.join(":")), ["consent:default", "consent:update", `js:${granted.entries[2][1]}`, `config:${ID}`, "event:page_view"]);
   assert.deepEqual(granted.entries[1][2], { analytics_storage: "granted" }, "ad_* không bao giờ được cấp");
+  assert.equal(granted.page.win[CONSENT_STATE_PROPERTY], "granted", "script <head> ghi lại quyền đã cấp cho js/analytics.js");
 
   const none = [
     ["denied", JSON.stringify({ v: 1, choice: "denied", at: Date.now() })],
@@ -369,19 +376,23 @@ test("loader áp lựa chọn đã lưu: chỉ granted còn hạn mới gửi up
     const result = runLoader("https://tqccl.com/doi-chuan/", { stored });
     assert.equal(result.entries.filter((entry) => entry[0] === "consent" && entry[1] === "update").length, 0, label);
     assert.equal(result.entries.length, 4, label);
+    assert.equal(result.page.win[CONSENT_STATE_PROPERTY], undefined, label);
   }
 });
 
 test("at ở tương lai không làm lựa chọn còn hạn mãi", () => {
-  const soon = JSON.stringify({ v: 1, choice: "granted", at: NOW + 1 });
+  // So với mốc NOW cố định cho parseStoredConsent; phần chạy getConsent/loader dùng giờ thật (loader gọi Date.now()), nên
+  // mốc tương lai ở đó lấy tương đối theo giờ thật để test không đỏ theo lịch.
+  const soonFixed = JSON.stringify({ v: 1, choice: "granted", at: NOW + 1 });
+  const soon = JSON.stringify({ v: 1, choice: "granted", at: Date.now() + 60_000 });
   const far = JSON.stringify({ v: 1, choice: "denied", at: NOW + CONSENT_TTL_MS * 40 });
-  assert.equal(parseStoredConsent(soon, NOW, CONSENT_TTL_MS, CONSENT_VERSION), null, "at vừa mới ở tương lai");
+  assert.equal(parseStoredConsent(soonFixed, NOW, CONSENT_TTL_MS, CONSENT_VERSION), null, "at vừa mới ở tương lai");
   assert.equal(parseStoredConsent(far, NOW, CONSENT_TTL_MS, CONSENT_VERSION), null, "at rất xa ở tương lai");
   assert.equal(parseStoredConsent(far, NOW + CONSENT_TTL_MS * 40 - 1, CONSENT_TTL_MS, CONSENT_VERSION), null, "còn ở tương lai thì vẫn không hợp lệ");
   assert.equal(parseStoredConsent(JSON.stringify({ v: 1, choice: "granted", at: NOW }), NOW, CONSENT_TTL_MS, CONSENT_VERSION), "granted", "đúng thời điểm hiện tại vẫn hợp lệ");
 
   const page = fakeWindow("https://tqccl.com/doi-chuan/", { gtag: true, stored: soon, cookies: { _ga: "1" } });
-  assert.equal(getConsent(page.win, NOW), null);
+  assert.equal(getConsent(page.win), null);
   assert.equal(page.store.get(CONSENT_STORAGE_KEY), soon, "mốc tương lai không đi vào nhánh dọn lựa chọn hết hạn");
   assert.deepEqual([...page.jar.keys()], ["_ga"]);
 
@@ -541,7 +552,7 @@ test("initConsentBanner: focus không nằm trong thanh (Safari không focus nú
 });
 
 test("initConsentBanner: lựa chọn còn hạn giữ thanh ẩn; nút footer mở lại, focus vào thanh rồi trả về nút", () => {
-  const dom = fakeDom("https://tqccl.com/doi-chuan/", { gtag: true, stored: grant() });
+  const dom = fakeDom("https://tqccl.com/doi-chuan/", { gtag: true, stored: grant(), applied: "granted" });
   initConsentBanner({ doc: dom.doc, win: dom.win });
   assert.equal(dom.banner.hidden, true);
   assert.equal(dom.opener.hidden, false, "nút Cài đặt cookie vẫn hiện để đổi lựa chọn");
@@ -566,7 +577,7 @@ test("initConsentBanner: lựa chọn còn hạn giữ thanh ẩn; nút footer m
 });
 
 test("initConsentBanner: Escape đóng thanh đang mở và trả focus về nút đã mở, không đổi lựa chọn", () => {
-  const dom = fakeDom("https://tqccl.com/doi-chuan/", { gtag: true, stored: grant() });
+  const dom = fakeDom("https://tqccl.com/doi-chuan/", { gtag: true, stored: grant(), applied: "granted" });
   initConsentBanner({ doc: dom.doc, win: dom.win });
   const keydown = dom.listeners.find(([type]) => type === "keydown");
   assert.equal(typeof keydown?.[1], "function", "thanh lắng nghe phím Escape");
@@ -643,7 +654,7 @@ test("initConsentBanner: bỏ qua click ngoài hai nút và đổi lựa chọn 
 });
 
 test("cùng tab: track phát hiện consent hết hạn thì thu hồi và không gửi sự kiện, không cần sự kiện storage", () => {
-  const dom = fakeDom("https://tqccl.com/doi-chuan/", { gtag: true, stored: grant(), cookies: { _ga: "1", session: "keep" } });
+  const dom = fakeDom("https://tqccl.com/doi-chuan/", { gtag: true, stored: grant(), applied: "granted", cookies: { _ga: "1", session: "keep" } });
   initConsentBanner({ doc: dom.doc, win: dom.win });
   assert.equal(dom.banner.hidden, true);
   dom.store.set(CONSENT_STORAGE_KEY, JSON.stringify({ v: 1, choice: "granted", at: Date.now() - CONSENT_TTL_MS - 1 }));
@@ -660,7 +671,7 @@ test("cùng tab: track phát hiện consent hết hạn thì thu hồi và khôn
 });
 
 test("initConsentBanner: tab khác xoá consent hết hạn thì thu hồi granted và hỏi lại", () => {
-  const dom = fakeDom("https://tqccl.com/doi-chuan/", { gtag: true, stored: grant(), cookies: { _ga: "1", session: "keep" } });
+  const dom = fakeDom("https://tqccl.com/doi-chuan/", { gtag: true, stored: grant(), applied: "granted", cookies: { _ga: "1", session: "keep" } });
   initConsentBanner({ doc: dom.doc, win: dom.win });
   assert.equal(dom.banner.hidden, true);
   assert.deepEqual(dom.calls, [], "script <head> đã áp granted: không gửi lại");
@@ -673,7 +684,7 @@ test("initConsentBanner: tab khác xoá consent hết hạn thì thu hồi grant
   assert.equal(dom.store.has(CONSENT_STORAGE_KEY), false);
   assert.deepEqual([...dom.jar.keys()], ["session"]);
 
-  const cleared = fakeDom("https://tqccl.com/doi-chuan/", { gtag: true, stored: grant(), cookies: { _ga: "1", session: "keep" } });
+  const cleared = fakeDom("https://tqccl.com/doi-chuan/", { gtag: true, stored: grant(), applied: "granted", cookies: { _ga: "1", session: "keep" } });
   initConsentBanner({ doc: cleared.doc, win: cleared.win });
   cleared.store.delete(CONSENT_STORAGE_KEY);
   cleared.listeners.find(([type]) => type === "storage")[1]({ key: CONSENT_STORAGE_KEY });
@@ -694,9 +705,66 @@ test("initConsentBanner: dựng lại từ bfcache áp lựa chọn đã đổi 
   assert.equal(dom.banner.hidden, true);
   assert.deepEqual(dom.calls, [["consent", "update", { analytics_storage: "denied" }]]);
 
-  const applied = fakeDom("https://tqccl.com/doi-chuan/", { gtag: true, stored: grant() });
+  const applied = fakeDom("https://tqccl.com/doi-chuan/", { gtag: true, stored: grant(), applied: "granted" });
   initConsentBanner({ doc: applied.doc, win: applied.win });
   applied.listeners.find(([type]) => type === "pageshow")[1]({ persisted: true });
   applied.listeners.find(([type]) => type === "storage")[1]({ key: null });
   assert.deepEqual(applied.calls, [], "gtag đã áp granted từ script <head>: không gửi update thừa");
+});
+
+/**
+ * Trang thật: script <head> chạy trên DOM giả với lựa chọn "granted" còn hạn, gtag là hàng đợi dataLayer của chính loader.
+ * Trả hàm đọc các lần báo consent và các sự kiện đã vào dataLayer.
+ */
+function loadedPage() {
+  const dom = fakeDom("https://tqccl.com/doi-chuan/", { stored: grant(), cookies: { _ga: "GA1.1.1.2", [`_ga_${ID.slice(2)}`]: "GS2.1.s1", session: "keep" } });
+  vm.runInNewContext(ANALYTICS_LOADER_SCRIPT, { window: dom.win });
+  const entries = () => json(dom.win.dataLayer.map((entry) => Array.from(entry)));
+  const consent = () => entries().filter((entry) => entry[0] === "consent" && entry[1] === "update").map((entry) => entry[2]);
+  const events = () => entries().filter((entry) => entry[0] === "event").map((entry) => entry[1]);
+  assert.deepEqual(consent(), [{ analytics_storage: "granted" }], "script <head> đã cấp quyền");
+  return { ...dom, consent, events };
+}
+
+const trackAll = (win) => withWindow(win, () => {
+  track("filter_change", { filter: "view", filter_value: "bang" });
+  track("select_content", { content_type: "heroes", content_id: "hero:ma-sieu" });
+});
+
+test("tab khác xoá khóa sau script <head> nhưng trước khi module chạy: khởi tạo thu hồi quyền đã cấp", () => {
+  const page = loadedPage();
+  page.store.delete(CONSENT_STORAGE_KEY);
+  initConsentBanner({ doc: page.doc, win: page.win });
+  assert.deepEqual(page.consent(), [{ analytics_storage: "granted" }, { analytics_storage: "denied" }], "gtag bị hạ về denied dù không có sự kiện storage");
+  assert.deepEqual([...page.jar.keys()], ["session"], "cookie _ga* bị xoá");
+  assert.equal(page.banner.hidden, false, "hỏi lại");
+  trackAll(page.win);
+  assert.deepEqual(page.events(), ["page_view"], "không sự kiện nào đi sau khi thu hồi");
+
+  // Sự kiện storage tới muộn (nếu có) không gửi lại denied.
+  page.listeners.find(([type]) => type === "storage")[1]({ key: CONSENT_STORAGE_KEY });
+  assert.deepEqual(page.consent(), [{ analytics_storage: "granted" }, { analytics_storage: "denied" }]);
+  assert.equal(page.banner.hidden, false);
+});
+
+test("tab đã khởi tạo, khóa bị tab khác xoá và sự kiện storage chưa tới: track thu hồi trước khi gửi", () => {
+  const page = loadedPage();
+  initConsentBanner({ doc: page.doc, win: page.win });
+  assert.equal(page.banner.hidden, true);
+  page.store.delete(CONSENT_STORAGE_KEY);
+  trackAll(page.win);
+  assert.deepEqual(page.events(), ["page_view"], "không sự kiện nào đi khi storage không còn lựa chọn granted");
+  assert.deepEqual(page.consent(), [{ analytics_storage: "granted" }, { analytics_storage: "denied" }]);
+  assert.deepEqual([...page.jar.keys()], ["session"]);
+  assert.equal(page.banner.hidden, false, "thanh hiện lại ngay, không chờ storage");
+  page.listeners.find(([type]) => type === "storage")[1]({ key: CONSENT_STORAGE_KEY });
+  assert.equal(page.consent().length, 2, "sự kiện storage tới sau không báo thêm");
+
+  // Tab khác đổi sang Từ chối, sự kiện storage chưa tới: lần đọc kế tiếp hạ gtag ngay.
+  const denied = loadedPage();
+  initConsentBanner({ doc: denied.doc, win: denied.win });
+  denied.store.set(CONSENT_STORAGE_KEY, JSON.stringify({ v: 1, choice: "denied", at: Date.now() }));
+  assert.equal(withWindow(denied.win, () => getConsent()), "denied");
+  assert.deepEqual(denied.consent(), [{ analytics_storage: "granted" }, { analytics_storage: "denied" }]);
+  assert.deepEqual([...denied.jar.keys()], ["session"]);
 });
