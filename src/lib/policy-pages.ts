@@ -36,3 +36,10 @@ export const POLICY_PAGES = [
     description: {vi: 'CSKH nhà phát hành và góp ý cho cẩm nang', zh: '发行商客服与本手册反馈', ja: '運営会社サポートと本手帳へのご意見'},
   },
 ] as const satisfies readonly PolicyPage[];
+
+/**
+ * Hộp thư quản trị (cũng là tài khoản root), tách đôi để HTML dựng sẵn không có email (Cloudflare che thành link 404,
+ * #192); js/contact-email.js ghép lại thành `mailto:` ở trình duyệt. Là kênh yêu cầu xoá dữ liệu cho người không đăng
+ * nhập được (tài khoản bị khoá hoặc đang xoá bị từ chối phiên ở community-worker/src/auth.ts).
+ */
+export const POLICY_CONTACT_EMAIL = {user: 'nguyennlt.ncc', domain: 'gmail.com'} as const;

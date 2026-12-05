@@ -201,6 +201,22 @@ function safeHref(href: unknown, siteOrigin: string): { href: string; external: 
   return { href: parsed.href, external: parsed.origin !== siteOrigin };
 }
 
+/**
+ * Địa chỉ của link `mailto:` đã che (`ten [at] mien.vn`), null khi không phải `mailto:` có email. Bỏ href là chưa đủ:
+ * `[Liên hệ](mailto:…)` chỉ còn chữ "Liên hệ" và người đọc mất địa chỉ, nên địa chỉ đã che phải hiện cạnh chữ link.
+ */
+function maskedMailtoAddress(href: unknown): string | null {
+  if (typeof href !== 'string' || !/^mailto:/iu.test(href.trim())) return null;
+  let address: string;
+  try {
+    address = decodeURIComponent(href.trim().slice('mailto:'.length).split('?')[0]).trim();
+  } catch {
+    return null;
+  }
+  const masked = maskEmailAddresses(address);
+  return masked !== address ? masked : null;
+}
+
 /** Chữ trong `title`/`alt` cũng hiện ra cho người đọc: che email như chữ thường. */
 function maskEmailProperties(node: HastElement, ctx: { setProperty(node: never, key: string, value: unknown): void }): void {
   for (const key of ['title', 'alt']) {
@@ -337,8 +353,21 @@ export function renderBlogMarkdown(markdown: string, { siteOrigin = SITE_ORIGIN 
             filter: ['a'],
             visit(node, ctx) {
               maskEmailProperties(node as HastElement, ctx);
-              const target = safeHref((node as HastElement).properties?.href, siteOrigin);
+              const href = (node as HastElement).properties?.href;
+              const target = safeHref(href, siteOrigin);
               if (!target) {
+                const address = maskedMailtoAddress(href);
+                const label = ctx.textContent(node);
+                if (address && !label.includes(address) && !maskEmailAddresses(label).includes(address)) {
+                  const { href: _dropped, ...properties } = (node as HastElement).properties ?? {};
+                  if (typeof properties.title === 'string') properties.title = maskEmailAddresses(properties.title);
+                  return {
+                    type: 'element',
+                    tagName: 'a',
+                    properties,
+                    children: [...((node as HastElement).children ?? []), { type: 'text', value: ` (${address})` }],
+                  } as never;
+                }
                 ctx.setProperty(node, 'href', null);
                 return;
               }

@@ -126,8 +126,8 @@ test("markdown marks only off-site links as external and keeps same-site links i
   assert.match(html, /<a href="https:\/\/example\.com\/a" rel="noopener noreferrer" target="_blank">ngoài<\/a>/u);
   assert.match(html, /<a href="\/doi-chuan\/">trong<\/a>/u);
   assert.match(html, /<a href="https:\/\/tqccl\.com\/tra-cuu\/">tuyệt đối<\/a>/u);
-  // `mailto:` bị bỏ href (#192): Cloudflare viết lại mọi mailto trong HTML thành /cdn-cgi/l/email-protection (404).
-  assert.match(html, /<a>thư<\/a>/u);
+  // `mailto:` bị bỏ href (#192) nhưng địa chỉ đã che vẫn hiện cạnh chữ link để người đọc chép được.
+  assert.match(html, /<a>thư \(a \[at\] b\.vn\)<\/a>/u);
   assert.match(html, /<img src="\/api\/media\/k1" alt="ảnh" loading="lazy" decoding="async">/u);
 });
 
@@ -138,11 +138,22 @@ test("#192 markdown: email thô, email GFM tự thành link và mailto đều ra
   assert.doesNotMatch(html, /mailto:|@[a-z]+\.(vn|com)/u, html);
   assert.match(html, /s3g\.service \[at\] thienthuonghoa\.com/u);
   assert.match(html, /<a>x \[at\] y\.com<\/a>/u);
-  assert.match(html, /<a title="m \[at\] n\.vn">thư<\/a>/u);
+  assert.match(html, /<a title="m \[at\] n\.vn">thư \(z \[at\] w\.vn\)<\/a>/u);
   assert.match(html, /alt="ảnh p \[at\] q\.vn"/u);
   assert.match(html, /href="https:\/\/www\.youtube\.com\/@kenh"/u);
   assert.equal(headings[0].text, "Hỏi a [at] b.vn");
   assert.doesNotMatch(text, /a@b\.vn/u);
+});
+
+test("#192 markdown: [Liên hệ](mailto:…) giữ địa chỉ đã che để người đọc chép hoặc dùng, không nhân đôi khi chữ link đã là địa chỉ", () => {
+  const { html, text } = renderBlogMarkdown(
+    "[Liên hệ](mailto:s3g.service@thienthuonghoa.com?subject=H%E1%BB%8Fi) và [a@b.vn](mailto:a@b.vn) và [Mail](mailto:%20)",
+  );
+  assert.doesNotMatch(html, /mailto:|@thienthuonghoa|a@b/u, html);
+  assert.match(html, /<a>Liên hệ \(s3g\.service \[at\] thienthuonghoa\.com\)<\/a>/u);
+  assert.match(html, /<a>a \[at\] b\.vn<\/a>/u);
+  assert.match(html, /<a>Mail<\/a>/u);
+  assert.match(text, /s3g\.service \[at\] thienthuonghoa\.com/u);
 });
 
 test("#192 payload: tiêu đề, mô tả, FAQ, tag và tác giả hiện trên trang có email bị che", () => {

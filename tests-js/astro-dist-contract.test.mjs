@@ -1166,6 +1166,43 @@ test("#192 dist thật: không trang HTML nào còn mailto/email để Cloudflar
   assert.match(terms, /<a href="\/lien-he\/">trang Liên hệ<\/a>/u);
 });
 
+/** Mục "Quyền của bạn và yêu cầu xoá dữ liệu" của trang bảo mật đã dựng, theo locale. */
+async function privacyDeletionSection(locale) {
+  const file = locale === DEFAULT_LOCALE ? "chinh-sach-bao-mat/index.html" : `${locale}/chinh-sach-bao-mat/index.html`;
+  const html = await readFile(new URL(`../dist/${file}`, import.meta.url), "utf8");
+  const section = html.match(/<section aria-labelledby="privacy-yeu-cau-xoa">([\s\S]*?)<\/section>/u)?.[1];
+  assert.ok(section, `${file}: thiếu mục yêu cầu xoá dữ liệu`);
+  return { file, html, section };
+}
+
+test("#192 chính sách bảo mật: yêu cầu xoá xác định chủ tài khoản bằng phiên đăng nhập, không bằng ô email tự khai của form", async () => {
+  // Ô email của form góp ý sửa được (js/feedback.js) và API nhận cả khách: không được là bằng chứng chủ tài khoản.
+  const selfFilledEmailAsProof = { vi: /email tài khoản để chúng tôi đối chiếu/u, zh: /账号邮箱供我们核对/u, ja: /本人確認に使用します/u };
+  const sessionAccount = {
+    vi: /mã tài khoản của phiên đăng nhập[\s\S]*Ô email trong form chỉ là địa chỉ để trả lời[\s\S]*không dùng để xác minh chủ tài khoản/u,
+    zh: /登录会话的账号编号[\s\S]*邮箱栏仅作为回复地址[\s\S]*不用于核实账号归属/u,
+    ja: /セッションのアカウント ID[\s\S]*メールアドレス欄は返信先にすぎず[\s\S]*アカウント所有者の確認には使用しません/u,
+  };
+  for (const locale of SITE_LOCALES) {
+    const { file, section } = await privacyDeletionSection(locale);
+    assert.doesNotMatch(section, selfFilledEmailAsProof[locale], file);
+    assert.match(section, sessionAccount[locale], file);
+  }
+});
+
+test("#192 chính sách bảo mật: tài khoản bị khoá hoặc đang xoá (không đăng nhập được) vẫn có kênh email quản trị, xác nhận qua Gmail của tài khoản", async () => {
+  const lockedAccount = { vi: /không đăng nhập được \(tài khoản bị khoá hoặc đang chờ xoá\)/u, zh: /无法登录（账号被封禁或正在等待删除）/u, ja: /ログインできない場合（アカウントが停止中または削除待ちの場合）/u };
+  const ownerConfirmation = { vi: /gửi thư xác nhận tới đúng địa chỉ Gmail đã lưu của tài khoản/u, zh: /向该账号已保存的 Gmail 地址发送确认邮件/u, ja: /登録された Gmail アドレス宛てに確認メール/u };
+  for (const locale of SITE_LOCALES) {
+    const { file, html, section } = await privacyDeletionSection(locale);
+    assertNoCloudflareEmailTargets(html, file);
+    assert.match(section, lockedAccount[locale], file);
+    assert.match(section, /<strong data-contact-email data-user="nguyennlt\.ncc" data-domain="gmail\.com" translate="no">nguyennlt\.ncc \[at\] gmail\.com<\/strong><span data-contact-email-hint>/u, file);
+    assert.match(section, ownerConfirmation[locale], file);
+    assert.match(html, /<script type="module" src="\/js\/contact-email\.js"><\/script>/u, file);
+  }
+});
+
 test("#192 verifier: mailto, email thô và link /cdn-cgi/l/email-protection trong HTML bị báo; chữ đã che thì không", () => {
   assert.deepEqual(cloudflareEmailObfuscationTargets('<a href="mailto:a@b.vn">thư</a>'), ["mailto:a@b.vn", "a@b.vn"]);
   assert.deepEqual(cloudflareEmailObfuscationTargets("<p>Liên hệ s3g.service@thienthuonghoa.com</p>"), ["s3g.service@thienthuonghoa.com"]);
