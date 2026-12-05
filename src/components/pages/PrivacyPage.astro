@@ -336,11 +336,27 @@ const sections: PolicySection[] = [
     heading: t('Quyền của bạn và yêu cầu xoá dữ liệu', '你的权利与删除数据申请', '利用者の権利とデータ削除の依頼'),
     contact: {
       before: t(
-        'Bạn có thể đăng xuất bất cứ lúc nào, tự xoá bình luận và đội cộng đồng của mình và thu hồi quyền truy cập của site tại trang quản lý tài khoản Google. Để xem, sửa hoặc xoá toàn bộ tài khoản cùng bình luận, chiến báo, đội cộng đồng và ảnh liên quan, hãy gửi email từ địa chỉ Gmail bạn dùng để đăng nhập tới',
-        '你可以随时退出登录、自行删除评论和社区阵容，并在 Google 账号管理页面撤销本站的访问权限。如需查看、更正或删除整个账号及相关评论、战报、社区阵容和图片，请使用登录所用的 Gmail 地址发送邮件至',
-        'ログアウトはいつでも行うことができ、ご自身のコメントとコミュニティ編成は削除でき、Google アカウントの管理ページで本サイトのアクセス権を取り消すこともできます。アカウント全体および関連するコメント、戦報、コミュニティ編成、画像の確認・訂正・削除をご希望の場合は、ログインに使用した Gmail アドレスから、',
+        'Bạn có thể đăng xuất bất cứ lúc nào, tự xoá bình luận và đội cộng đồng của mình và thu hồi quyền truy cập của site tại trang quản lý tài khoản Google. Để xem, sửa hoặc xoá toàn bộ tài khoản cùng bình luận, chiến báo, đội cộng đồng và ảnh liên quan, hãy đăng nhập bằng tài khoản Google đó rồi gửi yêu cầu qua form góp ý ở',
+        '你可以随时退出登录、自行删除评论和社区阵容，并在 Google 账号管理页面撤销本站的访问权限。如需查看、更正或删除整个账号及相关评论、战报、社区阵容和图片，请先用该 Google 账号登录，再通过',
+        'ログアウトはいつでも行うことができ、ご自身のコメントとコミュニティ編成は削除でき、Google アカウントの管理ページで本サイトのアクセス権を取り消すこともできます。アカウント全体および関連するコメント、戦報、コミュニティ編成、画像の確認・訂正・削除をご希望の場合は、その Google アカウントでログインしたうえで、',
       ),
-      after: t('. Chúng tôi sẽ xoá dữ liệu và phản hồi qua email khi hoàn tất.', '。我们会删除相关数据，并在完成后通过邮件回复你。', '宛にメールをお送りください。データを削除し、完了後にメールでご連絡します。'),
+      after: t(
+        '. Máy chủ ghi kèm yêu cầu mã tài khoản của phiên đăng nhập, và chúng tôi chỉ xử lý cho đúng tài khoản đó. Ô email trong form chỉ là địa chỉ để trả lời: ai cũng sửa được nên không dùng để xác minh chủ tài khoản, và yêu cầu gửi khi chưa đăng nhập không được dùng để xoá tài khoản.',
+        '的反馈表单提交申请。服务器会随申请记录当前登录会话的账号编号，我们只针对该账号处理。表单中的邮箱栏仅作为回复地址：任何人都可以修改，因此不用于核实账号归属；未登录时提交的申请不会用于删除账号。',
+        'のご意見フォームからご依頼ください。サーバーはご依頼とともにログイン中のセッションのアカウント ID を記録し、そのアカウントについてのみ対応します。フォームのメールアドレス欄は返信先にすぎず、誰でも書き換えられるため、アカウント所有者の確認には使用しません。ログインせずに送信されたご依頼は、アカウントの削除には使用しません。',
+      ),
+    },
+    contactEmail: {
+      before: t(
+        'Nếu không đăng nhập được (tài khoản bị khoá hoặc đang chờ xoá), hãy gửi email tới',
+        '如果无法登录（账号被封禁或正在等待删除），请发送邮件至',
+        'ログインできない場合（アカウントが停止中または削除待ちの場合）は、',
+      ),
+      after: t(
+        ' và ghi rõ địa chỉ Gmail của tài khoản. Trước khi xoá, chúng tôi gửi thư xác nhận tới đúng địa chỉ Gmail đã lưu của tài khoản và chỉ xử lý khi nhận được trả lời từ hộp thư đó. Chúng tôi sẽ xoá dữ liệu và phản hồi qua email khi hoàn tất.',
+        '，并注明账号的 Gmail 地址。删除前，我们会向该账号已保存的 Gmail 地址发送确认邮件，只有收到该邮箱的回复后才会处理。我们会删除相关数据，并在完成后通过邮件回复你。',
+        ' 宛てに、アカウントの Gmail アドレスを明記してメールをお送りください。削除の前に、アカウントに登録された Gmail アドレス宛てに確認メールを送り、そのメールボックスから返信があった場合にのみ対応します。データを削除し、完了後にメールでご連絡します。',
+      ),
     },
   },
   {
@@ -361,6 +377,6 @@ const sections: PolicySection[] = [
     '「三國志 真戦 攻略手帳」が、Google ログイン、コメントの投稿、戦報の送信、ご意見の送信、画像読み取りツールのご利用、またはアクセス解析（Google アナリティクス）への同意の際に収集するデータ、保存場所、および削除を依頼する方法についての説明です。',
   )}
   lead={lead}
-  effectiveDate="2026-11-18"
+  effectiveDate="2026-12-03"
   sections={sections}
 />

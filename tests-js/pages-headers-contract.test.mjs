@@ -36,6 +36,7 @@ const expectedRules = [
   "/dieu-khoan-su-dung/*",
   "/quy-tac-cong-dong/*",
   "/mien-tru-trach-nhiem/*",
+  "/lien-he/*",
   "/bai-viet/*",
   "/rss.xml",
   "/llms.txt",
@@ -155,7 +156,7 @@ test("_headers covers every published shell and mutable raw asset", async () => 
     "/doi-cong-dong/3f2c-team/index.html",
     ...LOCALE_PREFIXES.map((prefix) => `${prefix}/doi-cong-dong/3f2c-team/`),
     // Trang chính sách (bảo mật là URL khai với màn hình đồng ý OAuth của Google).
-    ...["chinh-sach-bao-mat", "dieu-khoan-su-dung", "quy-tac-cong-dong", "mien-tru-trach-nhiem"]
+    ...["chinh-sach-bao-mat", "dieu-khoan-su-dung", "quy-tac-cong-dong", "mien-tru-trach-nhiem", "lien-he"]
       .flatMap((page) => [`/${page}/`, `/${page}/index.html`]),
     // Mọi trang mục mới đều phải revalidate như nhau.
     ...["doi-chuan", "doi-khac", "cung-ton", "khai-hoang", "tra-cuu", "theo-doi-chieu-mo", "soi-doi-tu-anh", "goi-y-doi-tu-kho"]
@@ -175,7 +176,7 @@ test("_headers covers every published shell and mutable raw asset", async () => 
     ...LOCALE_PREFIXES.flatMap((prefix) => [
       `${prefix}/`,
       `${prefix}/index.html`,
-      ...["doi-chuan", "doi-khac", "cung-ton", "khai-hoang", "tra-cuu", "theo-doi-chieu-mo", "soi-doi-tu-anh", "goi-y-doi-tu-kho", "chien-bao", "doi-cong-dong", "doi-cua-toi", "quan-tri", "chinh-sach-bao-mat", "dieu-khoan-su-dung", "quy-tac-cong-dong", "mien-tru-trach-nhiem"]
+      ...["doi-chuan", "doi-khac", "cung-ton", "khai-hoang", "tra-cuu", "theo-doi-chieu-mo", "soi-doi-tu-anh", "goi-y-doi-tu-kho", "chien-bao", "doi-cong-dong", "doi-cua-toi", "quan-tri", "chinh-sach-bao-mat", "dieu-khoan-su-dung", "quy-tac-cong-dong", "mien-tru-trach-nhiem", "lien-he"]
         .flatMap((section) => [`${prefix}/${section}/`, `${prefix}/${section}/index.html`]),
       `${prefix}/doi-chuan/pk-s24-tu-ma-phi-hung/index.html`,
       `${prefix}/doi-khac/hoang-ma-thuong/`,
