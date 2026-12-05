@@ -18,6 +18,7 @@
     "kysely": "^0.29.6"
   },
   "devDependencies": {
+    "@better-auth/core": "1.7.6",
     "@cloudflare/workers-types": "^5.20260927.1",
     "@types/node": "^24.19.0",
     "typescript": "^5.5.0",

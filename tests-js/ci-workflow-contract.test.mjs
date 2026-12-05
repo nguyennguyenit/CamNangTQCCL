@@ -35,7 +35,7 @@ test("pull_request paths include agent-knowledge and every previous path", () =>
   for (const p of [
     "agent-knowledge/**", ".node-version", ".github/workflows/mcp-gate.yml", ".github/workflows/mcp-release.yml",
     ".github/workflows/mcp-edge-security-monitor.yml", "data/**", "pipeline/**", "js/**",
-    "css/**", "public/**", "mcp-worker/**", "package.json", "package-lock.json",
+    "css/**", "public/**", "mcp-worker/**", "package.json", "pnpm-lock.yaml",
     "playwright.config.*", "scripts/**", "astro.config.*", "src/**", "tsconfig.json",
     "tests/**", "tests-e2e/**", "tests-js/**", "worker/**", "docs/zh-gaps.md",
   ]) {

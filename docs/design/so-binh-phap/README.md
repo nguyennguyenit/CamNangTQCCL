@@ -103,7 +103,7 @@ Dựng theo 4 nhóm, mỗi nhóm một nhánh/PR cắt từ cùng một commit n
 - **Hộp xác nhận trong trang** — component `hop-xac-nhan` + helper `js/inline-confirm.js` (`confirmInPage({ title, message, confirmLabel, danger, onConfirm })` → `Promise<boolean>`), thay `window.confirm`. Artboard vẽ ở `DoiCongDongMineMoi` (`.ccd-dialog`); `DoiCuaToi` ghi "Xóa hộp, nhóm hoặc đội luôn hỏi lại trước khi xóa". `<dialog>` + `showModal()`, `role="alertdialog"` có tiêu đề/mô tả, focus vào Huỷ, Tab vòng trong hộp, Escape/Huỷ/bấm nền trả focus về nút đã mở, thao tác lỗi hiện `role="alert"` và giữ hộp mở. Kiểm ở `tests-e2e/inline-confirm.spec.mjs`.
 - **Đầu nhóm theo ngày** ("Hôm nay · 11 thg 11, 2026") chỉ có ở `AdminAuditMoi` → nhóm Quản trị tự làm.
 - Token mới: `size.dialog-confirm`, `shadow.ring-select-ink`. Bổ sung `color.faction.han` / `han-select` (đã có trong CSS từ commit `20e2cbc` nhưng thiếu trong `tokens.json`, làm `--check` đỏ).
-- **So ảnh có mock:** `node scripts/design-canvas/compare-moi.mjs [--base <url>] [--only <nhóm>] [--pair '<json>'] [--theme dark]` (mặc định `--base http://127.0.0.1:4321` của `npm run preview`, ra `.cache/design-compare/moi/`). Chặn `/api/**` bằng `tests-e2e/helpers/community-mock.mjs` với trạng thái `khach` / `dang-nhap` / `quan-tri` (root) / `bi-khoa` (khoá có hạn) — `scripts/design-canvas/moi-mock-states.mjs`, dữ liệu mẫu ở `community-samples.mjs`; chụp fullPage đúng bề rộng artboard, DPR 1, ghép cạnh `screens/<Artboard>.png`; **exit 1 khi trang ở bề rộng ≤ 390 tràn ngang** (`scrollWidth > clientWidth`, in phần tử thò ra xa nhất). Hình dạng cặp ghi ở đầu file script.
+- **So ảnh có mock:** `node scripts/design-canvas/compare-moi.mjs [--base <url>] [--only <nhóm>] [--pair '<json>'] [--theme dark]` (mặc định `--base http://127.0.0.1:4321` của `pnpm run preview`, ra `.cache/design-compare/moi/`). Chặn `/api/**` bằng `tests-e2e/helpers/community-mock.mjs` với trạng thái `khach` / `dang-nhap` / `quan-tri` (root) / `bi-khoa` (khoá có hạn) — `scripts/design-canvas/moi-mock-states.mjs`, dữ liệu mẫu ở `community-samples.mjs`; chụp fullPage đúng bề rộng artboard, DPR 1, ghép cạnh `screens/<Artboard>.png`; **exit 1 khi trang ở bề rộng ≤ 390 tràn ngang** (`scrollWidth > clientWidth`, in phần tử thò ra xa nhất). Hình dạng cặp ghi ở đầu file script.
 
 Quy tắc chống xung đột (để 4 PR gộp theo thứ tự bất kỳ): mỗi nhóm chỉ viết CSS giữa hai mốc `/* moi:<nhóm>:start */` … `/* moi:<nhóm>:end */` của mình trong `css/styles.css`; component riêng của nhóm chèn vào `tokens.json` `components` **ngay sau** mục neo của nhóm (nhiều component thì nối tiếp nhau sau neo); cặp so ảnh ở `scripts/design-canvas/moi-pairs/<nhóm>.mjs`; trong README chỉ sửa dòng tình trạng của nhóm mình bên dưới; trong `docs/project-changelog.md` chỉ sửa mục của nhóm mình ở bản ghi 2026-11-13 "Thiết kế mới". Token dùng chung mới (màu, thang) mà nhiều nhóm cần thì báo lại để thêm vào nền, không tự thêm ở hai nhánh.
 
@@ -125,7 +125,7 @@ Quy tắc chống xung đột (để 4 PR gộp theo thứ tự bất kỳ): m�
 |---|---|
 | Báo cáo tần suất giá trị artboard + giá trị thô của `css/styles.css` | `node scripts/design-tokens.mjs --extract [--report <file>]` |
 | Soát khối `:root` khớp `tokens.json`, không mã màu ngoài khối token, không giá trị thô ngoài khối legacy | `node scripts/design-tokens.mjs --check` |
-| So ảnh bố cục (vĩ mô, người duyệt — không pass/fail pixel) | `npm run build && npm run preview` rồi `node scripts/design-compare.mjs --phase NN [--theme dark]` |
+| So ảnh bố cục (vĩ mô, người duyệt — không pass/fail pixel) | `pnpm run build && pnpm run preview` rồi `node scripts/design-compare.mjs --phase NN [--theme dark]` |
 | Đo computed style so với token (vi mô, tự động) | `node scripts/design-compare.mjs --tokens --phase NN [--theme dark] [--base http://127.0.0.1:4321]` |
 
 Quy tắc:
@@ -167,7 +167,7 @@ https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&fam
 
 Tổng **176.504 byte** (15 file, đúng ngân sách 150–250 KB). Mỗi dòng kèm URL `fonts.gstatic.com` mà CSS2 API trả về cho đúng weight/subset — tải lại bằng URL đó (UA Chrome hiện đại) phải ra đúng byte và SHA-256 trong bảng. `public/fonts/OFL.txt` giữ nguyên văn bản quyền + SIL Open Font License 1.1 của cả hai font (`google/fonts`: `ofl/bevietnampro/OFL.txt`, `ofl/notoserifdisplay/OFL.txt`).
 
-Cập nhật font: tải lại CSS2 như trên (UA Chrome), giữ đúng ba subset, ghi lại URL + SHA-256 ở bảng này, rồi chạy `npm run verify`.
+Cập nhật font: tải lại CSS2 như trên (UA Chrome), giữ đúng ba subset, ghi lại URL + SHA-256 ở bảng này, rồi chạy `pnpm run verify`.
 
 ### Ấn 兵
 
@@ -235,7 +235,7 @@ await browser.close();
 EOF
 ```
 
-Sinh lại ảnh thì chạy `npm run verify` (verifier so byte `public/og-image.png` với `dist/og-image.png`).
+Sinh lại ảnh thì chạy `pnpm run verify` (verifier so byte `public/og-image.png` với `dist/og-image.png`).
 
 ## Artboard → bước trong plan
 

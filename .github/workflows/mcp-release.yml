@@ -3,7 +3,7 @@
 # exact SHA của main cho bootstrap, rehearsal rollback hay release lại.
 # Gate trước khi upload chỉ gồm kiểm tra của Worker (check, Workerd runtime, Wrangler dry-run); gate đầy đủ
 # của repository (Astro e2e, Python, Vision Worker) chạy trên pull request và hằng tuần ở mcp-gate.yml.
-# Root npm ci vẫn cần: tsconfig gốc extends astro/tsconfigs và test publication chạy route catalog của site.
+# Root pnpm install vẫn cần: tsconfig gốc extends astro/tsconfigs và test publication chạy route catalog của site.
 # Paths phải chứa mọi đầu vào của Worker: closure js/ trong mcp-worker/workflow-source-manifest.json,
 # data/ (trừ data/sgsdeck mà builder loại bỏ), agent-knowledge/ và các publication root của
 # repositoryPublicationRoots(); test/release/workflow-release-contract.test.ts giữ điều này.
@@ -126,37 +126,39 @@ jobs:
             echo "release=true" >> "$GITHUB_OUTPUT"
           fi
       - if: steps.tip.outputs.release == 'true'
+        uses: pnpm/action-setup@v6
+      - if: steps.tip.outputs.release == 'true'
         uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
-          cache: npm
+          cache: pnpm
           cache-dependency-path: |
-            package-lock.json
-            mcp-worker/package-lock.json
+            pnpm-lock.yaml
+            mcp-worker/pnpm-lock.yaml
       - if: steps.tip.outputs.release == 'true'
-        run: npm ci
+        run: pnpm install --frozen-lockfile
       - if: steps.tip.outputs.release == 'true'
-        run: npm ci
+        run: pnpm install --frozen-lockfile
         working-directory: mcp-worker
       - name: Build exact-SHA Worker assets
         if: steps.tip.outputs.release == 'true'
-        run: npm run --silent build:worker-assets > "${RUNNER_TEMP}/worker-release-evidence.json"
+        run: pnpm run --silent build:worker-assets > "${RUNNER_TEMP}/worker-release-evidence.json"
         working-directory: mcp-worker
       - name: Verify exact-SHA Worker asset evidence
         if: steps.tip.outputs.release == 'true'
-        run: npm run verify:worker-assets -- "${RUNNER_TEMP}/worker-release-evidence.json"
+        run: pnpm run verify:worker-assets "${RUNNER_TEMP}/worker-release-evidence.json"
         working-directory: mcp-worker
       - name: Run Worker gate
         if: steps.tip.outputs.release == 'true'
-        run: npm run check
+        run: pnpm run check
         working-directory: mcp-worker
       - name: Run Workerd runtime gates
         if: steps.tip.outputs.release == 'true'
-        run: npm run test:worker
+        run: pnpm run test:worker
         working-directory: mcp-worker
       - name: Run Wrangler dry-run
         if: steps.tip.outputs.release == 'true'
-        run: npm run deploy:dry-run
+        run: pnpm run deploy:dry-run
         working-directory: mcp-worker
       - name: Verify live edge control
         if: steps.tip.outputs.release == 'true'
@@ -171,7 +173,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           TQCCL_WORKER_NAME: ${{ vars.TQCCL_WORKER_NAME }}
           TQCCL_WORKER_DEPLOY_API_TOKEN: ${{ secrets.TQCCL_WORKER_DEPLOY_API_TOKEN }}
-        run: npm run preflight:worker-release
+        run: pnpm run preflight:worker-release
         working-directory: mcp-worker
       - name: Bootstrap first Worker version
         id: bootstrap_upload
@@ -189,8 +191,8 @@ jobs:
           test -n "$TQCCL_MCP_BEARER_CURRENT"
           umask 077
           printf 'TQCCL_MCP_BEARER_CURRENT=%s\n' "$TQCCL_MCP_BEARER_CURRENT" > "$secret_file"
-          npx wrangler deploy --strict --message "TQCCL MCP bootstrap $GITHUB_SHA" --secrets-file "$secret_file"
-          npm run read:worker-version-upload -- "$WRANGLER_OUTPUT_FILE_PATH" deploy
+          pnpm exec wrangler deploy --strict --message "TQCCL MCP bootstrap $GITHUB_SHA" --secrets-file "$secret_file"
+          pnpm run read:worker-version-upload "$WRANGLER_OUTPUT_FILE_PATH" deploy
         working-directory: mcp-worker
       - name: Upload immutable Worker version
         id: version_upload
@@ -200,15 +202,15 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.TQCCL_WORKER_DEPLOY_API_TOKEN }}
           WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-output.ndjson
         run: |
-          npx wrangler versions upload --strict --tag "$GITHUB_SHA" --message "TQCCL MCP $GITHUB_SHA"
-          npm run read:worker-version-upload -- "$WRANGLER_OUTPUT_FILE_PATH" version-upload
+          pnpm exec wrangler versions upload --strict --tag "$GITHUB_SHA" --message "TQCCL MCP $GITHUB_SHA"
+          pnpm run read:worker-version-upload "$WRANGLER_OUTPUT_FILE_PATH" version-upload
         working-directory: mcp-worker
       - name: Apply Worker Custom Domain
         if: steps.tip.outputs.release == 'true'
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.TQCCL_WORKER_DEPLOY_API_TOKEN }}
-        run: npx wrangler triggers deploy
+        run: pnpm exec wrangler triggers deploy
         working-directory: mcp-worker
       - name: Wait for Worker Custom Domain readiness
         if: steps.tip.outputs.release == 'true'
@@ -243,7 +245,7 @@ jobs:
           TQCCL_WORKER_DEPLOY_API_TOKEN: ${{ secrets.TQCCL_WORKER_DEPLOY_API_TOKEN }}
           TQCCL_MCP_BEARER_CURRENT: ${{ secrets.TQCCL_MCP_BEARER_CURRENT }}
         run: |
-          npm run --silent release:worker -- \
+          pnpm run --silent release:worker \
             "${{ steps.bootstrap_upload.outputs.candidate_version_id || steps.version_upload.outputs.candidate_version_id }}" \
             "${RUNNER_TEMP}/worker-release-evidence.json" \
             "test/fixtures/release-verification.json"

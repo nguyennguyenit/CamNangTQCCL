@@ -62,7 +62,7 @@
   ],
   "buildInputs": [
     ".node-version",
-    "mcp-worker/package-lock.json",
+    "mcp-worker/pnpm-lock.yaml",
     "mcp-worker/package.json",
     "mcp-worker/scripts/generate-workflow-build.ts",
     "mcp-worker/tsconfig.build.json",

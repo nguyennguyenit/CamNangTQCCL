@@ -1,5 +1,11 @@
 # Project Changelog
 
+## 2026-12-02 (Chuyển npm sang pnpm 12)
+
+- Changed: root, `community-worker/`, `mcp-worker/` và `worker/` cài bằng pnpm `12.15.0` (`packageManager` ở `package.json` gốc). Mỗi package giữ lockfile riêng (`pnpm-lock.yaml`, sinh bằng `pnpm import` từ `package-lock.json` cũ, cùng version đã resolve); không dùng pnpm workspace. `pnpm-workspace.yaml` trong từng Worker chỉ khai `allowBuilds` (esbuild, workerd, sharp) để script cài đặt chạy như với npm. Lệnh: `pnpm install --frozen-lockfile`, `pnpm run <script>`, `pnpm exec <bin>`; đối số cho script đặt thẳng sau tên script, không có `--`.
+- Deps: khai rõ phụ thuộc mà npm chỉ có nhờ hoist, đúng version npm đã resolve: `@better-auth/core` 1.7.6 (test `community-worker`), `ajv` 8.20.0 (test `mcp-worker`), `vite-node` 2.1.9 (script `eval:vision` của `worker`), `@emnapi/runtime` 1.11.3 (root; giữ peer của `@astrojs/check` như cây npm, nếu không `astro check` bỏ qua kiểm tra mà vẫn exit 0). Không nâng version nào.
+- CI: mọi workflow dùng `pnpm/action-setup` + `actions/setup-node` (`cache: pnpm`); `.githooks/pre-push`, `check:repository` và Playwright `webServer` gọi pnpm.
+
 ## 2026-12-01 (Đội chuẩn: thanh kho có sẵn chỗ, hết đẩy danh sách khi kho tới, #181)
 
 - Changed: bản dựng sẵn của `/doi-chuan/` phát thanh kho ở trạng thái `prepaint` (khối dẫn nhập kho, hoặc khung thanh có kho khi script bảo vệ đoán máy có kho từ storage), nên thanh kho hiện ra không còn đẩy thẻ đầu xuống (trước đó ~1 hàng với khách, ~318px ở 390px và ~135px ở 1440px với máy có kho). Huy hiệu số lọc của nút "Bộ lọc" trên mobile nằm đè góc nút, nên `?kho=` đếm muộn không làm thanh công cụ xuống dòng (+54px). Spec layout-shift: thẻ đầu lệch ≤1px ở 390px và 1440px cho khách, máy có kho và URL `?kho=`/`?xep=`.

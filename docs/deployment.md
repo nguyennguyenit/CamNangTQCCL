@@ -67,7 +67,7 @@ Static site deploys through `.github/workflows/pages-deploy.yml`: automatically 
 every push to `main` that touches a site input (`paths-ignore` drops docs, plans,
 the separate Workers and tests), on the community-worker `site-publish` dispatch,
 daily at 03:17 (UTC+7), or by manual dispatch. It builds the tip of `main`, runs
-`npm run verify`, then `wrangler pages deploy dist --project-name tqccl --branch main --commit-hash <sha>`.
+`pnpm run verify`, then `wrangler pages deploy dist --project-name tqccl --branch main --commit-hash <sha>`.
 Follow the preview and production checks in [the deployment guide](deployment-guide.md).
 
 Research MCP production releases through `.github/workflows/mcp-release.yml`:
@@ -83,9 +83,9 @@ Worker deploy:
 
 ```bash
 cd worker
-npm test
-npm run typecheck
-npm run deploy
+pnpm test
+pnpm run typecheck
+pnpm run deploy
 ```
 
 ## Environment Variables

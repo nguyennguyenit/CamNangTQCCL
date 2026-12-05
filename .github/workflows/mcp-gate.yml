@@ -19,7 +19,7 @@ on:
       - "public/**"
       - "mcp-worker/**"
       - "package.json"
-      - "package-lock.json"
+      - "pnpm-lock.yaml"
       - "playwright.config.*"
       - "scripts/**"
       - "astro.config.*"
@@ -52,24 +52,25 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
-          cache: npm
+          cache: pnpm
           cache-dependency-path: |
-            package-lock.json
-            mcp-worker/package-lock.json
-            worker/package-lock.json
-      - run: npm ci
-      - run: npm ci
+            pnpm-lock.yaml
+            mcp-worker/pnpm-lock.yaml
+            worker/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile
         working-directory: worker
-      - run: npm ci
+      - run: pnpm install --frozen-lockfile
         working-directory: mcp-worker
-      - run: npx playwright install --with-deps chromium
+      - run: pnpm exec playwright install --with-deps chromium
       - name: Build immutable Worker assets
-        run: npm run --silent build:worker-assets > "${RUNNER_TEMP}/worker-release-evidence.json"
+        run: pnpm run --silent build:worker-assets > "${RUNNER_TEMP}/worker-release-evidence.json"
         working-directory: mcp-worker
-      - run: npm run check:repository
+      - run: pnpm run check:repository
         working-directory: mcp-worker
       - name: Upload Playwright failure traces
         if: failure()
