@@ -1,4 +1,4 @@
-// Trang mùa Đội chuẩn (#6): danh mục trang mùa, redirect mùa hiện tại, nhãn "mùa cũ", SSR đủ đội của mùa mặc định.
+// Trang mùa Đội chuẩn (#6): danh mục trang mùa (kể cả mùa mặc định), không 301 slug mùa, nhãn "mùa cũ", SSR đủ đội của mùa mặc định.
 // Kỳ vọng lấy từ dữ liệu thật của publication đã pin (không phải số viết tay); đổi mùa mặc định thử trên bản sao registry.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -39,16 +39,23 @@ test("1. slug trang mùa là displayCode viết thường và là tiền tố ro
   assert.ok(pages.some((page) => page.slug === "pk-s24") && pages.some((page) => page.slug === "s1"));
 });
 
-test("2. không có trang cho mùa hiện tại và mùa 0 đội", async () => {
+test("2. mùa hiện tại có trang riêng tự trỏ; mùa 0 đội không có trang và không có 301", async () => {
   const { registry, catalog } = await data();
   const result = seasonPageCatalog(registry, catalog);
   const current = registry.seasonOptions.find((item) => item.sourceSeasonId === registry.defaultSourceSeasonId);
   assert.equal(result.defaultSourceSeasonId, registry.defaultSourceSeasonId);
-  assert.ok(!result.pages.some((page) => page.sourceSeasonId === registry.defaultSourceSeasonId));
-  assert.equal(result.current?.slug, current.displayCode.toLowerCase());
+  const page = result.pages.find((item) => item.sourceSeasonId === registry.defaultSourceSeasonId);
+  assert.ok(page, "mùa mặc định phải có trang");
+  assert.equal(page.slug, current.displayCode.toLowerCase());
+  assert.equal(page.routePath, `/doi-chuan/${page.slug}/`);
+  assert.notEqual(page.routePath, "/doi-chuan/");
+  assert.equal(page.htmlPath, `doi-chuan/${page.slug}/index.html`);
+  assert.equal(page.older, false);
+  assert.equal(result.current?.slug, page.slug);
+  assert.deepEqual(seasonRedirectRules(result), []);
   const empty = registry.seasonOptions.filter((item) => !catalog.recommended.some((entry) => entry.sourceSeasonId === item.sourceSeasonId));
   assert.ok(empty.length >= 1, "dữ liệu thật có mùa chưa thu thập");
-  for (const item of empty) assert.ok(!result.pages.some((page) => page.sourceSeasonId === item.sourceSeasonId), `${item.displayCode} 0 đội mà vẫn có trang`);
+  for (const item of empty) assert.ok(!result.pages.some((entry) => entry.sourceSeasonId === item.sourceSeasonId), `${item.displayCode} 0 đội mà vẫn có trang`);
 });
 
 test("3. số đội mỗi trang bằng số dòng index.json của mùa (không dùng advertisedCountRaw)", async () => {
@@ -87,7 +94,7 @@ test("5. registry rỗng cho 0 trang, không ném lỗi", async () => {
   }
 });
 
-test("6. đổi defaultSourceSeasonId: mùa cũ cũ có trang, mùa mới hiện tại mất trang + 301 từ slug của nó, nhãn mùa cũ theo thứ tự registry, client không còn hằng số", async () => {
+test("6. đổi defaultSourceSeasonId: cả mùa vừa thành mặc định lẫn mùa vừa thôi làm mặc định vẫn có trang, không 301, client không còn hằng số", async () => {
   const { registry, catalog } = await data();
   const before = seasonPageCatalog(registry, catalog);
   const switched = withDefault(registry, "pk-s24");
@@ -95,14 +102,18 @@ test("6. đổi defaultSourceSeasonId: mùa cũ cũ có trang, mùa mới hiện
   const current = registry.defaultSourceSeasonId;
   const currentSlug = registry.seasonOptions.find((item) => item.sourceSeasonId === current).displayCode.toLowerCase();
   assert.notEqual(current, "pk-s24");
-  assert.ok(!after.pages.some((page) => page.slug === "pk-s24"));
-  assert.ok(after.pages.some((page) => page.slug === currentSlug), "mùa hiện tại thành mùa cũ nên có trang");
-  assert.ok(before.pages.some((page) => page.slug === "pk-s24") && !before.pages.some((page) => page.slug === currentSlug));
-  assert.deepEqual(seasonRedirectRules(after), [
-    { from: "/doi-chuan/pk-s24/", to: "/doi-chuan/", status: 301 },
-    { from: "/zh/doi-chuan/pk-s24/", to: "/zh/doi-chuan/", status: 301 },
-    { from: "/ja/doi-chuan/pk-s24/", to: "/ja/doi-chuan/", status: 301 },
-  ]);
+  const beforeCurrent = before.pages.find((page) => page.slug === currentSlug);
+  assert.ok(beforeCurrent, "mùa mặc định có trang");
+  assert.equal(beforeCurrent.routePath, `/doi-chuan/${currentSlug}/`);
+  assert.equal(beforeCurrent.older, false);
+  assert.ok(before.pages.some((page) => page.slug === "pk-s24"));
+  const afterDefault = after.pages.find((page) => page.slug === "pk-s24");
+  assert.ok(afterDefault, "đổi mặc định không xóa trang của mùa đó");
+  assert.equal(afterDefault.routePath, "/doi-chuan/pk-s24/");
+  assert.equal(afterDefault.older, false);
+  assert.ok(after.pages.some((page) => page.slug === currentSlug), "mùa vừa thôi làm mặc định vẫn có trang");
+  assert.deepEqual(seasonRedirectRules(before), []);
+  assert.deepEqual(seasonRedirectRules(after), []);
   assert.equal(isOldSeason(current, registry.defaultSourceSeasonId), false);
   // Mặc định đổi sang PK-S24: PK-S27 (mùa hiện tại trước đó) giờ mới hơn mặc định nên không nhãn, PK-S20 thì có.
   assert.equal(isOldSeason(current, "pk-s24"), false);

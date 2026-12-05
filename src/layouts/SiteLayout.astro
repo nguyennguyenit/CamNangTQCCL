@@ -356,13 +356,15 @@ type Entry = {label: string; href: string; description?: string; id?: string; cu
 type MenuSection = {title?: string; titleHref?: string; titleCurrent?: boolean; titleBadge?: boolean; entries: Entry[]; twoColumn?: boolean; layout?: 'tiles' | 'chips' | 'rows' | 'links'};
 /** `split`: panel 2 cột — nhóm đầu chiếm cột trái, các nhóm sau xếp chồng ở cột phải (menu Game). */
 type Menu = {key: string; label: string; width: number; beta?: boolean; split?: boolean; active?: boolean; sections: MenuSection[]};
-/** `external` = mở tab mới (http/https); `offsite` = đi khỏi site (http/https/mailto) nên cần chỉ báo ↗. */
+/** Link ngoài giữ nguyên; đường dẫn trong site (CSKH → `/lien-he/`) theo ngôn ngữ trang. */
+const siteLinkHref = (group: SiteLink): string => (group.external ? group.href : href(group.href));
+/** `external` = mở tab mới (http/https); `offsite` = đi khỏi site nên cần chỉ báo ↗. */
 const external = (group: SiteLink): Entry => ({
   label: localizedLinkLabel(group, locale),
-  href: group.href,
+  href: siteLinkHref(group),
   description: localizedLinkDescription(group, locale),
   external: group.external,
-  offsite: group.external || group.href.startsWith('mailto:'),
+  offsite: group.external,
 });
 /** Menu Game: link chính thức (kèm mô tả) bên trái; cộng đồng và tải game là dòng gọn chỉ có nhãn bên phải. */
 const withoutDescription = (entry: Entry): Entry => ({...entry, description: undefined});
@@ -750,7 +752,7 @@ const lookupJaPinValue = tacticDisplayJson ? pick(locale, null, null, await look
         <div id="footer-game-links" class="footer-game-links">
           <ul class="footer-game-list">
             {OFFICIAL_LINKS.map((entry) => (
-              <li><a class="footer-link" href={entry.href} target={entry.external ? '_blank' : null} rel={entry.external ? EXTERNAL_REL : null}>{localizedLinkLabel(entry, locale)}<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"></path><path d="M20 4l-9 9"></path></svg>{entry.external ? <span class="visually-hidden">{NEW_TAB_LABEL}</span> : null}</a></li>
+              <li><a class="footer-link" href={siteLinkHref(entry)} target={entry.external ? '_blank' : null} rel={entry.external ? EXTERNAL_REL : null}>{localizedLinkLabel(entry, locale)}{entry.external ? <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"></path><path d="M20 4l-9 9"></path></svg> : null}{entry.external ? <span class="visually-hidden">{NEW_TAB_LABEL}</span> : null}</a></li>
             ))}
             <li><a class="footer-link" href={href(DOWNLOAD_HREF)}>{DOWNLOAD_TITLE}</a></li>
           </ul>
