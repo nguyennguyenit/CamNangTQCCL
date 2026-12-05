@@ -1,5 +1,9 @@
 # Project Changelog
 
+## 2026-12-04 (Nhật ký quản trị: pageSize từ worker, #148)
+
+- Changed: `GET /api/admin/audit` trả `pageSize` (đúng `PAGE_SIZE` của `community-worker`). Khu Nhật ký hiện "mỗi lần tải N mục" theo field đó; worker cũ chưa trả field thì nhãn không kèm số. Không còn câu chép tay "20 mục" ở client. Deploy worker làm riêng.
+
 ## 2026-12-03 (Link CSKH không còn qua Cloudflare email-protection, trang Liên hệ, #192)
 
 - Fixed: link "Chăm sóc khách hàng" ở menu thả, menu mobile và footer từng là `mailto:s3g.service@…`; Cloudflare Email Address Obfuscation viết lại mọi `mailto:` và email thô trong HTML thành `/cdn-cgi/l/email-protection#…`, và URL đó trả 404. Giờ link trỏ trang `/lien-he/` (vi/zh/ja, có trong nhóm "Về cẩm nang" và sitemap), nơi có nút mở form "Góp ý, sửa lỗi" sẵn có và email CSKH nhà phát hành ở dạng `s3g.service [at] thienthuonghoa.com`; `js/contact-email.js` ghép lại thành link `mailto:` trong trình duyệt (Cloudflare không đụng DOM dựng bằng JavaScript). Không đổi cấu hình Cloudflare.
