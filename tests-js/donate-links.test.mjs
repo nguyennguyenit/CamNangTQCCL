@@ -31,6 +31,8 @@ test("activeDonateLinks bỏ URL trình duyệt mở khác URL đã parse, và t
     { id: "kofi", name: "Ko-fi", href: "https:ko-fi.com/abc", methods },
     { id: "zypage", name: "Zypage", href: "https:/zypage.com/ten", methods },
     { id: "zypage", name: "Zypage", href: "https:zypage.com/ten", methods },
+    { id: "kofi", name: "Ko-fi", href: "https:\\\\ko-fi.com/abc", methods },
+    { id: "kofi", name: "Ko-fi", href: " https://ko-fi.com/abc", methods },
     { id: "kofi", name: "Ko-fi", href: "HTTPS://ko-fi.com/abc", methods },
     { id: "zypage", name: "Zypage", href: "https://zypage.com/abc", methods },
   ];

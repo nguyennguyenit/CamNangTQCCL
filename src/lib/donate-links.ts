@@ -5,7 +5,7 @@
  *
  * `href` để trống thì mục đó không hiện; không mục nào có link thì hộp thoại giữ nguyên chỉ có QR.
  */
-import { SITE_LOCALES, localePath, pick } from '../../js/i18n.js';
+import { pick } from '../../js/i18n.js';
 import type { SiteLocale } from './locale-routes';
 
 export type DonateProvider = 'kofi' | 'zypage';
@@ -34,40 +34,21 @@ const ALL_DONATE_LINKS: DonateLink[] = [
 /** Host hợp lệ của từng nền tảng: link gõ nhầm sang host khác thì bị bỏ thay vì dẫn người ủng hộ tới trang lạ. */
 const PROVIDER_HOSTS: Record<DonateProvider, string> = { kofi: 'ko-fi.com', zypage: 'zypage.com' };
 
-/** Origin site (`astro.config.mjs` `site`). `<a href>` phân giải theo URL trang, không theo `new URL(href)` không base. */
-const SITE_ORIGIN = 'https://tqccl.com';
-
 /**
- * Các URL tài liệu của hộp thoại (bản vi/zh/ja và một trang con).
- * `new URL("https:/ko-fi.com/abc")` không base ra `https://ko-fi.com/abc`, nhưng cùng chuỗi trên các trang này
- * ra `https://tqccl.com/ko-fi.com/abc`. Link chỉ được giữ khi mọi trang mở đúng URL đã parse.
- */
-const DONATE_PAGE_BASES: readonly string[] = Object.freeze([
-  ...SITE_LOCALES.map((locale) => new URL(localePath('/', locale), SITE_ORIGIN).href),
-  new URL(localePath('/tra-cuu/tuong/', 'vi'), SITE_ORIGIN).href,
-]);
-
-/**
- * Một URL dùng chung cho bước kiểm và cho `href` render: parse tuyệt đối phải trùng parse theo từng trang,
- * https, đúng host, có tên trang. Trả `url.href` (chuỗi đã parse), không trả chuỗi gốc.
+ * URL dùng chung cho bước kiểm và cho `href` render, hoặc `null`. Chuỗi phải mở đầu bằng `https://`: `new URL` không base
+ * nhận cả `https:/ko-fi.com/abc` hay `https:ko-fi.com/abc` (host `ko-fi.com`), nhưng `<a href>` phân giải theo URL trang
+ * nên trên `https://tqccl.com/ja/` chúng thành link về chính tqccl.com. Có `//` thì href tuyệt đối, trang nào cũng mở
+ * đúng URL đã parse; trả `url.href` (dạng chuẩn hoá) chứ không trả chuỗi gốc.
  */
 function agreedDonateHref(href: string, host: string): string | null {
+  if (!/^https:\/\//i.test(href)) return null;
   let parsed: URL;
   try {
     parsed = new URL(href);
   } catch {
     return null;
   }
-  for (const base of DONATE_PAGE_BASES) {
-    let navigated: URL;
-    try {
-      navigated = new URL(href, base);
-    } catch {
-      return null;
-    }
-    if (navigated.href !== parsed.href) return null;
-  }
-  if (parsed.protocol !== 'https:' || parsed.hostname !== host || parsed.pathname.length <= 1) return null;
+  if (parsed.hostname !== host || parsed.pathname.length <= 1) return null;
   return parsed.href;
 }
 
