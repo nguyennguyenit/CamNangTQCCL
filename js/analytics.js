@@ -100,6 +100,24 @@ function isExpiredStoredConsent(raw, now, ttlMs, version) {
 
 /** Cửa sổ đã thu hồi vì lựa chọn hết hạn hoặc bị xoá, cho tới khi có lựa chọn hợp lệ mới. */
 const revokedWindows = new WeakSet();
+/**
+ * Lựa chọn mà `setConsent` đã áp nhưng không ghi được vào storage (`setItem` ném, ví dụ `QuotaExceededError`), theo từng
+ * cửa sổ: `{choice, raw}` với `raw` là giá trị storage đọc ngay sau lần ghi hỏng. Lựa chọn này chỉ còn hiệu lực khi
+ * storage vẫn giữ đúng `raw` đó: tab khác ghi lựa chọn mới hoặc xoá khóa thì storage đổi và lựa chọn chưa lưu bị bỏ, để
+ * phân biệt "tab này ghi hỏng" với "tab khác đã xoá consent" (vẫn fail-closed ở trường hợp sau).
+ */
+const unpersistedChoices = new WeakMap();
+/** Giá trị đọc được khi storage chặn đọc: khác mọi giá trị thật (chuỗi hoặc `null`). */
+const STORAGE_UNREADABLE = Symbol('storage-unreadable');
+
+/** @param {any} win */
+function readStoredRaw(win) {
+  try {
+    return win.localStorage.getItem(CONSENT_STORAGE_KEY);
+  } catch {
+    return STORAGE_UNREADABLE;
+  }
+}
 /** Listener theo từng cửa sổ: `removeItem` không bắn `storage` trên chính tab vừa xoá, nên thu hồi phải báo thẳng. */
 const revocationListeners = new WeakMap();
 
@@ -134,12 +152,24 @@ export function appliedConsent(win = pageWindow()) {
  * Một đường thu hồi: hạ Consent Mode về `denied`, xoá cookie `_ga*`, gỡ khóa đã lưu và báo cho thanh đồng ý của chính
  * cửa sổ này. Gọi khi phát hiện hết hạn và khi storage không còn lựa chọn hợp lệ mà gtag vẫn đang `granted`. Lần sau
  * trên cùng cửa sổ chỉ xoá cookie, trừ khi gtag lại đang `granted`.
+ * Xoá khóa theo kiểu so-rồi-xoá: khi người gọi đưa `observedRaw` (giá trị storage lúc quyết định thu hồi), chỉ
+ * `removeItem` nếu storage vẫn giữ đúng giá trị đó. Tab khác vừa ghi lựa chọn mới hợp lệ giữa lúc đọc và lúc xoá thì không
+ * xoá nhầm lựa chọn đó và không thu hồi: trả `false` để người gọi áp lựa chọn mới.
  * @param {any} [win]
+ * @param {string | null} [observedRaw] giá trị storage người gọi đã đọc; bỏ qua thì luôn xoá
+ * @param {number} [now]
+ * @returns {boolean} đã thu hồi (`false` khi storage đã có lựa chọn mới hợp lệ thay thế)
  */
-export function revokeAnalyticsConsent(win = pageWindow()) {
-  if (!win) return;
+export function revokeAnalyticsConsent(win = pageWindow(), observedRaw = undefined, now = Date.now()) {
+  if (!win) return false;
+  if (observedRaw !== undefined) {
+    const current = readStoredRaw(win);
+    if (current !== STORAGE_UNREADABLE && current !== observedRaw
+      && parseStoredConsent(current, now, CONSENT_TTL_MS, CONSENT_VERSION)) return false;
+  }
   const first = !revokedWindows.has(win) || appliedConsent(win) === 'granted';
   revokedWindows.add(win);
+  unpersistedChoices.delete(win);
   try {
     win.localStorage.removeItem(CONSENT_STORAGE_KEY);
   } catch {
@@ -147,11 +177,11 @@ export function revokeAnalyticsConsent(win = pageWindow()) {
   }
   if (!first) {
     deleteAnalyticsCookies(win);
-    return;
+    return true;
   }
   applyConsent('denied', win);
   const listeners = revocationListeners.get(win);
-  if (!listeners) return;
+  if (!listeners) return true;
   for (const listener of [...listeners]) {
     try {
       listener();
@@ -159,6 +189,7 @@ export function revokeAnalyticsConsent(win = pageWindow()) {
       // Một listener hỏng không được chặn việc thu hồi.
     }
   }
+  return true;
 }
 
 /**
@@ -174,22 +205,37 @@ export function revokeAnalyticsConsent(win = pageWindow()) {
  * @param {number} [now]
  */
 export function getConsent(win = pageWindow(), now = Date.now()) {
-  let raw;
-  try {
-    raw = win.localStorage.getItem(CONSENT_STORAGE_KEY);
-  } catch {
-    return null;
-  }
+  const raw = readStoredRaw(win);
+  if (raw === STORAGE_UNREADABLE) return null;
   const choice = parseStoredConsent(raw, now, CONSENT_TTL_MS, CONSENT_VERSION);
-  if (choice === 'granted' || choice === 'denied') {
-    revokedWindows.delete(win);
-    if (choice === 'denied' && appliedConsent(win) === 'granted') applyConsent('denied', win);
-    return choice;
+  if (choice === 'granted' || choice === 'denied') return adoptStoredChoice(choice, win);
+  const unpersisted = unpersistedChoices.get(win);
+  if (unpersisted) {
+    // Tab này đã chọn nhưng ghi hỏng: còn hiệu lực khi storage chưa bị tab khác đổi kể từ lần ghi đó.
+    if (unpersisted.raw === raw) return unpersisted.choice;
+    unpersistedChoices.delete(win);
   }
   if (appliedConsent(win) === 'granted' || isExpiredStoredConsent(raw, now, CONSENT_TTL_MS, CONSENT_VERSION)) {
-    revokeAnalyticsConsent(win);
+    if (!revokeAnalyticsConsent(win, raw, now)) {
+      // Tab khác vừa ghi lựa chọn mới hợp lệ: theo lựa chọn đó thay vì thu hồi.
+      const fresh = parseStoredConsent(readStoredRaw(win), now, CONSENT_TTL_MS, CONSENT_VERSION);
+      if (fresh) return adoptStoredChoice(fresh, win);
+    }
   }
   return null;
+}
+
+/**
+ * Storage có lựa chọn hợp lệ: bỏ dấu thu hồi và lựa chọn chưa lưu của tab này; storage là "denied" mà gtag đang
+ * `granted` thì áp `denied` ngay.
+ * @param {'granted' | 'denied'} choice
+ * @param {any} win
+ */
+function adoptStoredChoice(choice, win) {
+  revokedWindows.delete(win);
+  unpersistedChoices.delete(win);
+  if (choice === 'denied' && appliedConsent(win) === 'granted') applyConsent('denied', win);
+  return choice;
 }
 
 /** Mọi cookie của GA4 (`_ga`, `_ga_<id>`). */
@@ -230,10 +276,14 @@ export function deleteAnalyticsCookies(win = pageWindow()) {
 export function setConsent(choice, win = pageWindow(), now = Date.now()) {
   if ((choice !== 'granted' && choice !== 'denied') || !isAnalyticsEnabled(win)) return false;
   revokedWindows.delete(win);
+  unpersistedChoices.delete(win);
   try {
     win.localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify({ v: CONSENT_VERSION, choice, at: now }));
   } catch {
-    // Không ghi được (storage chặn/đầy): lựa chọn chỉ có hiệu lực tới khi đóng trang.
+    // Không ghi được (storage chặn/đầy): lựa chọn chỉ có hiệu lực tới khi đóng trang. Nhớ giá trị storage hiện có để
+    // `getConsent` giữ lựa chọn này thay vì coi khóa trống là "tab khác đã xoá" rồi thu hồi.
+    const raw = readStoredRaw(win);
+    if (raw !== STORAGE_UNREADABLE) unpersistedChoices.set(win, { choice, raw });
   }
   applyConsent(choice, win);
   return true;
