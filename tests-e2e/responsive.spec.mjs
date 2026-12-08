@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { gotoBooted } from './helpers/boot.mjs';
 
 /** Hộp chữ thật của phần tử (không tính khoảng trống của box). */
 const inkRight = (locator) => locator.evaluate((node) => {
@@ -82,7 +83,9 @@ test('bảng chiến pháp 681–1023px xếp dọc, không cột nào bị cắ
 test('cột chuyển nhanh không đè control danh sách đội ở 821–900px', async ({ page }) => {
   for (const width of [821, 860, 900]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto('/doi-chuan/');
+    // Boot thay con của thanh công cụ dựng sẵn (nút còn khoá) bằng bản không khoá, có khi sau `load`: đo sau boot, không thì
+    // locator bắt node cũ ngay trước lúc nó bị gỡ và `boundingBox()` trả null.
+    await gotoBooted(page, '/doi-chuan/');
     const rail = await page.locator('.quick-nav-list').boundingBox();
     for (const selector of ['.view-btn[data-view="bang"]', '.reference-search-input']) {
       const box = await page.locator(`#section-team-chuan ${selector}`).boundingBox();

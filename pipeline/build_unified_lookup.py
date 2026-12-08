@@ -97,6 +97,57 @@ SOURCE_VALUE_CORRECTIONS = {
         "reason": "Reviewed unit correction: SGSDeck capture has activationRate 50 (percent scale) for 天威嘯陣; every other tactic uses a 0–1 fraction, so 50% is published as 0.5.",
     },
 }
+# Chữ Hán và tên chiến pháp truyền thừa đã review (issue #117). Thẻ tướng SGSDeck ghi 朱恆 / 諸葛璟 và ghi
+# 朱儁 kế thừa 千里馳援; catalog chiến pháp cùng snapshot và thẻ client Global thì là 朱桓 → 千里馳援,
+# 諸葛瑾 → 養兵千日, 朱儁 → 聲東擊西. Không sửa byte capture (hash đã pin) và không sửa identity: áp sau khi
+# client ghi đè inheritTacticId. `raw*` lệch capture, hanViet lệch, liên kết client thiếu hoặc lệch, hoặc catalog
+# không còn chứng nhân thì build dừng. Cách viết Hán cũ trong aliasesZh của identity giữ làm alias tìm kiếm;
+# tên chính là chữ catalog. hanViet giữ nguyên chữ client VN.
+_HAN_NAME_SPLIT = re.compile(r"[、,，/]")
+HERO_HAN_CORRECTIONS = {
+    "hero:chu-tuan": {
+        "sourceId": "cmnzya5s4001m7wf8psf6xho1",
+        "hanViet": "Chu Tuấn",
+        "rawNameZh": "朱儁",
+        "nameZh": "朱儁",
+        "rawHanAliases": ("朱儁",),
+        "hanAliases": ("朱儁",),
+        "keptAliases": (),
+        "rawInheritTacticCn": "千里馳援",
+        "inheritTacticId": "tactic:thanh-dong-kich-tay",
+        "inheritTacticCn": "聲東擊西",
+        "tacticCatalogName": "朱儁",
+        "reason": "Thẻ tướng SGSDeck ghi 朱儁 kế thừa 千里馳援, nhưng catalog chiến pháp cùng snapshot ghi 聲東擊西 lấy từ 朱儁 (và 董允), còn 千里馳援 lấy từ 朱桓. Thẻ client Global nối inheritTacticId tới 聲東擊西.",
+    },
+    "hero:chu-hang": {
+        "sourceId": "cmnzy9eg200117wf8mx0dzt25",
+        "hanViet": "Chu Hằng",
+        "rawNameZh": "朱恆",
+        "nameZh": "朱桓",
+        "rawHanAliases": ("朱恆", "朱恒"),
+        "hanAliases": ("朱桓",),
+        "keptAliases": ("Chu Hoàn",),
+        "rawInheritTacticCn": None,
+        "inheritTacticId": "tactic:thien-ly-tri-vien",
+        "inheritTacticCn": "千里馳援",
+        "tacticCatalogName": "朱桓",
+        "reason": "Thẻ tướng SGSDeck ghi 朱恆 và để trống chiến pháp truyền thừa. Catalog chiến pháp cùng snapshot ghi 千里馳援 lấy từ 朱桓. Thẻ client Global nối kế thừa tới 千里馳援. Chữ Hán công khai theo catalog; hanViet giữ Chu Hằng.",
+    },
+    "hero:gia-cat-canh": {
+        "sourceId": "cmnzy9jlv001a7wf89wdzotiq",
+        "hanViet": "Gia Cát Cảnh",
+        "rawNameZh": "諸葛璟",
+        "nameZh": "諸葛瑾",
+        "rawHanAliases": ("諸葛璟", "诸葛璟"),
+        "hanAliases": ("諸葛瑾", "诸葛瑾"),
+        "keptAliases": ("Gia Cát Cẩn",),
+        "rawInheritTacticCn": None,
+        "inheritTacticId": "tactic:duong-binh-thien-nhat",
+        "inheritTacticCn": "養兵千日",
+        "tacticCatalogName": "諸葛瑾",
+        "reason": "Thẻ tướng SGSDeck ghi 諸葛璟 và để trống chiến pháp truyền thừa. Catalog chiến pháp cùng snapshot ghi 養兵千日 kế thừa từ 諸葛瑾. Thẻ client Global nối kế thừa tới 養兵千日. Chữ Hán công khai theo catalog; hanViet giữ Gia Cát Cảnh.",
+    },
+}
 # SGSDeck gắn lời khuyên 評價 của bản thường vào bản SP ở các tướng dưới đây: nguồn của 評價 là danh sách
 # 遊民星空 (爆炸冰整理) ngày 2022-01-24 (tới khoảng S11), các bản SP này ra mắt S13–S25, chiến pháp "拆" là
 # truyền thừa của bản thường, và bản thường không có 評價 riêng. Lời khuyên được công bố trên hồ sơ bản thường.
@@ -1773,6 +1824,130 @@ def _apply_client_catalog(document, catalog, heroes):
     return ledger
 
 
+def _catalog_general_names(value):
+    """Tên tướng trong `sources` / `inheritedFrom` của catalog chiến pháp. Chuỗi gộp bằng 、 , ， / được tách."""
+    if value is None:
+        return []
+    if isinstance(value, list):
+        names = []
+        for item in value:
+            names.extend(_catalog_general_names(item))
+        return names
+    if isinstance(value, str):
+        return [part.strip() for part in _HAN_NAME_SPLIT.split(value) if part.strip()]
+    raise ValueError(f"tactic catalog hero name has unexpected type: {type(value).__name__}")
+
+
+def _tactic_catalog_names(record):
+    attributes = record["attributes"]
+    return _catalog_general_names(attributes.get("sources")) + _catalog_general_names(attributes.get("inheritedFrom"))
+
+
+def _tactic_catalog_record(records, name_zh):
+    matches = [row for row in records if row.get("nameZh") == name_zh]
+    if len(matches) != 1:
+        raise ValueError(f"tactic catalog name is not unique: {name_zh}")
+    return matches[0]
+
+
+def _tactic_name_witness(record, name):
+    """Field catalog chiến pháp thực sự chứa tên tướng. Thẻ tướng không có `aliasesZh`."""
+    attributes = record["attributes"]
+    for field in ("sources", "inheritedFrom"):
+        value = attributes.get(field)
+        if name in _catalog_general_names(value):
+            return f"attributes.{field}", value
+    raise ValueError(f"hero han correction lost its tactic-catalog witness: {name}")
+
+
+def _hero_han_ledger(owner, source_id, field_path, source_field, raw_value, published_value, reason, evidence):
+    return {
+        "entityId": owner,
+        "fieldPath": field_path,
+        "disposition": "corrected-public",
+        "chosenInput": "source",
+        "sourceRecordId": source_id,
+        "sourceFieldPath": source_field,
+        "sourceValueHash": _sha(canonical_json_bytes(raw_value)),
+        "localValueHash": _sha(canonical_json_bytes(published_value)),
+        "reason": reason,
+        "translationInputFingerprint": None,
+        "reviewEvidence": evidence,
+    }
+
+
+def _apply_reviewed_hero_han(source_docs, source_owner, heroes, tactics, client_heroes):
+    """Sửa chữ Hán và inheritTacticCn đã review. Capture và hanViet không bị ghi.
+
+    Thiếu hoặc lệch `inheritTacticId` đã review thì build dừng. Cách viết Hán cũ giữ trong `aliases`.
+    """
+    overrides = client_heroes.get("overrides") or {}
+    generals = {row["sourceId"]: row for row in source_docs["generals"]["records"]}
+    tactic_records = source_docs["tactics"]["records"]
+    heroes_by_id = {row["id"]: row for row in heroes}
+    tactics_by_id = {row["id"]: row for row in tactics}
+    ledger = []
+    card_evidence = ["data/sgsdeck/tactics.json", "pipeline/lookup-client-heroes.json"]
+    alias_evidence = ["data/sgsdeck/tactics.json", "pipeline/lookup-identity.json", "pipeline/lookup-client-heroes.json"]
+    for owner, spec in HERO_HAN_CORRECTIONS.items():
+        declared = overrides.get(owner)
+        declared_link = declared.get("inheritTacticId") if isinstance(declared, dict) else None
+        if declared_link != spec["inheritTacticId"]:
+            raise ValueError(f"hero han correction lost its client link: {owner}")
+        record = generals.get(spec["sourceId"])
+        if record is None or source_owner.get(f"generals:{spec['sourceId']}") != owner:
+            raise ValueError(f"stale hero han correction: {owner}")
+        attributes = record["attributes"]
+        if record.get("nameZh") != spec["rawNameZh"] or attributes.get("inheritedTacticName") != spec["rawInheritTacticCn"]:
+            raise ValueError(f"stale hero han correction: {owner}")
+        if spec["nameZh"] != spec["tacticCatalogName"] or spec["nameZh"] not in spec["hanAliases"]:
+            raise ValueError(f"hero han correction disagrees with itself: {owner}")
+        row = heroes_by_id.get(owner)
+        if row is None or row["hanViet"] != spec["hanViet"] or row["viet"] != spec["hanViet"]:
+            raise ValueError(f"stale hero han correction: {owner}")
+        if row["chinese"] != spec["rawNameZh"] or row["inheritTacticCn"] != spec["rawInheritTacticCn"]:
+            raise ValueError(f"stale hero han correction: {owner}")
+        if row["lookup"]["inheritTacticId"] != spec["inheritTacticId"]:
+            raise ValueError(f"hero han correction lost its client link: {owner}")
+        tactic = tactics_by_id.get(spec["inheritTacticId"])
+        if tactic is None or tactic["chinese"] != spec["inheritTacticCn"]:
+            raise ValueError(f"hero han correction lost its client link: {owner}")
+        catalog = _tactic_catalog_record(tactic_records, spec["inheritTacticCn"])
+        catalog_names = _tactic_catalog_names(catalog)
+        if spec["tacticCatalogName"] not in catalog_names:
+            raise ValueError(f"hero han correction lost its tactic-catalog witness: {owner}")
+        if spec["rawNameZh"] != spec["nameZh"] and spec["rawNameZh"] in catalog_names:
+            raise ValueError(f"hero han correction lost its tactic-catalog witness: {owner}")
+        if spec["rawInheritTacticCn"] not in (None, spec["inheritTacticCn"]):
+            contradicted = _tactic_catalog_record(tactic_records, spec["rawInheritTacticCn"])
+            if spec["tacticCatalogName"] in _tactic_catalog_names(contradicted):
+                raise ValueError(f"hero han correction lost its tactic-catalog witness: {owner}")
+        if any(name not in row["aliases"] for name in (*spec["rawHanAliases"], *spec["keptAliases"])):
+            raise ValueError(f"stale hero han correction: {owner}")
+        # Tên catalog đứng trước để tìm đúng chữ. Cách viết cũ và alias Việt giữ nguyên thứ tự phía sau.
+        published_aliases = list(dict.fromkeys([*spec["hanAliases"], *row["aliases"]]))
+        if any(name not in published_aliases for name in (*spec["hanAliases"], *spec["rawHanAliases"], *spec["keptAliases"])):
+            raise ValueError(f"hero han correction dropped a reviewed alias: {owner}")
+        if spec["rawNameZh"] != spec["nameZh"] and published_aliases[0] != spec["nameZh"]:
+            raise ValueError(f"hero han correction dropped a reviewed alias: {owner}")
+        changed = []
+        if row["chinese"] != spec["nameZh"]:
+            changed.append(("chinese", spec["sourceId"], "nameZh", row["chinese"], spec["nameZh"], card_evidence))
+            row["chinese"] = spec["nameZh"]
+        if row["aliases"] != published_aliases:
+            source_field, witness = _tactic_name_witness(catalog, spec["tacticCatalogName"])
+            changed.append(("aliases", catalog["sourceId"], source_field, witness, published_aliases, alias_evidence))
+            row["aliases"] = published_aliases
+        if row["inheritTacticCn"] != spec["inheritTacticCn"]:
+            changed.append(("inheritTacticCn", spec["sourceId"], "attributes.inheritedTacticName", row["inheritTacticCn"], spec["inheritTacticCn"], card_evidence))
+            row["inheritTacticCn"] = spec["inheritTacticCn"]
+        if not changed or row["hanViet"] != spec["hanViet"] or row["viet"] != spec["hanViet"]:
+            raise ValueError(f"hero han correction is a no-op or rewrote hanViet: {owner}")
+        for field_path, source_id, source_field, raw_value, published_value, evidence in changed:
+            ledger.append(_hero_han_ledger(owner, source_id, field_path, source_field, raw_value, published_value, spec["reason"], evidence))
+    return ledger
+
+
 def _build_model(capture):
     baseline_heroes = _json(capture["baseline"]["heroes-dict.json"])
     baseline_tactics = _json(capture["baseline"]["tactics.json"])
@@ -1915,6 +2090,7 @@ def _build_model(capture):
     client_ledger += _apply_zh_effects(_json(capture["clientTactics"]), tactics, effect_origin)
     client_ledger += _apply_client_tactic_notes(_json(capture["clientTactics"]), tactics)
     client_ledger += _apply_client_heroes(_json(capture["clientHeroes"]), heroes, tactics, identity)
+    client_ledger += _apply_reviewed_hero_han(source_docs, source_owner, heroes, tactics, _json(capture["clientHeroes"]))
     _check_new_tactic_sources(_json(capture["clientTactics"]), tactics)
 
     equipment = []
