@@ -251,6 +251,136 @@ class BuildUnifiedLookupTest(unittest.TestCase):
                     output=directory / "candidate",
                 )
 
+    def test_reviewed_hero_han_correction_is_published_and_ledgered(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "candidate"
+            self._build(output)
+            heroes = json.loads((output / "heroes-dict.json").read_bytes())
+            by_id = {row["id"]: row for row in heroes}
+            self.assertEqual(
+                (by_id["hero:chu-tuan"]["chinese"], by_id["hero:chu-tuan"]["hanViet"], by_id["hero:chu-tuan"]["inheritTacticCn"], by_id["hero:chu-tuan"]["aliases"]),
+                ("朱儁", "Chu Tuấn", "聲東擊西", ["朱儁"]),
+            )
+            self.assertEqual(
+                (by_id["hero:chu-hang"]["chinese"], by_id["hero:chu-hang"]["hanViet"], by_id["hero:chu-hang"]["inheritTacticCn"], by_id["hero:chu-hang"]["aliases"]),
+                ("朱桓", "Chu Hằng", "千里馳援", ["朱桓", "朱恆", "朱恒", "Chu Hoàn"]),
+            )
+            self.assertEqual(
+                (by_id["hero:gia-cat-canh"]["chinese"], by_id["hero:gia-cat-canh"]["hanViet"], by_id["hero:gia-cat-canh"]["inheritTacticCn"], by_id["hero:gia-cat-canh"]["aliases"]),
+                ("諸葛瑾", "Gia Cát Cảnh", "養兵千日", ["諸葛瑾", "诸葛瑾", "諸葛璟", "诸葛璟", "Gia Cát Cẩn"]),
+            )
+            field_ledger = json.loads((output / "ledger.json").read_bytes())
+            canonical_sha = lambda value: hashlib.sha256(
+                (json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n").encode()
+            ).hexdigest()
+            corrected = {
+                (row["entityId"], row["fieldPath"]): row
+                for row in field_ledger
+                if row["entityId"] in {"hero:chu-tuan", "hero:chu-hang", "hero:gia-cat-canh"} and row["disposition"] == "corrected-public"
+            }
+            self.assertEqual(
+                set(corrected),
+                {
+                    ("hero:chu-tuan", "inheritTacticCn"),
+                    ("hero:chu-hang", "chinese"),
+                    ("hero:chu-hang", "aliases"),
+                    ("hero:chu-hang", "inheritTacticCn"),
+                    ("hero:gia-cat-canh", "chinese"),
+                    ("hero:gia-cat-canh", "aliases"),
+                    ("hero:gia-cat-canh", "inheritTacticCn"),
+                },
+            )
+            chu_tuan = corrected[("hero:chu-tuan", "inheritTacticCn")]
+            self.assertEqual((chu_tuan["chosenInput"], chu_tuan["sourceFieldPath"], chu_tuan["translationInputFingerprint"]), ("source", "attributes.inheritedTacticName", None))
+            self.assertEqual(chu_tuan["sourceValueHash"], canonical_sha("千里馳援"))
+            self.assertEqual(chu_tuan["localValueHash"], canonical_sha("聲東擊西"))
+            chu_hang = corrected[("hero:chu-hang", "chinese")]
+            self.assertEqual(chu_hang["sourceValueHash"], canonical_sha("朱恆"))
+            self.assertEqual(chu_hang["localValueHash"], canonical_sha("朱桓"))
+            self.assertEqual(corrected[("hero:chu-hang", "inheritTacticCn")]["sourceValueHash"], canonical_sha(None))
+            self.assertEqual(corrected[("hero:gia-cat-canh", "chinese")]["sourceValueHash"], canonical_sha("諸葛璟"))
+            self.assertEqual(corrected[("hero:gia-cat-canh", "chinese")]["localValueHash"], canonical_sha("諸葛瑾"))
+
+    def test_missing_client_inherit_link_fails_closed(self):
+        # Xoá inheritTacticId của Chu Tuấn trên bản sao client: build phải dừng.
+        # Bản f4e0ef1 bỏ qua im lặng và vẫn publish 千里馳援.
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            client = json.loads((ROOT / "pipeline" / "lookup-client-heroes.json").read_bytes())
+            del client["overrides"]["hero:chu-tuan"]["inheritTacticId"]
+            path = root / "client-heroes.json"
+            path.write_text(json.dumps(client, ensure_ascii=False), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "hero han correction lost its client link: hero:chu-tuan"):
+                build_candidate(
+                    inputs=ROOT / "pipeline" / "lookup-inputs",
+                    source=ROOT / "data" / "sgsdeck",
+                    identity=ROOT / "pipeline" / "lookup-identity.json",
+                    translations=ROOT / "pipeline" / "lookup-translations.json",
+                    client_heroes=path,
+                    output=root / "candidate",
+                )
+
+    def test_alias_ledger_cites_tactic_catalog_field(self):
+        # aliasesZh không có trên thẻ tướng SGSDeck. Dòng ledger alias phải trỏ field catalog chiến pháp
+        # chứa tên tướng, và sourceValueHash là hash đúng field đó.
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "candidate"
+            self._build(output)
+            heroes = json.loads((output / "heroes-dict.json").read_bytes())
+            by_id = {row["id"]: row for row in heroes}
+            tactics = json.loads((ROOT / "data" / "sgsdeck" / "tactics.json").read_bytes())["records"]
+            ledger = json.loads((output / "ledger.json").read_bytes())
+            canonical_sha = lambda value: hashlib.sha256(
+                (json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n").encode()
+            ).hexdigest()
+            alias_rows = {
+                row["entityId"]: row
+                for row in ledger
+                if row["fieldPath"] == "aliases" and row["disposition"] == "corrected-public"
+                and row["entityId"] in {"hero:chu-hang", "hero:gia-cat-canh"}
+            }
+            self.assertEqual(set(alias_rows), {"hero:chu-hang", "hero:gia-cat-canh"})
+            expected = {
+                "hero:chu-hang": {
+                    "tactic": "千里馳援",
+                    "field": "attributes.sources",
+                    "aliases": ["朱桓", "朱恆", "朱恒", "Chu Hoàn"],
+                },
+                "hero:gia-cat-canh": {
+                    "tactic": "養兵千日",
+                    "field": "attributes.inheritedFrom",
+                    "aliases": ["諸葛瑾", "诸葛瑾", "諸葛璟", "诸葛璟", "Gia Cát Cẩn"],
+                },
+            }
+            for owner, spec in expected.items():
+                catalog = next(row for row in tactics if row["nameZh"] == spec["tactic"])
+                witness = catalog["attributes"][spec["field"].removeprefix("attributes.")]
+                row = alias_rows[owner]
+                self.assertEqual(row["sourceRecordId"], catalog["sourceId"])
+                self.assertEqual(row["sourceFieldPath"], spec["field"])
+                self.assertNotEqual(row["sourceFieldPath"], "aliasesZh")
+                self.assertNotIn("aliasesZh", catalog)
+                general = next(item for item in json.loads((ROOT / "data" / "sgsdeck" / "generals.json").read_bytes())["records"] if item["sourceId"] == build_module.HERO_HAN_CORRECTIONS[owner]["sourceId"])
+                self.assertNotIn("aliasesZh", general)
+                self.assertNotIn("aliasesZh", general["attributes"])
+                self.assertEqual(row["sourceValueHash"], canonical_sha(witness))
+                self.assertEqual(by_id[owner]["aliases"], spec["aliases"])
+                self.assertEqual(row["localValueHash"], canonical_sha(spec["aliases"]))
+                self.assertEqual(by_id[owner]["chinese"], spec["aliases"][0])
+
+    def test_stale_hero_han_correction_fails_the_build(self):
+        # Tên và inheritedTacticName nằm trong fingerprint identity, nên capture lệch đã bị chặn trước.
+        # Bảng hiệu chỉnh lệch capture (raw không còn khớp) phải tự làm build dừng.
+        drifted = {
+            **build_module.HERO_HAN_CORRECTIONS["hero:chu-tuan"],
+            "rawInheritTacticCn": "聲東擊西",
+        }
+        with tempfile.TemporaryDirectory() as directory, mock.patch.dict(
+            build_module.HERO_HAN_CORRECTIONS, {"hero:chu-tuan": drifted}
+        ):
+            with self.assertRaisesRegex(ValueError, "stale hero han correction: hero:chu-tuan"):
+                self._build(Path(directory) / "candidate")
+
     def test_hero_guide_publishes_reviewed_usage_and_card_packs(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "candidate"
@@ -575,8 +705,17 @@ class ClientHeroSupplementTest(unittest.TestCase):
         client = json.loads((ROOT / "pipeline" / "lookup-client-heroes.json").read_bytes())
         real = client["overrides"]
         pinned = {key: {"stats": real[key]["stats"]} for key in ("hero:vuong-nguyen-co", "hero:nhac-tien", "hero:truong-xuan-hoa", "hero:quan-ngan-binh", "hero:ma-van-loc", "hero:lu-linh-y", "hero:dong-bach")}
-        # Client tactics thật bỏ các chiến pháp chỉ có ở SGSDeck: giữ đúng danh sách tướng bị bỏ của client thật.
-        overrides = {**pinned, **(overrides or {})}
+        # Hiệu chỉnh chữ Hán đã review dừng build khi thiếu liên kết client hoặc alias Việt đã review.
+        reviewed_links = {
+            owner: {"inheritTacticId": real[owner]["inheritTacticId"]}
+            for owner in ("hero:chu-tuan", "hero:chu-hang", "hero:gia-cat-canh")
+        }
+        overrides = {**pinned, **reviewed_links, **(overrides or {})}
+        aliases = {
+            "hero:chu-hang": list(client["aliases"]["hero:chu-hang"]),
+            "hero:gia-cat-canh": list(client["aliases"]["hero:gia-cat-canh"]),
+            **(aliases or {}),
+        }
         document = {
             "schemaVersion": 1,
             "source": {"kind": "game-client", "edition": "Global", "client": "Tam Quốc Chí - Chiến Lược", "version": "24.526", "screen": "Võ Tướng > Minh Giám", "capturedAt": "2026-10-15"},
@@ -792,10 +931,13 @@ class ClientTacticCaptureTest(unittest.TestCase):
         path = self.directory / "client-tactics.json"
         path.write_text(json.dumps(document, ensure_ascii=False), encoding="utf-8")
         # Tướng client thật, bỏ ghi đè liên kết chiến pháp (chúng trỏ tới chiến pháp chỉ có trong file client thật).
+        # Ba liên kết truyền thừa đã review trỏ catalog SGSDeck; bỏ chúng thì hiệu chỉnh chữ Hán dừng build.
         heroes = json.loads((ROOT / "pipeline" / "lookup-client-heroes.json").read_bytes())
+        reviewed_links = {"hero:chu-tuan", "hero:chu-hang", "hero:gia-cat-canh"}
         overrides = {}
         for owner, override in heroes["overrides"].items():
-            kept = {key: value for key, value in override.items() if key not in ("selfTacticId", "inheritTacticId")}
+            dropped = ("selfTacticId",) if owner in reviewed_links else ("selfTacticId", "inheritTacticId")
+            kept = {key: value for key, value in override.items() if key not in dropped}
             if kept:
                 overrides[owner] = kept
         heroes["overrides"] = {owner: value for owner, value in overrides.items() if owner not in retire_heroes}
