@@ -128,7 +128,7 @@ function helpText(): string {
     "TQCCL research CLI",
     "",
     "Cách dùng:",
-    "  npm run cli -- <lệnh> [--input '<JSON>' | --input - | --input-file <đường-dẫn>] [--data-root <thư-mục>]",
+    "  pnpm run cli <lệnh> [--input '<JSON>' | --input - | --input-file <đường-dẫn>] [--data-root <thư-mục>]",
     "  --input - đọc JSON từ stdin; --input-file đọc từ file thường. Tối đa 256 KiB, UTF-8 không BOM.",
     "",
     "Lệnh:",

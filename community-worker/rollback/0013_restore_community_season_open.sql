@@ -1,6 +1,6 @@
 -- Rollback của migrations/0012_community_season_catalog.sql: đưa DB về dạng worker + frontend cũ đọc được
 -- (đúng một mùa mở; id mùa khớp ^[a-z0-9][a-z0-9-]{0,39}$). KHÔNG nằm trong migrations/; chạy tay rồi `wrangler rollback`:
---   npx wrangler d1 execute tqccl-community --remote --file rollback/0013_restore_community_season_open.sql
+--   pnpm exec wrangler d1 execute tqccl-community --remote --file rollback/0013_restore_community_season_open.sql
 -- Mùa mở lại = binh-dien-xuan-thu (đội og-兵演春秋 quay về id cũ); mọi mùa catalog khác bị đóng (đội vẫn xem được,
 -- khoá vote/chiến báo như hành vi cũ). Roll-forward sau rollback: chạy lại file migrations/0012 bằng `--file`
 -- (d1_migrations vẫn ghi 0012 là đã apply nên `migrations apply` sẽ bỏ qua).

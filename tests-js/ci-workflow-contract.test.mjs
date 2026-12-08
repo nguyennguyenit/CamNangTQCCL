@@ -35,7 +35,7 @@ test("pull_request paths include agent-knowledge and every previous path", () =>
   for (const p of [
     "agent-knowledge/**", ".node-version", ".github/workflows/mcp-gate.yml", ".github/workflows/mcp-release.yml",
     ".github/workflows/mcp-edge-security-monitor.yml", "data/**", "pipeline/**", "js/**",
-    "css/**", "public/**", "mcp-worker/**", "package.json", "package-lock.json",
+    "css/**", "public/**", "mcp-worker/**", "package.json", "pnpm-lock.yaml",
     "playwright.config.*", "scripts/**", "astro.config.*", "src/**", "tsconfig.json",
     "tests/**", "tests-e2e/**", "tests-js/**", "worker/**", "docs/zh-gaps.md",
   ]) {
@@ -67,9 +67,9 @@ function steps(job) {
 test("credential-free-release-gate runs the Workerd suite as its own blocking step after asset build, before check:repository", () => {
   const all = steps(block(jobs, "  credential-free-release-gate:", 2));
   const indexOf = (pattern) => all.findIndex((step) => pattern.test(step));
-  const build = indexOf(/npm run --silent build:worker-assets/);
-  const workerd = indexOf(/^\s+run: npm run test:worker\s*$/m);
-  const repository = indexOf(/npm run check:repository/);
+  const build = indexOf(/pnpm run --silent build:worker-assets/);
+  const workerd = indexOf(/^\s+run: pnpm run test:worker\s*$/m);
+  const repository = indexOf(/pnpm run check:repository/);
   assert.notEqual(workerd, -1, "test:worker step missing");
   assert.ok(build < workerd && workerd < repository, `order build=${build} workerd=${workerd} repository=${repository}`);
   const step = all[workerd];

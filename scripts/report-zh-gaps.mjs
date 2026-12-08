@@ -4,7 +4,7 @@
 // Các hàm so hồ sơ và chạy lệnh nhận locale nên `scripts/report-ja-gaps.mjs` (báo cáo bản ja) dùng lại.
 //
 //   node scripts/report-zh-gaps.mjs            ghi docs/zh-gaps.md
-//   node scripts/report-zh-gaps.mjs --check    báo lỗi (exit 1) nếu docs/zh-gaps.md không khớp dữ liệu hiện tại (`npm run verify` chạy lệnh này)
+//   node scripts/report-zh-gaps.mjs --check    báo lỗi (exit 1) nếu docs/zh-gaps.md không khớp dữ liệu hiện tại (`pnpm run verify` chạy lệnh này)
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { withLocale } from "../js/i18n.js";
