@@ -31,6 +31,7 @@ import { LOOKUP_GROUP_SLUGS, lookupGroupPath } from "../js/lookup-ids.js";
 import { DEFAULT_LOCALE, LOCALE_PREFIX, localePath, stripLocale } from "../js/i18n.js";
 import { LEGACY_HOSTS } from "../src/lib/host-bridge.ts";
 import { ANALYTICS_CONFIG } from "../js/config.js";
+import { EMAIL_ADDRESS_PATTERN } from "../src/lib/cloudflare-safe-email.ts";
 
 /** Mục lục Tra cứu: trang tĩnh, không nạp app; các trang có app là 7 trang mục khác cộng 7 trang nhóm Tra cứu. */
 const LOOKUP_HUB_PATH = "/tra-cuu/";
@@ -216,6 +217,34 @@ async function verifyCleanInternalLinks(distPath, htmlFiles, site) {
   if (problems.length) {
     throw new Error(
       `dist carries ${problems.length} internal link(s) that break the clean-URL contract (no \`from\` query, no rel=noreferrer toward a detail page); first: ${problems.sort().slice(0, 5).join("; ")}`,
+    );
+  }
+}
+
+/**
+ * Chỗ trong HTML mà Cloudflare Email Address Obfuscation sẽ viết lại thành `/cdn-cgi/l/email-protection#…`
+ * (link 404, #192): mọi `mailto:`, mọi địa chỉ email, và link `/cdn-cgi/l/email-protection` đã lỡ nằm sẵn trong nguồn.
+ */
+export function cloudflareEmailObfuscationTargets(html) {
+  return [
+    ...[...html.matchAll(/mailto:[^"'<>\s]*/giu)].map(([match]) => match),
+    ...[...html.matchAll(EMAIL_ADDRESS_PATTERN)].map(([match]) => match),
+    ...[...html.matchAll(/\/cdn-cgi\/l\/email-protection[^"'<>\s]*/giu)].map(([match]) => match),
+  ];
+}
+
+/** Mọi trang HTML đã build không được để Cloudflare có gì để che email (src/lib/cloudflare-safe-email.ts). */
+async function verifyNoCloudflareEmailObfuscation(distPath, htmlFiles) {
+  const problems = [];
+  for (let start = 0; start < htmlFiles.length; start += 64) {
+    await Promise.all(htmlFiles.slice(start, start + 64).map(async (file) => {
+      const html = await readFile(resolve(distPath, file), "utf8");
+      for (const target of cloudflareEmailObfuscationTargets(html)) problems.push(`${file}: ${target}`);
+    }));
+  }
+  if (problems.length) {
+    throw new Error(
+      `dist carries ${problems.length} email/mailto value(s) that Cloudflare rewrites to /cdn-cgi/l/email-protection (404); link to /lien-he/ or mask with maskEmailAddresses instead; first: ${problems.sort().slice(0, 5).join("; ")}`,
     );
   }
 }
@@ -552,7 +581,7 @@ export async function verifyAstroDist({
   if (catalog.generationId !== recommended.pin.generationId) {
     throw new Error("Team detail catalog and emitted Recommended generation differ");
   }
-  // Trang mùa Đội chuẩn (mùa cũ có đội) từ cùng registry đã pin; registry rỗng thì không có trang nào.
+  // Trang mùa Đội chuẩn (mọi mùa có đội, kể cả mùa hiện tại) từ cùng registry đã pin; registry rỗng thì không có trang nào.
   const seasons = seasonPageCatalog(JSON.parse(Buffer.from(recommended.files["seasons.json"]).toString("utf8")), catalog);
   // Trang riêng từng mục Tra cứu: ledger đóng băng + corpus của chính gốc dự án này. Chỉ khi manifest phát cả bundle Tra cứu
   // lẫn books-dict (dist thật); fixture rút gọn không có kho Tra cứu đầy đủ nên không có trang mục.
@@ -1058,10 +1087,14 @@ export async function verifyAstroDist({
     }
   }
 
-  // Mùa hiện tại không có trang: slug cũ của nó phải 301 về danh sách (luật sinh bởi pipeline/lookup_route_handles.py).
+  // Mùa hiện tại có trang riêng: không 301 slug của nó về danh sách (luật sinh bởi pipeline/lookup_route_handles.py).
+  if (seasonRedirectRules(seasons).length) throw new Error("current season must not emit a redirect; it has its own page");
   const redirects = (await readFile(resolve(distPath, "_redirects"), "utf8")).split("\n");
-  for (const rule of seasonRedirectRules(seasons)) {
-    if (!redirects.includes(`${rule.from} ${rule.to} ${rule.status}`)) throw new Error(`dist _redirects lacks the current-season rule: ${rule.from}`);
+  if (seasons.current) {
+    for (const locale of SITE_LOCALES) {
+      const from = `${LOCALE_PREFIX[locale]}/doi-chuan/${seasons.current.slug}/`;
+      if (redirects.some((line) => line.startsWith(`${from} `))) throw new Error(`dist _redirects still redirects the current season page: ${from}`);
+    }
   }
 
   for (const [sourcePath, outputPath] of staticDirectoryFiles) {
@@ -1094,6 +1127,7 @@ export async function verifyAstroDist({
 
   // Link nội bộ của mọi trang HTML đã build: không `from`, không rel=noreferrer tới trang chi tiết (quét cuối để lỗi rẻ hơn lộ trước).
   await verifyCleanInternalLinks(distPath, files.filter((file) => file.endsWith(".html")), astroConfig.site);
+  await verifyNoCloudflareEmailObfuscation(distPath, files.filter((file) => file.endsWith(".html")));
 
   return {
     assetCount: manifest.length,

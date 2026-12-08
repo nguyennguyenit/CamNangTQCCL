@@ -357,30 +357,25 @@ class LookupLedgerTest(unittest.TestCase):
         ]) + "\n")
         self.assertEqual(self.run_cli("--check")[0], 0)
 
-    def test_current_season_slug_is_301_to_the_list_and_follows_the_default_season(self):
+    def test_default_season_does_not_add_a_doi_chuan_redirect(self):
         self.merge_tactic()
         self.write_registry("og-兵演春秋")
         self.assertEqual(self.run_cli("--write")[0], 0)
         lines = self.redirects.read_text(encoding="utf-8").splitlines()
-        self.assertEqual(lines[-3:], [f"{prefix}/doi-chuan/og/ {prefix}/doi-chuan/ 301" for prefix in lrh.REDIRECT_LOCALE_PREFIXES])
+        self.assertFalse(any("/doi-chuan/" in line for line in lines))
         self.assertEqual(self.run_cli("--check")[0], 0)
-        # The default season changes: the committed rule is stale until regenerated, then it follows the new season.
+        # Đổi mùa mặc định không làm `_redirects` cũ: slug mùa là trang, không phải 301.
         self.write_registry("pk-s24")
-        code, _, err = self.run_cli("--check")
-        self.assertEqual(code, 1)
-        self.assertIn("is stale; run --write", err)
-        self.assertEqual(self.run_cli("--write")[0], 0)
-        lines = self.redirects.read_text(encoding="utf-8").splitlines()
-        self.assertEqual(lines[-3:], [f"{prefix}/doi-chuan/pk-s24/ {prefix}/doi-chuan/ 301" for prefix in lrh.REDIRECT_LOCALE_PREFIXES])
-        self.assertNotIn("/doi-chuan/og/ /doi-chuan/ 301", lines)
         self.assertEqual(self.run_cli("--check")[0], 0)
+        lines = self.redirects.read_text(encoding="utf-8").splitlines()
+        self.assertFalse(any("/doi-chuan/" in line for line in lines))
+        self.assertEqual(lrh.season_redirect_lines(self.recommended), [])
 
-    def test_registry_without_a_default_season_adds_no_rule_and_a_bad_code_is_an_error(self):
+    def test_season_registry_never_adds_a_redirect_even_with_a_bad_code(self):
         self.write_registry(None)
         self.assertEqual(lrh.season_redirect_lines(self.recommended), [])
         self.write_registry("og-兵演春秋", options=(("og-兵演春秋", "兵演"),))
-        with self.assertRaisesRegex(lrh.LookupRouteHandleError, "no usable page slug"):
-            lrh.season_redirect_lines(self.recommended)
+        self.assertEqual(lrh.season_redirect_lines(self.recommended), [])
 
     def test_check_fails_on_stale_redirects(self):
         self.merge_tactic()
@@ -427,13 +422,14 @@ class RealLedgerTest(unittest.TestCase):
         ledger = json.loads(lrh.DEFAULT_LEDGER_PATH.read_bytes())
         former = lrh.former_owner_map(REPO_ROOT / "data")
         season = lrh.season_redirect_lines(lrh.DEFAULT_RECOMMENDED_ROOT)
-        self.assertEqual(len(season), len(lrh.REDIRECT_LOCALE_PREFIXES), "the pinned registry has a current season, so one rule per locale")
+        self.assertEqual(season, [], "the current season has its own page, so _redirects has no season rule")
         self.assertEqual(lrh.DEFAULT_REDIRECTS_PATH.read_bytes(), lrh.redirects_bytes(former, ledger, season))
         tactics = json.loads((REPO_ROOT / "data/tactics.json").read_bytes())
         pairs = sum(len(row["lookup"]["formerIds"]) for row in tactics)
         rules = [line for line in lrh.DEFAULT_REDIRECTS_PATH.read_text(encoding="utf-8").splitlines() if not line.startswith("#")]
-        self.assertEqual(len(rules), len(lrh.REDIRECT_LOCALE_PREFIXES) * (pairs + 1))
+        self.assertEqual(len(rules), len(lrh.REDIRECT_LOCALE_PREFIXES) * pairs)
         self.assertTrue(all(line.endswith("/ 301") for line in rules))
+        self.assertFalse(any("/doi-chuan/" in line for line in rules))
 
 
 

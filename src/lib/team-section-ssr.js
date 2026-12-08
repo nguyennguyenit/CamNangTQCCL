@@ -45,8 +45,8 @@ const pageUrl = (path, locale) => new URL(localePath(path, locale), PAGE_ORIGIN)
 
 /**
  * Đội chuẩn (`family` = `recommended`) / Đội khác (`other`): đầu mục + khung lọc (thanh công cụ, sidebar chip, vùng kết quả) + `.reference-view`
- * của mùa mặc định, mỗi đội 3 tướng + link chi tiết. Đội chuẩn dựng ĐỦ mọi đội của mùa mặc định (mùa hiện tại không có trang riêng,
- * có thể hơn `PAGE_SIZE` đội khi đổi mùa mặc định); `rows`: `records` của `index.json` đã xác minh. Đội khác dựng tối đa `PAGE_SIZE`
+ * của mùa mặc định, mỗi đội 3 tướng + link chi tiết. Đội chuẩn dựng ĐỦ mọi đội của mùa mặc định (hub lọc; mùa đó cũng có
+ * trang riêng `/doi-chuan/<slug>/`, có thể hơn `PAGE_SIZE` đội khi đổi mùa mặc định); `rows`: `records` của `index.json` đã xác minh. Đội khác dựng tối đa `PAGE_SIZE`
  * team đầu (`otherTeamListEntries`, cùng hàm với trình duyệt); `payload`: cả `other-teams.json` đã xác minh (`records` +
  * `teamGroups`). `registry`: `seasons.json`.
  *

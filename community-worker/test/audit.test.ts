@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { AI_GROUPS } from "../../shared/ai-config";
 import { sanitizeLabel } from "../src/audit";
+import { PAGE_SIZE } from "../src/context";
 import { createHarness, imageForm, PNG_BYTES, seedSeason, seedTeam, TEST_GROUP, TEST_PROVIDER, type ApiJson, type Harness } from "./fakes";
 
 const IMAGE_KEY = "scan-samples/s1.png";
@@ -534,28 +535,46 @@ describe("GET /api/admin/audit", () => {
     expect(opened[0]).toMatchObject({ target: { type: "season", id: "s2" }, subjectUserId: null, meta: { previous: "s1" } });
   });
 
-  it("phân trang 20/trang qua 25 dòng, không trùng, không sót (kể cả cùng created_at)", async () => {
+  it("response gồm pageSize bằng PAGE_SIZE, kể cả khi không có dòng và ở trang sau", async () => {
     const h = await fresh();
-    insertRows(h, 25);
+    const empty = (await (await h.request("/api/admin/audit", { as: "admin" })).json()) as { items: unknown[]; pageSize: number };
+    expect(empty.items).toEqual([]);
+    // Không suy từ số dòng trả về: trang rỗng vẫn khai đúng kích thước trang của worker.
+    expect(empty.pageSize).toBe(PAGE_SIZE);
+
+    insertRows(h, PAGE_SIZE + 1);
+    const first = (await (await h.request("/api/admin/audit", { as: "admin" })).json()) as { items: { id: string }[]; nextCursor: string | null; pageSize: number };
+    expect(first.items).toHaveLength(PAGE_SIZE);
+    expect(first.pageSize).toBe(PAGE_SIZE);
+    const second = (await (await h.request(`/api/admin/audit?cursor=${first.nextCursor}`, { as: "admin" })).json()) as { items: unknown[]; pageSize: number };
+    expect(second.items).toHaveLength(1);
+    expect(second.pageSize).toBe(PAGE_SIZE);
+  });
+
+  it("phân trang đúng PAGE_SIZE, không trùng, không sót (kể cả cùng created_at)", async () => {
+    const h = await fresh();
+    const total = PAGE_SIZE + 5;
+    insertRows(h, total);
     const first = (await (await h.request("/api/admin/audit", { as: "admin" })).json()) as { items: { id: string }[]; nextCursor: string | null };
-    expect(first.items).toHaveLength(20);
+    expect(first.items).toHaveLength(PAGE_SIZE);
     expect(first.nextCursor).toBeTruthy();
     const second = (await (await h.request(`/api/admin/audit?cursor=${first.nextCursor}`, { as: "admin" })).json()) as { items: { id: string }[]; nextCursor: string | null };
-    expect(second.items).toHaveLength(5);
+    expect(second.items).toHaveLength(total - PAGE_SIZE);
     expect(second.nextCursor).toBeNull();
     const ids = [...first.items, ...second.items].map((i) => i.id);
-    expect(new Set(ids).size).toBe(25);
+    expect(new Set(ids).size).toBe(total);
     expect(ids).toEqual([...ids].sort().reverse());
     expect((await h.request("/api/admin/audit?cursor=%%%", { as: "admin" })).status).toBe(400);
   });
 
   it("lọc kèm phân trang", async () => {
     const h = await fresh();
-    insertRows(h, 50);
+    const matched = PAGE_SIZE + 5;
+    insertRows(h, matched * 2);
     const first = (await (await h.request("/api/admin/audit?action=report.approve", { as: "admin" })).json()) as { items: { id: string }[]; nextCursor: string | null };
-    expect(first.items).toHaveLength(20);
+    expect(first.items).toHaveLength(PAGE_SIZE);
     const second = (await (await h.request(`/api/admin/audit?action=report.approve&cursor=${first.nextCursor}`, { as: "admin" })).json()) as { items: { id: string }[]; nextCursor: string | null };
-    expect(second.items).toHaveLength(5);
+    expect(second.items).toHaveLength(matched - PAGE_SIZE);
     expect(second.nextCursor).toBeNull();
   });
 });

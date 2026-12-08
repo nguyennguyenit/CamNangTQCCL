@@ -7,6 +7,7 @@
 import { SITE_LOCALES, isSiteLocale, localePath } from '../../js/i18n.js';
 import { communityApiOrigin } from './blog-posts.ts';
 import type { SiteLocale } from './locale-routes';
+import { maskEmailAddresses, maskOptionalEmailAddresses } from './cloudflare-safe-email.ts';
 
 export const COMMUNITY_TEAMS_INDEX_MIN = 10;
 export const COMMUNITY_TEAM_TROOPS = ['cung', 'khiGioi', 'ky', 'thuan', 'thuong'] as const;
@@ -130,14 +131,17 @@ function validateTeam(raw: unknown, index: number): CommunityTeam {
     if (value !== null && typeof value !== 'string') fail(`${where}.analysis.${key} must be a string or null`);
     analysis[key] = value;
   }
+  // Chữ người chơi viết hiện thẳng trong HTML dựng sẵn: che email để Cloudflare không viết lại thành link 404 (#192).
+  analysis.playstyle = maskEmailAddresses(analysis.playstyle);
+  for (const key of COMMUNITY_TEAM_ANALYSIS_KEYS) analysis[key] = maskOptionalEmailAddresses(analysis[key]);
   return {
     id,
-    title,
+    title: maskEmailAddresses(title),
     season,
     heroes,
     tactics,
     troop: troop as CommunityTeamTroop,
-    author: { name: authorName },
+    author: { name: maskOptionalEmailAddresses(authorName) },
     imageCount: imageCount as number,
     textLang,
     createdAt: timestamp(raw.createdAt, `${where}.createdAt`),
