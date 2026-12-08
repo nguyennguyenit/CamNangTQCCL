@@ -5,6 +5,15 @@
 //   - Module này là phần chạy trong trang: `track()` gửi sự kiện tuỳ chỉnh; `getConsent()`/`setConsent()` đọc/ghi lựa chọn.
 // Trang không bật GA (host ngoài `ANALYTICS_CONFIG.hosts`, trang quản trị) thì `track`/`setConsent` là no-op. Import được
 // trong Node (test, build): không chạm window/document/localStorage ở top level, mọi hàm nhận cửa sổ tường minh.
+//
+// Hợp đồng đồng ý (fail-closed):
+//   - "granted" chỉ có hiệu lực khi đã nằm trong localStorage và đọc được; mỗi lần gửi đều đọc lại storage.
+//   - Storage không đọc được: coi như không có "granted" đã lưu, không gửi sự kiện nào.
+//   - "denied" không ghi được vẫn áp cho tab hiện tại (nhớ trong bộ nhớ tab tới khi storage đổi).
+// Giới hạn đã biết: storage còn bản ghi "granted" cũ mà cả `setItem` lẫn `removeItem` đều lỗi (đọc vẫn được) thì lời Từ
+// chối không lưu được. Tab hiện tại vẫn là "denied", nhưng lần tải lại trang (script <head>) và tab khác đọc lại "granted"
+// cũ; trong tab này, bấm Đồng ý (ghi vẫn lỗi) bỏ "denied" chưa lưu và theo bản ghi cũ đó. localStorage không có cách nào
+// khác để ghi nhận lời từ chối khi không ghi cũng không xoá được.
 
 import { ANALYTICS_CONFIG } from './config.js';
 import { stripLocale } from './i18n.js';
@@ -216,14 +225,29 @@ export function revokeAnalyticsConsent(win = pageWindow(), observedRaw = undefin
  * Storage đổi giữa lúc đọc và lúc thu hồi (so-rồi-xoá trả `false`): tab khác vừa ghi, đọc lại và quyết định trên giá trị
  * mới theo đúng quy tắc trên.
  * Storage đổi liên tục qua mọi lần đọc: không xoá gì của tab khác, hạ gtag về từ chối và trả `null` (fail-closed).
- * Storage bị chặn thì không có gì để đối chiếu: giữ lựa chọn đã áp cho lần xem này.
+ * Storage không đọc được (đọc ném lỗi, bị chặn): không có "granted" đã lưu nào đọc được, nên hạ gtag về từ chối và trả `null`;
+ * `track` còn bỏ mọi sự kiện trong trường hợp này (xem `readConsent`).
  * @param {any} [win]
  * @param {number} [now]
  */
 export function getConsent(win = pageWindow(), now = Date.now()) {
+  const choice = readConsent(win, now);
+  return choice === STORAGE_UNREADABLE ? null : choice;
+}
+
+/**
+ * Thân của `getConsent`, giữ riêng trường hợp storage không đọc được (`STORAGE_UNREADABLE`) để `track` chặn mọi sự kiện.
+ * @param {any} win
+ * @param {number} now
+ * @returns {'granted' | 'denied' | null | typeof STORAGE_UNREADABLE}
+ */
+function readConsent(win, now) {
   for (let attempt = 0; attempt < CONSENT_READ_ATTEMPTS; attempt += 1) {
     const raw = readStoredRaw(win);
-    if (raw === STORAGE_UNREADABLE) return null;
+    if (raw === STORAGE_UNREADABLE) {
+      if (appliedConsent(win) === 'granted') applyConsent('denied', win);
+      return STORAGE_UNREADABLE;
+    }
     const unpersisted = unpersistedChoices.get(win);
     if (unpersisted) {
       if (unpersisted.raw === raw) return unpersisted.choice;
@@ -372,9 +396,11 @@ export function sanitizeParams(params) {
 const CONSENT_ONLY_EVENTS = Object.freeze(['search']);
 
 /**
- * Gửi một sự kiện tuỳ chỉnh tới GA4. Người gọi không kiểm đồng ý: Consent Mode quyết định gtag gửi gì, riêng sự kiện nằm
- * trong `CONSENT_ONLY_EVENTS` (`search`, chữ tự do) thì chính hàm này bỏ khi chưa có lựa chọn "granted" còn hạn. Mọi sự kiện
- * đều đọc `getConsent` trước: lựa chọn hết hạn thì thu hồi ngay trên tab này và không gửi gì cho tới khi có lựa chọn mới.
+ * Gửi một sự kiện tuỳ chỉnh tới GA4. Người gọi không kiểm đồng ý. Mọi sự kiện đọc lại lựa chọn đã lưu trước khi gửi:
+ *   - storage không đọc được: không có "granted" đã lưu đọc được, không gửi sự kiện nào (kể cả sự kiện không cần đồng ý);
+ *   - lựa chọn hết hạn hoặc bị xoá: thu hồi ngay trên tab này và không gửi gì cho tới khi có lựa chọn mới;
+ *   - còn lại Consent Mode quyết định gtag gửi gì, riêng sự kiện trong `CONSENT_ONLY_EVENTS` (`search`, chữ tự do) bị bỏ
+ *     khi chưa có lựa chọn "granted" còn hạn.
  * Trang không bật GA (host ngoài `ANALYTICS_CONFIG.hosts`, trang quản trị, chưa có gtag) thì không làm gì; không bao giờ ném
  * lỗi. Tham số chỉ mang id công khai/enum, không email, tên, tài khoản, nội dung kho, ảnh hay chữ tự do (ngoại lệ duy nhất:
  * từ khóa Tra cứu đã debounce của `search`, chỉ khi đã đồng ý).
@@ -385,8 +411,8 @@ export function track(name, params = {}) {
   try {
     const win = pageWindow();
     if (typeof name !== 'string' || !name || !isAnalyticsEnabled(win)) return;
-    const choice = getConsent(win);
-    if (revokedWindows.has(win)) return;
+    const choice = readConsent(win, Date.now());
+    if (choice === STORAGE_UNREADABLE || revokedWindows.has(win)) return;
     if (CONSENT_ONLY_EVENTS.includes(name) && choice !== 'granted') return;
     win.gtag('event', name, sanitizeParams(params));
   } catch {

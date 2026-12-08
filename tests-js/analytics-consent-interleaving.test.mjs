@@ -7,6 +7,8 @@ import { CONSENT_STATE_PROPERTY, CONSENT_STORAGE_KEY, CONSENT_TTL_MS, appliedCon
 // nào của A, hoặc giữa các lần gọi. Sự kiện `storage` của B tới A ở ranh giới giữa hai lần gọi (như giữa hai task của trình
 // duyệt) hoặc, với các ca A ghi hỏng, CHƯA tới lần nào. Mọi tab dùng chung một đồng hồ giả (Date.now), chạy hai chế độ: tăng
 // 1 ms sau mỗi thao tác storage, hoặc đứng yên (bản ghi lệch tương lai 1 ms vẫn còn ở tương lai lúc A đọc).
+// Chế độ đọc lỗi: sau setConsent, mọi lần A đọc storage đều ném; A phải trả null, hạ gtag và không gửi hit nào (search lẫn
+// feedback), bất kể B chen thao tác gì.
 //
 // Oracle chỉ dùng thứ tự thật của các thao tác ghi (số thứ tự trong log) để xếp thứ tự, không dùng `at`:
 //   - Sự kiện ghi: mỗi setItem/removeItem đổi storage của B, mỗi lần thu hồi (removeItem) của A, và lựa chọn của A. Giá trị
@@ -65,7 +67,7 @@ const QUOTA = [
   { name: "quota cả hai lần, không gỡ được", fail: [true, true], noRemove: true },
 ];
 
-function scenario({ initial, applied, choice, quota, plan, tick, deliverEvents }) {
+function scenario({ initial, applied, choice, quota, plan, tick, deliverEvents, readBroken = false }) {
   let clock = NOW;
   const store = new Map();
   const first = INITIAL[initial]();
@@ -91,6 +93,8 @@ function scenario({ initial, applied, choice, quota, plan, tick, deliverEvents }
   let aOps = 0;
   let fired = 0;
   let inSet = false;
+  // Chế độ đọc lỗi: từ lần getConsent sau setConsent trở đi, mọi lần A đọc storage đều ném (storage bị chặn giữa chừng).
+  let readFails = false;
   let setAttempts = 0;
   let writeRemoveSeen = false;
   const inject = (slot) => {
@@ -114,6 +118,10 @@ function scenario({ initial, applied, choice, quota, plan, tick, deliverEvents }
     localStorage: {
       getItem(key) {
         inject(aOps++);
+        if (readFails) {
+          note("A-get-fail");
+          throw Object.assign(new Error("blocked"), { name: "SecurityError" });
+        }
         const value = store.get(key) ?? null;
         note(inSet ? "A-set-get" : "A-get", value);
         return value;
@@ -204,6 +212,7 @@ function scenario({ initial, applied, choice, quota, plan, tick, deliverEvents }
       });
     }
     inject("pre-get");
+    readFails = readBroken;
     get = span(() => getConsent(tabA));
     applyAfterGet = appliedConsent(tabA);
     inject("pre-track");
@@ -212,11 +221,14 @@ function scenario({ initial, applied, choice, quota, plan, tick, deliverEvents }
       globalThis.window = tabA;
       try {
         track("search", { search_term: "synthetic-test" });
+        track("feedback", { feedback_type: "bug" });
       } finally {
         delete globalThis.window;
       }
     });
-    sent = { ...tracked, result: callsA.slice(before).some(([kind, name]) => kind === "event" && name === "search") };
+    const events = callsA.slice(before).filter(([kind]) => kind === "event");
+    sent = { ...tracked, result: events.some(([, name]) => name === "search"), anyEvent: events.length > 0 };
+    readFails = false;
     choiceB = getConsent(tabB);
   } finally {
     Date.now = realNow;
@@ -263,13 +275,21 @@ function scenario({ initial, applied, choice, quota, plan, tick, deliverEvents }
   // "không ai động vào" (ABA), dù sự kiện `storage` đã tới hay chưa. Khi đó A được phép trả mọi giá trị KHÔNG cấp quyền
   // (null, hoặc 'denied' nó đang ghim); 'granted' vẫn phải đúng thứ tự.
   const ambiguousAt = () => emptyPin;
-  return { skipped: false, aOps, get, sent, applyAfterGet, choiceB, finalB: valueOf(store.get(CONSENT_STORAGE_KEY) ?? null, clock), points, ambiguousAt, log };
+  return { skipped: false, aOps, get, sent, applyAfterGet, appliedEnd: appliedConsent(tabA), choiceB, finalB: valueOf(store.get(CONSENT_STORAGE_KEY) ?? null, clock), points, ambiguousAt, readBroken, log };
 }
 
 const onlyGranted = (values) => values.size === 1 && values.has("granted");
 const singleton = (all) => all.every((values) => values.size === 1 && [...values][0] === [...all[0]][0]) ? [...all[0]][0] : undefined;
 
 function check(run, label) {
+  if (run.readBroken) {
+    // Storage không đọc được: không có "granted" đã lưu đọc được, nên không hit nào và gtag không giữ granted.
+    assert.equal(run.get.result, null, `${label}: đọc lỗi mà getConsent=${run.get.result}`);
+    assert.notEqual(run.applyAfterGet, "granted", `${label}: đọc lỗi mà gtag còn granted`);
+    assert.equal(run.sent.anyEvent, false, `${label}: đọc lỗi mà vẫn có hit`);
+    assert.notEqual(run.appliedEnd, "granted", `${label}: đọc lỗi mà gtag còn granted sau track`);
+    return;
+  }
   const atGet = run.points(run.get);
   const result = run.get.result;
   const fits = (values) => (result === "granted" ? onlyGranted(values) : result === null || values.has(result));
@@ -285,7 +305,7 @@ function check(run, label) {
   if (run.choiceB === "granted") assert.equal(run.finalB, "granted", `${label}: tab B thấy granted khi storage không có granted hợp lệ`);
 }
 
-test("interleaving hai tab: mọi thứ tự ghi/xoá/hết hạn/`at` tương lai hay lệch ≤1 s, kể cả quota ở từng bước, đều linearizable và fail-closed", (t) => {
+test("interleaving hai tab: mọi thứ tự ghi/xoá/hết hạn/`at` tương lai hay lệch ≤1 s, kể cả quota ở từng bước và đọc storage ném lỗi, đều linearizable và fail-closed", (t) => {
   const ops = [null, ...["granted", "denied"].flatMap((choice) => QUOTA.map((quota) => ({ choice, quota })))];
   let runs = 0;
   for (const tick of [1, 0]) for (const initial of Object.keys(INITIAL)) {
@@ -296,6 +316,15 @@ test("interleaving hai tab: mọi thứ tự ghi/xoá/hết hạn/`at` tương l
         const quiet = scenario({ ...setup, plan: [] });
         check(quiet, name);
         runs += 1;
+        // Đọc storage ném lỗi từ lần getConsent sau setConsent: kèm 0 hoặc 1 thao tác chen của B ở mọi chỗ.
+        const broken = { ...setup, readBroken: true };
+        const brokenSlots = [...Array.from({ length: quiet.aOps + 4 }, (_, i) => i), "pre-get", "pre-track"];
+        for (const plan of [[], ...brokenSlots.flatMap((slot) => B_ACTIONS[tick].map((action) => [{ slot, action }]))]) {
+          const run = scenario({ ...broken, plan });
+          if (run.skipped) continue;
+          check(run, `${name} | đọc storage ném lỗi | B ${plan.map((s) => `${s.action}@${s.slot}`).join(", ") || "không"}`);
+          runs += 1;
+        }
         // Chừa thêm chỗ: thao tác chen của B có thể làm A đọc/thu hồi thêm vài lần.
         const slots = [...Array.from({ length: quiet.aOps + 4 }, (_, i) => i), "pre-get", "pre-track"];
         const steps = slots.flatMap((slot) => B_ACTIONS[tick].map((action) => ({ slot, action })));

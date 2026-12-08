@@ -130,7 +130,7 @@ test("track import được trong Node và là no-op khi không có window", () 
   assert.doesNotThrow(() => track("search", { search_term: "x" }));
 });
 
-test("track chỉ gửi sự kiện search khi đã đồng ý; sự kiện khác đi khi chưa chọn hoặc từ chối, và không đi sau khi hết hạn", () => {
+test("track chỉ gửi sự kiện search khi đã đồng ý; sự kiện khác đi khi chưa chọn hoặc từ chối, không đi khi storage không đọc được hay sau khi hết hạn", () => {
   const send = (options, name, params) => {
     const page = fakeWindow("https://tqccl.com/tra-cuu/tuong/", { gtag: true, ...options });
     withWindow(page.win, () => track(name, params));
@@ -143,17 +143,47 @@ test("track chỉ gửi sự kiện search khi đã đồng ý; sự kiện khá
     "từ chối": { stored: JSON.stringify({ v: 1, choice: "denied", at: Date.now() }) },
     "sai phiên bản": { stored: JSON.stringify({ v: 2, choice: "granted", at: Date.now() }) },
     "dữ liệu hỏng": { stored: "{hỏng" },
-    "storage bị chặn": { failStorage: true },
   };
   for (const [label, options] of Object.entries(states)) {
     assert.deepEqual(send(options, "search", search), [], `search bị bỏ khi ${label}`);
     assert.deepEqual(send(options, "select_content", content), [["event", "select_content", content]], `sự kiện khác vẫn đi khi ${label}`);
   }
+  // Storage không đọc được: không có "granted" đã lưu đọc được, không sự kiện nào đi.
+  assert.deepEqual(send({ failStorage: true }, "search", search), [], "search bị bỏ khi storage bị chặn");
+  assert.deepEqual(send({ failStorage: true }, "select_content", content), [], "sự kiện khác cũng bị bỏ khi storage bị chặn");
   assert.deepEqual(send({ stored: grant() }, "search", search), [["event", "search", search]], "đã đồng ý thì search đi");
   const expired = { stored: grant(Date.now() - CONSENT_TTL_MS - 60_000) };
   const revoked = [["consent", "update", { analytics_storage: "denied" }]];
   assert.deepEqual(send(expired, "search", search), revoked, "search hết hạn không gửi chữ, chỉ thu hồi");
   assert.deepEqual(send(expired, "select_content", content), revoked, "sự kiện khác cũng không đi sau khi hết hạn");
+});
+
+test("B07 (#205 vòng 4): đọc storage ném lỗi thì không có hit nào (search lẫn feedback) và gtag đang granted bị hạ", () => {
+  const variants = {
+    // Tab khác đã ghi denied; tab này đọc ném lỗi (ghi/xoá vẫn được).
+    "đọc ném lỗi": (page) => {
+      page.win.localStorage.getItem = () => {
+        throw Object.assign(new Error("blocked"), { name: "SecurityError" });
+      };
+    },
+    "storage bị chặn hoàn toàn": null,
+  };
+  for (const applied of [null, "granted"]) {
+    for (const [label, breakRead] of Object.entries(variants)) {
+      const name = `gtag=${applied}/${label}`;
+      const stored = JSON.stringify({ v: 1, choice: "denied", at: Date.now() });
+      const page = fakeWindow("https://tqccl.com/tra-cuu/tuong/", { gtag: true, applied, stored, failStorage: !breakRead });
+      breakRead?.(page);
+      withWindow(page.win, () => {
+        track("feedback", { feedback_type: "bug" });
+        track("search", { search_term: "synthetic-test" });
+        track("select_content", { content_type: "heroes", content_id: "hero:ma-sieu" });
+      });
+      assert.deepEqual(page.calls.filter(([kind]) => kind === "event"), [], `${name}: không có hit nào`);
+      assert.notEqual(page.win[CONSENT_STATE_PROPERTY], "granted", `${name}: gtag không giữ granted`);
+      assert.equal(getConsent(page.win), null, `${name}: getConsent trả null`);
+    }
+  }
 });
 
 test("track chỉ gọi gtag('event', …) trên trang bật GA, với tham số đã làm sạch", () => {
