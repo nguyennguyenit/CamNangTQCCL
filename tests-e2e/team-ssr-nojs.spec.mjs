@@ -14,6 +14,9 @@ const LISTS = [
   { path: "/cung-ton/", team: ".coexist-team-card", detail: false },
   { path: "/khai-hoang/", team: ".kh-card", detail: true },
 ];
+/** styles.css đã tải xong và áp dụng: `<link>` còn đang về chưa có trong `document.styleSheets`. */
+const stylesheetApplied = (page) => page.evaluate(() => [...document.styleSheets]
+  .some((sheet) => sheet.href !== null && new URL(sheet.href).pathname === "/css/styles.css"));
 
 test.describe("không có JavaScript", () => {
   test.use({ javaScriptEnabled: false });
@@ -96,7 +99,16 @@ test.describe("không có JavaScript", () => {
     // chết, danh sách chiếm cả bề ngang nội dung; nhãn mùa tĩnh của Đội khác là nội dung nên vẫn hiện.
     for (const { path } of LISTS.filter((item) => item.path === "/doi-chuan/" || item.path === "/doi-khac/")) {
       test(`${locale} ${path}: khung lọc chết (thanh công cụ, sidebar, ô chọn mùa, "Xem thêm") ẩn, danh sách chiếm cả bề ngang nội dung`, async ({ page }) => {
+        // Việc ẩn khung nằm ở `@media (scripting: none)` của styles.css, và không JS thì DOMContentLoaded không chờ stylesheet. Giữ
+        // styles.css lại tới khi DOM đã sẵn sàng mà stylesheet chưa áp dụng (ca CSS về trễ khi máy bận), rồi mới thả: mọi phép đo
+        // computed style và bề rộng chỉ chạy sau khi styles.css đã áp dụng.
+        let releaseCss;
+        const cssGate = new Promise((resolve) => { releaseCss = resolve; });
+        await page.route("**/css/styles.css", async (route) => { await cssGate; await route.continue(); });
         await page.goto(`${prefix}${path}`, { waitUntil: "domcontentloaded" });
+        expect(await stylesheetApplied(page), `${path}: styles.css còn đang về lúc DOM đã sẵn sàng`).toBe(false);
+        releaseCss();
+        await expect.poll(() => stylesheetApplied(page), `${path}: styles.css đã áp dụng`).toBe(true);
         for (const selector of [".reference-toolbar", "aside.reference-filters", "label.reference-season-field", ".reference-more"]) {
           const display = await page.locator(`main ${selector}`).evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).display));
           expect(display.every((value) => value === "none"), `${path}: ${selector} phải ẩn (${display})`).toBe(true);
