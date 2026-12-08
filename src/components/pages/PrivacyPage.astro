@@ -353,9 +353,9 @@ const sections: PolicySection[] = [
         'ログインできない場合（アカウントが停止中または削除待ちの場合）は、',
       ),
       after: t(
-        ' và ghi rõ địa chỉ Gmail của tài khoản. Trước khi xoá, chúng tôi gửi thư xác nhận tới đúng địa chỉ Gmail đã lưu của tài khoản và chỉ xử lý khi nhận được trả lời từ hộp thư đó. Chúng tôi sẽ xoá dữ liệu và phản hồi qua email khi hoàn tất.',
-        '，并注明账号的 Gmail 地址。删除前，我们会向该账号已保存的 Gmail 地址发送确认邮件，只有收到该邮箱的回复后才会处理。我们会删除相关数据，并在完成后通过邮件回复你。',
-        ' 宛てに、アカウントの Gmail アドレスを明記してメールをお送りください。削除の前に、アカウントに登録された Gmail アドレス宛てに確認メールを送り、そのメールボックスから返信があった場合にのみ対応します。データを削除し、完了後にメールでご連絡します。',
+        ' và ghi rõ địa chỉ Gmail của tài khoản. Trước khi xoá, chúng tôi gửi thư xác nhận tới đúng địa chỉ Gmail đã lưu của tài khoản và chỉ xử lý khi nhận được trả lời từ hộp thư đó. Thư xác nhận kèm một mã ngẫu nhiên dùng một lần và có hạn trả lời 7 ngày: thư trả lời thiếu mã, sai mã, dùng lại mã đã xử lý hoặc quá hạn thì không được xử lý. Chúng tôi sẽ xoá dữ liệu, ghi việc xoá vào nhật ký quản trị và phản hồi qua email khi hoàn tất.',
+        '，并注明账号的 Gmail 地址。删除前，我们会向该账号已保存的 Gmail 地址发送确认邮件，只有收到该邮箱的回复后才会处理。确认邮件附有一次性随机验证码，回复期限为 7 天：回复中缺少验证码、验证码错误、重复使用已处理的验证码或超过期限的，均不予处理。我们会删除相关数据，在管理日志中记录此次删除，并在完成后通过邮件回复你。',
+        ' 宛てに、アカウントの Gmail アドレスを明記してメールをお送りください。削除の前に、アカウントに登録された Gmail アドレス宛てに確認メールを送り、そのメールボックスから返信があった場合にのみ対応します。確認メールには使い捨てのランダムな確認コードを記載し、返信期限は 7 日間です。確認コードがない、誤っている、処理済みのコードを再利用している、または期限を過ぎた返信には対応しません。データを削除し、削除を管理ログに記録したうえで、完了後にメールでご連絡します。',
       ),
     },
   },
@@ -377,6 +377,6 @@ const sections: PolicySection[] = [
     '「三國志 真戦 攻略手帳」が、Google ログイン、コメントの投稿、戦報の送信、ご意見の送信、画像読み取りツールのご利用、またはアクセス解析（Google アナリティクス）への同意の際に収集するデータ、保存場所、および削除を依頼する方法についての説明です。',
   )}
   lead={lead}
-  effectiveDate="2026-12-03"
+  effectiveDate="2026-12-08"
   sections={sections}
 />

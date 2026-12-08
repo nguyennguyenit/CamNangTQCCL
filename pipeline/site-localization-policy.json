@@ -823,7 +823,7 @@
     "src/lib/landing-stats.ts": "0aaf3e3ef6ca6a2d091552917ff200014ade124c5fb3d2f41941ba39de21f4e4",
     "src/lib/lookup-item-pages.ts": "e277f6ec32f8f756227990d145122706c436f01b6ae3d14a7739b8419b76d5a6",
     "src/lib/lookup-pages.ts": "1bc48fe998469f96bcfa0b6c0ad8621385f79a7c837103e2c5d5e41a19da510d",
-    "src/lib/official-links.ts": "e625b28fe7946abc26eac8c3fea470a9211ff3c0e9f1bdead256019a91f09c2b",
+    "src/lib/official-links.ts": "33851370ae8f67671892dfac50c6df1c12d4b97d9696acfa4a426e03ce8a7661",
     "src/lib/root-static-artifacts.ts": "83f950b677cc54e593b232a97f2693d70c9eb0b2725585777f8446081516cd98",
     "src/lib/team-detail-routes.ts": "624c902b98f0087da8603b589e5357d178231859eb2804c972e8a4d9ed370108",
     "src/pages/cung-ton/index.astro": "061ca1d1f2cec3065d1111103758c5e602cb0f1a1d7bc42cbe3629093dab4292",

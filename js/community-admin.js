@@ -591,12 +591,17 @@ function feedbackItem(entry, { status, onToggle }) {
     el('p', { class: 'adm-meta' }, [
       el('span', { class: 'cm-badge', dataset: { tone: FEEDBACK_KIND_TONE[entry.kind] ?? '' } }, kind ? L(kind.vi, kind.zh, kind.ja) : String(entry.kind || '')),
       badge,
-      el('span', { class: 'adm-author' }, entry.author ? displayName(entry.author) : L('Ẩn danh', '匿名', '匿名')),
+      // Đăng nhập hay ẩn danh quyết định yêu cầu xoá có dùng được không (chỉ xử lý theo user_id của phiên, #202).
+      entry.author
+        ? el('span', { class: 'adm-author' }, [displayName(entry.author), ' · ', el('span', { class: 'cm-badge' }, L('Đã đăng nhập', '已登录', 'ログイン済み')), ` ${entry.author.id}`])
+        : el('span', { class: 'adm-author' }, L('Ẩn danh (chưa đăng nhập)', '匿名（未登录）', '匿名（未ログイン）')),
       timeNode(entry.createdAt),
       el('span', { class: 'cm-badge' }, langLabel(entry.lang)),
       pagePath(entry.page),
       mailto ? el('a', { class: 'adm-mail', href: mailto }, email) : null,
       email && !mailto ? el('span', { class: 'adm-mail' }, email) : null,
+      // Ô email của form ai cũng gõ được: chỉ là địa chỉ trả lời, không xác minh chủ tài khoản.
+      email ? el('span', { class: 'adm-mail-note' }, L('email tự khai, chưa xác minh', '自填邮箱，未验证', '自己申告のメール、未確認')) : null,
     ]),
     el('p', { class: 'adm-feedback-title' }, String(entry.title || '')),
     el('p', { class: 'adm-body', lang: htmlLang(entry.lang) }, String(entry.body || '')),
