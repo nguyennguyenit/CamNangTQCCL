@@ -20,6 +20,11 @@
 - Added: `scripts/verify-astro-dist.mjs` (`npm run verify`, chạy trong `pages-deploy`) từ chối bản dựng có HTML chứa `mailto:`, địa chỉ email hoặc `/cdn-cgi/l/email-protection`. Test: `astro-dist-contract` (quét mọi trang HTML của dist thật; CSKH ở ba bề mặt trỏ `/lien-he/` theo locale; trang Liên hệ có nút form và email đã tách), `frontend-shell-contract-assertions`, `blog-posts`, `community-teams`, `pages-headers-contract` (`/lien-he/*` revalidate); e2e `spa-parity` cập nhật theo.
 - Localization: mô tả CSKH đổi thành "Cách liên hệ CSKH nhà phát hành"; re-pin `src/layouts/SiteLayout.astro`, `src/lib/official-links.ts`; publish generation Recommended `2c087f67…` (generation cũ đã prune), rebind ledger route.
 
+## 2026-12-02 (CI: gate PR chạy test Workerd, #175)
+
+- Changed: `mcp-gate.yml` có bước riêng `Run Workerd runtime gates` (`npm run test:worker` trong `mcp-worker`), sau khi dựng Worker assets và trước `check:repository`. Trước đó bộ Workerd (`test/transport/**/*.workerd.test.ts`, `test/performance/**/*.workerd.test.ts`) chỉ chạy trong `mcp-release.yml` sau merge, nên test hỏng qua được PR (PR #169) và chặn release.
+- Tests: `tests-js/ci-workflow-contract.test.mjs` giữ bước đó: có mặt, đúng thứ tự, `working-directory: mcp-worker`, không `if:`/`continue-on-error`/`||`.
+
 ## 2026-12-01 (Đội chuẩn: thanh kho có sẵn chỗ, hết đẩy danh sách khi kho tới, #181)
 
 - Changed: bản dựng sẵn của `/doi-chuan/` phát thanh kho ở trạng thái `prepaint` (khối dẫn nhập kho, hoặc khung thanh có kho khi script bảo vệ đoán máy có kho từ storage), nên thanh kho hiện ra không còn đẩy thẻ đầu xuống (trước đó ~1 hàng với khách, ~318px ở 390px và ~135px ở 1440px với máy có kho). Huy hiệu số lọc của nút "Bộ lọc" trên mobile nằm đè góc nút, nên `?kho=` đếm muộn không làm thanh công cụ xuống dòng (+54px). Spec layout-shift: thẻ đầu lệch ≤1px ở 390px và 1440px cho khách, máy có kho và URL `?kho=`/`?xep=`.
