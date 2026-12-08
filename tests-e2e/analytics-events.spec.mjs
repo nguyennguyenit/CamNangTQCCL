@@ -4,6 +4,7 @@ import { gotoBooted } from './helpers/boot.mjs';
 import { TURNSTILE_STUB, WORKER_ROUTE, analyzeFixture, editorCell, transparentPng } from './helpers/analyze-fixture.mjs';
 import { readFileSync } from 'node:fs';
 import { buildSeasonCandidates } from '../js/roster-season-candidates.js';
+import { DONATE_LINKS } from '../src/lib/donate-links.ts';
 
 /**
  * Sự kiện GA4 tùy chỉnh (js/analytics.js `track`): feedback/donate mở hộp thoại, Tra cứu (search có debounce, chọn hồ sơ),
@@ -119,6 +120,19 @@ test('Gợi ý đội: suggest_teams chỉ báo khi người dùng bấm Gợi �
   expect(Number.isInteger(events[0].params.team_count)).toBe(true);
   expect(events[0].params.team_count).toBeGreaterThanOrEqual(0);
   expect(Object.keys(events[0].params).sort()).toEqual(['season', 'team_count']);
+  await expectNoPii(page);
+});
+
+test('bấm link trang ủng hộ ngoài site báo feedback.donate_link kèm nền tảng', async ({ page, context, baseURL }) => {
+  test.skip(DONATE_LINKS.length === 0, 'Chưa khai báo link Ko-fi/Zypage trong src/lib/donate-links.ts');
+  await openProductionHost(page, context, baseURL, '/tra-cuu/tuong/');
+  await page.locator('[data-donate-open]').click();
+  // Chặn điều hướng (tab mới) nhưng vẫn để sự kiện click tới listener của hộp thoại.
+  await page.evaluate(() => document.addEventListener('click', (event) => event.preventDefault(), true));
+  for (const link of DONATE_LINKS) {
+    await page.locator(`#donate-dialog [data-donate-link="${link.id}"]`).click();
+    expect((await eventsNamed(page, 'feedback')).at(-1)).toEqual({ name: 'feedback', params: { action: 'donate_link', method: link.id } });
+  }
   await expectNoPii(page);
 });
 

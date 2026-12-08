@@ -26,7 +26,7 @@ export default defineConfig({
   webServer: [
     {
       // `--ignore-lock`: giữ preview ở foreground (từ Astro 7.2, preview tự chạy nền khi phát hiện AI agent) để Playwright quản lý vòng đời.
-      command: `npm run build && npm run preview -- --ignore-lock --host 127.0.0.1 --port ${astroPort}`,
+      command: `pnpm run build && pnpm run preview --ignore-lock --host 127.0.0.1 --port ${astroPort}`,
       url: `http://127.0.0.1:${astroPort}`,
       reuseExistingServer: false,
       // Lệnh trên chạy cả `astro build` (~30 s trên runner CI) trước khi preview lắng nghe.
