@@ -59,3 +59,20 @@ test("credential-free-release-gate uses no secrets, vars or environment", () => 
   assert.doesNotMatch(job, /vars\./);
   assert.doesNotMatch(job, /^\s*environment:/m);
 });
+
+function steps(job) {
+  return job.split(/\n(?= {6}- )/).filter((step) => step.startsWith("      - "));
+}
+
+test("credential-free-release-gate runs the Workerd suite as its own blocking step after asset build, before check:repository", () => {
+  const all = steps(block(jobs, "  credential-free-release-gate:", 2));
+  const indexOf = (pattern) => all.findIndex((step) => pattern.test(step));
+  const build = indexOf(/pnpm run --silent build:worker-assets/);
+  const workerd = indexOf(/^\s+run: pnpm run test:worker\s*$/m);
+  const repository = indexOf(/pnpm run check:repository/);
+  assert.notEqual(workerd, -1, "test:worker step missing");
+  assert.ok(build < workerd && workerd < repository, `order build=${build} workerd=${workerd} repository=${repository}`);
+  const step = all[workerd];
+  assert.match(step, /^\s+working-directory: mcp-worker\s*$/m);
+  assert.doesNotMatch(step, /continue-on-error|\|\||^\s+if:/m, "test:worker failure must fail the gate");
+});

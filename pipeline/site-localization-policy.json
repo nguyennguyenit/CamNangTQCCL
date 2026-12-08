@@ -818,7 +818,7 @@
     "src/components/pages/LookupItemPage.astro": "34f3b8685fb1ae6a171064d8980e3b9f1e62d351b662ae29f6fce32858b2f7dc",
     "src/components/pages/RecommendedDetail.astro": "b595f2f4a47f3a9c9e1fe6f4d4655ca537dbdce6aa1a7354822b08928db011b6",
     "src/components/pages/SectionPage.astro": "ea83c59497182ccfdae47e766b82cada15a7e908708bda59fa0f3e5a860bfa02",
-    "src/layouts/SiteLayout.astro": "91a57b1d9dcc460546acd8105bbf6c8b06460920af7a4d614c9682cac02aded9",
+    "src/layouts/SiteLayout.astro": "b3519c877f5a2b7c4acabd81d0b1e2101294b0ae2784db6f9ec3a96adb62d104",
     "src/lib/build-date.ts": "2c46966da5db7675f1f092f79a540dd345125211dea16238fa779bea58c9773f",
     "src/lib/landing-stats.ts": "0aaf3e3ef6ca6a2d091552917ff200014ade124c5fb3d2f41941ba39de21f4e4",
     "src/lib/lookup-item-pages.ts": "e277f6ec32f8f756227990d145122706c436f01b6ae3d14a7739b8419b76d5a6",

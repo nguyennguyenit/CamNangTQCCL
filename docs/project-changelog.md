@@ -4,6 +4,14 @@
 
 - Changed: `GET /api/admin/audit` trả `pageSize` (đúng `PAGE_SIZE` của `community-worker`). Khu Nhật ký hiện "mỗi lần tải N mục" theo field đó; worker cũ chưa trả field thì nhãn không kèm số. Không còn câu chép tay "20 mục" ở client. Deploy worker làm riêng.
 
+## 2026-12-03 (Ủng hộ tác giả: thêm Ko-fi và Zypage cho người đọc ở nước ngoài)
+
+- Added: hộp thoại "Ủng hộ tác giả" ở footer có thêm link tới trang Ko-fi (PayPal, thẻ quốc tế) và Zypage (VietQR, MoMo, PayPal), mở tab mới. Link khai báo ở [`src/lib/donate-links.ts`](../src/lib/donate-links.ts); link trống hoặc sai host (`ko-fi.com`, `zypage.com`) thì mục đó không hiện, và khi chưa có link nào thì hộp thoại giữ nguyên như cũ (chỉ QR). Bản vi đặt link sau mã VietQR, bản zh/ja đặt trước vì khoảng một nửa lượt nhấp đến từ Nhật, Đài Loan, Hong Kong (lý do chọn nền tảng: `plans/reports/261203-2120-research-ung-ho-tu-nuoc-ngoai.md`).
+- Changed: ghi chú dưới QR ở bản zh/ja nói rõ đây là VietQR, quét bằng app ngân hàng/ví Việt Nam; câu dẫn nhắc cả link khi có link.
+- Added: sự kiện GA `feedback` với `action: donate_link` và `method: kofi | zypage` khi bấm link (dùng lại khóa `method` có sẵn).
+- Localization: re-pin hash `src/layouts/SiteLayout.astro` (inventory không đổi: `bdb3204a…`, 76818 vị trí), publish generation Recommended `d84d22b0…` (sau khi merge thay đổi Liên hệ bên dưới; generation cũ `2c087f67…` đã prune), rebind ledger route (1681/443/20 handle, không đổi).
+- Tests: `tests-js/donate-links.test.mjs` (lọc link theo https/host/đường dẫn, chữ theo locale); e2e `landing` (link mở tab mới với `rel`, thứ tự so với QR theo locale) và `analytics-events` (`feedback.donate_link`). Khi chưa khai báo link, `landing` kiểm hộp thoại không có khối link còn test analytics tự bỏ qua.
+
 ## 2026-12-03 (Link CSKH không còn qua Cloudflare email-protection, trang Liên hệ, #192)
 
 - Fixed: link "Chăm sóc khách hàng" ở menu thả, menu mobile và footer từng là `mailto:s3g.service@…`; Cloudflare Email Address Obfuscation viết lại mọi `mailto:` và email thô trong HTML thành `/cdn-cgi/l/email-protection#…`, và URL đó trả 404. Giờ link trỏ trang `/lien-he/` (vi/zh/ja, có trong nhóm "Về cẩm nang" và sitemap), nơi có nút mở form "Góp ý, sửa lỗi" sẵn có và email CSKH nhà phát hành ở dạng `s3g.service [at] thienthuonghoa.com`; `js/contact-email.js` ghép lại thành link `mailto:` trong trình duyệt (Cloudflare không đụng DOM dựng bằng JavaScript). Không đổi cấu hình Cloudflare.
@@ -11,6 +19,11 @@
 - Changed: `SiteLink` (`src/lib/official-links.ts`) chỉ nhận http(s) hoặc đường dẫn trong site và báo lỗi build nếu gặp email; link trong site đi qua `localePath` nên `/zh/`, `/ja/` trỏ đúng bản ngôn ngữ, không mở tab mới, không chỉ báo ↗. Blog bỏ href `mailto:` và che email (`src/lib/cloudflare-safe-email.ts`, `maskEmailAddresses`) trong thân bài, mục lục, `title`/`alt`, tiêu đề, mô tả, FAQ, tag, tác giả; link `[Liên hệ](mailto:…)` giữ địa chỉ đã che cạnh chữ link (`Liên hệ (ten [at] mien.vn)`) để người đọc chép được. Đội cộng đồng che email ở tiêu đề, tác giả và phần phân tích.
 - Added: `scripts/verify-astro-dist.mjs` (`npm run verify`, chạy trong `pages-deploy`) từ chối bản dựng có HTML chứa `mailto:`, địa chỉ email hoặc `/cdn-cgi/l/email-protection`. Test: `astro-dist-contract` (quét mọi trang HTML của dist thật; CSKH ở ba bề mặt trỏ `/lien-he/` theo locale; trang Liên hệ có nút form và email đã tách), `frontend-shell-contract-assertions`, `blog-posts`, `community-teams`, `pages-headers-contract` (`/lien-he/*` revalidate); e2e `spa-parity` cập nhật theo.
 - Localization: mô tả CSKH đổi thành "Cách liên hệ CSKH nhà phát hành"; re-pin `src/layouts/SiteLayout.astro`, `src/lib/official-links.ts`; publish generation Recommended `2c087f67…` (generation cũ đã prune), rebind ledger route.
+
+## 2026-12-02 (CI: gate PR chạy test Workerd, #175)
+
+- Changed: `mcp-gate.yml` có bước riêng `Run Workerd runtime gates` (`npm run test:worker` trong `mcp-worker`), sau khi dựng Worker assets và trước `check:repository`. Trước đó bộ Workerd (`test/transport/**/*.workerd.test.ts`, `test/performance/**/*.workerd.test.ts`) chỉ chạy trong `mcp-release.yml` sau merge, nên test hỏng qua được PR (PR #169) và chặn release.
+- Tests: `tests-js/ci-workflow-contract.test.mjs` giữ bước đó: có mặt, đúng thứ tự, `working-directory: mcp-worker`, không `if:`/`continue-on-error`/`||`.
 
 ## 2026-12-02 (Chuyển npm sang pnpm 12)
 
