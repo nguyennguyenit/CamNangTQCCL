@@ -1,9 +1,10 @@
-// js/event-relay.js: sự kiện chỉ-gửi-khi-đồng-ý (`search`, mang chữ người dùng gõ) không được giữ trong hàng đợi của relay
-// khi tab chưa cấp quyền. Nếu bị xếp hàng, người dùng bấm Đồng ý trước khi js/analytics.js nạp xong thì lượt flush gửi đi
-// từ khóa gõ lúc chưa đồng ý. Mỗi test nạp một bản relay mới (query khác nhau) để có hàng đợi riêng, trước khi analytics nạp.
+// js/event-relay.js: sự kiện mang chữ người dùng gõ (`search`) là fail-closed trong relay: ghi nhận trước khi js/analytics.js
+// nạp xong thì bỏ luôn, không xếp hàng, không phát lại, bất kể lựa chọn đồng ý lúc đó hay đổi sau (kể cả từ tab khác).
+// Mỗi test nạp một bản relay mới (query khác nhau) để có hàng đợi riêng, trước khi analytics nạp.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CONSENT_STATE_PROPERTY, setConsent } from "../js/analytics.js";
+import { createSearchTracker } from "../js/lookup-search-tracking.js";
 
 let instance = 0;
 
@@ -71,20 +72,43 @@ test("chưa đồng ý suốt: search không bao giờ được gửi, kể cả
   }
 });
 
-test("đã đồng ý từ đầu: search vẫn được xếp hàng và gửi đúng thứ tự, đúng tham số", async () => {
+test("đã đồng ý từ đầu: search trước khi analytics.js nạp xong bị bỏ, sự kiện khác vẫn xếp hàng; sau đó search gửi ngay", async () => {
   const { win, events } = fakeWindow({ stored: "granted", applied: "granted" });
   try {
     const { track, analyticsReady } = await freshRelay(win);
-    const params = { ...SEARCH };
-    track("search", params);
+    const params = { filter: "season", filter_value: "s1" };
+    track("search", SEARCH);
+    track("filter_change", params);
     track("donate_open");
-    params.search_term = "đã-đổi-sau-khi-gọi";
+    params.filter_value = "đã-đổi-sau-khi-gọi";
     assert.deepEqual(events(), [], "chưa nạp xong thì còn trong hàng đợi");
     await analyticsReady;
     assert.deepEqual(events(), [
-      ["search", SEARCH],
+      ["filter_change", { filter: "season", filter_value: "s1" }],
       ["donate_open", {}],
     ]);
+    track("search", SEARCH);
+    assert.deepEqual(events().at(-1), ["search", SEARCH]);
+  } finally {
+    delete globalThis.window;
+  }
+});
+
+test("search trước khi analytics.js sẵn sàng thì không có hit nào được gửi (tab khác từ chối rồi đồng ý lại)", async () => {
+  // Tab này giữ cờ "granted"; tab khác ghi "denied" vào localStorage lúc người dùng gõ, rồi ghi lại "granted" trước khi
+  // import động của relay xong. Từ khóa gõ lúc đã từ chối không được rời trình duyệt.
+  const { win, events } = fakeWindow({ stored: "granted", applied: "granted" });
+  const otherTab = (choice) => win.localStorage.setItem("analyticsConsent", JSON.stringify({ v: 1, choice, at: Date.now() }));
+  try {
+    const { track, analyticsReady } = await freshRelay(win);
+    let fire;
+    const tracker = createSearchTracker({ group: "tuong", report: track, setTimer: (fn) => ((fire = fn), 1) });
+    otherTab("denied");
+    tracker.input("gõ-lúc-đã-từ-chối");
+    fire();
+    otherTab("granted");
+    await analyticsReady;
+    assert.deepEqual(events(), []);
   } finally {
     delete globalThis.window;
   }
