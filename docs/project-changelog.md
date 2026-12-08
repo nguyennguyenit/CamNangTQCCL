@@ -1,5 +1,36 @@
 # Project Changelog
 
+## 2026-12-04 (Nhật ký quản trị: pageSize từ worker, #148)
+
+- Changed: `GET /api/admin/audit` trả `pageSize` (đúng `PAGE_SIZE` của `community-worker`). Khu Nhật ký hiện "mỗi lần tải N mục" theo field đó; worker cũ chưa trả field thì nhãn không kèm số. Không còn câu chép tay "20 mục" ở client. Deploy worker làm riêng.
+
+## 2026-12-03 (Ủng hộ tác giả: thêm Ko-fi và Zypage cho người đọc ở nước ngoài)
+
+- Added: hộp thoại "Ủng hộ tác giả" ở footer có thêm link tới trang Ko-fi (PayPal, thẻ quốc tế) và Zypage (VietQR, MoMo, PayPal), mở tab mới. Link khai báo ở [`src/lib/donate-links.ts`](../src/lib/donate-links.ts); link trống hoặc sai host (`ko-fi.com`, `zypage.com`) thì mục đó không hiện, và khi chưa có link nào thì hộp thoại giữ nguyên như cũ (chỉ QR). Bản vi đặt link sau mã VietQR, bản zh/ja đặt trước vì khoảng một nửa lượt nhấp đến từ Nhật, Đài Loan, Hong Kong (lý do chọn nền tảng: `plans/reports/261203-2120-research-ung-ho-tu-nuoc-ngoai.md`).
+- Changed: ghi chú dưới QR ở bản zh/ja nói rõ đây là VietQR, quét bằng app ngân hàng/ví Việt Nam; câu dẫn nhắc cả link khi có link.
+- Added: sự kiện GA `feedback` với `action: donate_link` và `method: kofi | zypage` khi bấm link (dùng lại khóa `method` có sẵn).
+- Localization: re-pin hash `src/layouts/SiteLayout.astro` (inventory không đổi: `bdb3204a…`, 76818 vị trí), publish generation Recommended `d84d22b0…` (sau khi merge thay đổi Liên hệ bên dưới; generation cũ `2c087f67…` đã prune), rebind ledger route (1681/443/20 handle, không đổi).
+- Tests: `tests-js/donate-links.test.mjs` (lọc link theo https/host/đường dẫn, chữ theo locale); e2e `landing` (link mở tab mới với `rel`, thứ tự so với QR theo locale) và `analytics-events` (`feedback.donate_link`). Khi chưa khai báo link, `landing` kiểm hộp thoại không có khối link còn test analytics tự bỏ qua.
+
+## 2026-12-03 (Link CSKH không còn qua Cloudflare email-protection, trang Liên hệ, #192)
+
+- Fixed: link "Chăm sóc khách hàng" ở menu thả, menu mobile và footer từng là `mailto:s3g.service@…`; Cloudflare Email Address Obfuscation viết lại mọi `mailto:` và email thô trong HTML thành `/cdn-cgi/l/email-protection#…`, và URL đó trả 404. Giờ link trỏ trang `/lien-he/` (vi/zh/ja, có trong nhóm "Về cẩm nang" và sitemap), nơi có nút mở form "Góp ý, sửa lỗi" sẵn có và email CSKH nhà phát hành ở dạng `s3g.service [at] thienthuonghoa.com`; `js/contact-email.js` ghép lại thành link `mailto:` trong trình duyệt (Cloudflare không đụng DOM dựng bằng JavaScript). Không đổi cấu hình Cloudflare.
+- Changed: câu liên hệ của bốn trang chính sách (`PolicyPage` `contact`) trỏ trang Liên hệ thay cho hộp thư quản trị. Ngày hiệu lực của Điều khoản, Bảo mật, Quy tắc cộng đồng, Miễn trừ đổi sang 03/12/2026. Yêu cầu xoá dữ liệu (Bảo mật) gửi qua form góp ý khi đã đăng nhập; chủ tài khoản xác định bằng mã tài khoản máy chủ ghi theo phiên đăng nhập (`feedback.user_id`), không bằng ô email của form (ai cũng sửa được, API nhận cả khách). Người không đăng nhập được (tài khoản bị khoá hoặc đang xoá bị từ chối phiên) gửi email tới hộp thư quản trị, hiện dạng `nguyennlt.ncc [at] gmail.com` (`POLICY_CONTACT_EMAIL` tách đôi trong `src/lib/policy-pages.ts`, `PolicyPage` `contactEmail`, ghép thành `mailto:` bằng `js/contact-email.js`); chỉ xoá sau khi Gmail đã lưu của tài khoản trả lời thư xác nhận.
+- Changed: `SiteLink` (`src/lib/official-links.ts`) chỉ nhận http(s) hoặc đường dẫn trong site và báo lỗi build nếu gặp email; link trong site đi qua `localePath` nên `/zh/`, `/ja/` trỏ đúng bản ngôn ngữ, không mở tab mới, không chỉ báo ↗. Blog bỏ href `mailto:` và che email (`src/lib/cloudflare-safe-email.ts`, `maskEmailAddresses`) trong thân bài, mục lục, `title`/`alt`, tiêu đề, mô tả, FAQ, tag, tác giả; link `[Liên hệ](mailto:…)` giữ địa chỉ đã che cạnh chữ link (`Liên hệ (ten [at] mien.vn)`) để người đọc chép được. Đội cộng đồng che email ở tiêu đề, tác giả và phần phân tích.
+- Added: `scripts/verify-astro-dist.mjs` (`npm run verify`, chạy trong `pages-deploy`) từ chối bản dựng có HTML chứa `mailto:`, địa chỉ email hoặc `/cdn-cgi/l/email-protection`. Test: `astro-dist-contract` (quét mọi trang HTML của dist thật; CSKH ở ba bề mặt trỏ `/lien-he/` theo locale; trang Liên hệ có nút form và email đã tách), `frontend-shell-contract-assertions`, `blog-posts`, `community-teams`, `pages-headers-contract` (`/lien-he/*` revalidate); e2e `spa-parity` cập nhật theo.
+- Localization: mô tả CSKH đổi thành "Cách liên hệ CSKH nhà phát hành"; re-pin `src/layouts/SiteLayout.astro`, `src/lib/official-links.ts`; publish generation Recommended `2c087f67…` (generation cũ đã prune), rebind ledger route.
+
+## 2026-12-02 (CI: gate PR chạy test Workerd, #175)
+
+- Changed: `mcp-gate.yml` có bước riêng `Run Workerd runtime gates` (`npm run test:worker` trong `mcp-worker`), sau khi dựng Worker assets và trước `check:repository`. Trước đó bộ Workerd (`test/transport/**/*.workerd.test.ts`, `test/performance/**/*.workerd.test.ts`) chỉ chạy trong `mcp-release.yml` sau merge, nên test hỏng qua được PR (PR #169) và chặn release.
+- Tests: `tests-js/ci-workflow-contract.test.mjs` giữ bước đó: có mặt, đúng thứ tự, `working-directory: mcp-worker`, không `if:`/`continue-on-error`/`||`.
+
+## 2026-12-02 (Chuyển npm sang pnpm 12)
+
+- Changed: root, `community-worker/`, `mcp-worker/` và `worker/` cài bằng pnpm `12.15.0` (`packageManager` ở `package.json` gốc). Mỗi package giữ lockfile riêng (`pnpm-lock.yaml`, sinh bằng `pnpm import` từ `package-lock.json` cũ, cùng version đã resolve); không dùng pnpm workspace. `pnpm-workspace.yaml` trong từng Worker chỉ khai `allowBuilds` (esbuild, workerd, sharp) để script cài đặt chạy như với npm. Lệnh: `pnpm install --frozen-lockfile`, `pnpm run <script>`, `pnpm exec <bin>`; đối số cho script đặt thẳng sau tên script, không có `--`.
+- Deps: khai rõ phụ thuộc mà npm chỉ có nhờ hoist, đúng version npm đã resolve: `@better-auth/core` 1.7.6 (test `community-worker`), `ajv` 8.20.0 (test `mcp-worker`), `vite-node` 2.1.9 (script `eval:vision` của `worker`), `@emnapi/runtime` 1.11.3 (root; giữ peer của `@astrojs/check` như cây npm, nếu không `astro check` bỏ qua kiểm tra mà vẫn exit 0). Không nâng version nào.
+- CI: mọi workflow dùng `pnpm/action-setup` + `actions/setup-node` (`cache: pnpm`); `.githooks/pre-push`, `check:repository` và Playwright `webServer` gọi pnpm.
+
 ## 2026-12-01 (Đội chuẩn: thanh kho có sẵn chỗ, hết đẩy danh sách khi kho tới, #181)
 
 - Changed: bản dựng sẵn của `/doi-chuan/` phát thanh kho ở trạng thái `prepaint` (khối dẫn nhập kho, hoặc khung thanh có kho khi script bảo vệ đoán máy có kho từ storage), nên thanh kho hiện ra không còn đẩy thẻ đầu xuống (trước đó ~1 hàng với khách, ~318px ở 390px và ~135px ở 1440px với máy có kho). Huy hiệu số lọc của nút "Bộ lọc" trên mobile nằm đè góc nút, nên `?kho=` đếm muộn không làm thanh công cụ xuống dòng (+54px). Spec layout-shift: thẻ đầu lệch ≤1px ở 390px và 1440px cho khách, máy có kho và URL `?kho=`/`?xep=`.

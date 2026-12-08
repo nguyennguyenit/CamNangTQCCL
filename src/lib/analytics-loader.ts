@@ -10,7 +10,7 @@
 // Hai hàm dưới được nhúng nguyên thân vào script inline (xem ANALYTICS_LOADER_SCRIPT), nên phải tự đủ: không tham chiếu
 // biến ngoài thân hàm, không import, cú pháp ES5 như cầu chuyển domain.
 import { ANALYTICS_CONFIG } from '../../js/config.js';
-import { CONSENT_STORAGE_KEY, CONSENT_TTL_MS, CONSENT_VERSION, parseStoredConsent } from '../../js/analytics.js';
+import { CONSENT_STATE_PROPERTY, CONSENT_STORAGE_KEY, CONSENT_TTL_MS, CONSENT_VERSION, parseStoredConsent } from '../../js/analytics.js';
 import { SITE_LOCALES, localePath } from '../../js/i18n.js';
 
 export interface AnalyticsLoaderConfig {
@@ -21,6 +21,8 @@ export interface AnalyticsLoaderConfig {
   storageKey: string;
   ttlMs: number;
   version: number;
+  /** Thuộc tính `window` ghi `analytics_storage` gtag đang giữ; js/analytics.js đọc nó để biết tab này đã được cấp quyền. */
+  stateProperty: string;
 }
 
 export interface AnalyticsLoaderWindow {
@@ -32,6 +34,8 @@ export interface AnalyticsLoaderWindow {
   };
   dataLayer?: unknown[];
   gtag?: (...args: unknown[]) => void;
+  /** `CONSENT_STATE_PROPERTY` của js/analytics.js, tên lấy qua `config.stateProperty`. */
+  [stateProperty: string]: unknown;
 }
 
 /**
@@ -77,6 +81,7 @@ export function runAnalyticsLoader(
   }
   if (parseConsent(stored, Date.now(), config.ttlMs, config.version) === 'granted') {
     gtag('consent', 'update', { analytics_storage: 'granted' });
+    win[config.stateProperty] = 'granted';
   }
   gtag('js', new Date());
   gtag('config', config.measurementId, {
@@ -99,6 +104,7 @@ export const ANALYTICS_LOADER_CONFIG: AnalyticsLoaderConfig = {
   storageKey: CONSENT_STORAGE_KEY,
   ttlMs: CONSENT_TTL_MS,
   version: CONSENT_VERSION,
+  stateProperty: CONSENT_STATE_PROPERTY,
 };
 
 /** Script inline đặt sau cầu chuyển domain ở <head> của mọi trang không phải quản trị; lỗi bất ngờ không được chặn trang. */

@@ -56,7 +56,7 @@ test("generation is byte-identical across runs and working directories", () => {
   rmSync(dir, { recursive: true });
 });
 
-test("npm run verify gates on the zh-gaps check", () => {
+test("pnpm run verify gates on the zh-gaps check", () => {
   const pkg = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
   assert.ok(pkg.scripts.verify.includes("report-zh-gaps.mjs --check"));
 });

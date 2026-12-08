@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { dataLayerEntries, PRODUCTION_ORIGIN, routeProductionHost, seedConsent } from './helpers/production-host.mjs';
 import { gotoBooted } from './helpers/boot.mjs';
+import { DONATE_LINKS } from '../src/lib/donate-links.ts';
 
 /**
  * Sự kiện GA4 tùy chỉnh (js/analytics.js `track`): feedback/donate mở hộp thoại, Tra cứu (search có debounce, chọn hồ sơ),
@@ -55,6 +56,19 @@ test('hộp thoại Góp ý và Ủng hộ mở thì báo feedback.open / feedba
   const feedbackEvents = await eventsNamed(page, 'feedback');
   expect(feedbackEvents.at(-1)).toEqual({ name: 'feedback', params: { action: 'donate_open' } });
   expect(feedbackEvents).toHaveLength(2);
+  await expectNoPii(page);
+});
+
+test('bấm link trang ủng hộ ngoài site báo feedback.donate_link kèm nền tảng', async ({ page, context, baseURL }) => {
+  test.skip(DONATE_LINKS.length === 0, 'Chưa khai báo link Ko-fi/Zypage trong src/lib/donate-links.ts');
+  await openProductionHost(page, context, baseURL, '/tra-cuu/tuong/');
+  await page.locator('[data-donate-open]').click();
+  // Chặn điều hướng (tab mới) nhưng vẫn để sự kiện click tới listener của hộp thoại.
+  await page.evaluate(() => document.addEventListener('click', (event) => event.preventDefault(), true));
+  for (const link of DONATE_LINKS) {
+    await page.locator(`#donate-dialog [data-donate-link="${link.id}"]`).click();
+    expect((await eventsNamed(page, 'feedback')).at(-1)).toEqual({ name: 'feedback', params: { action: 'donate_link', method: link.id } });
+  }
   await expectNoPii(page);
 });
 

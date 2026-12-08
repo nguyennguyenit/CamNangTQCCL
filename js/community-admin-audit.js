@@ -342,6 +342,17 @@ export function footNote(text) {
   return el('p', { class: 'adm-foot-note' }, [el('span', { class: 'adm-foot-note-icon' }, admIcon('shield', 14)), el('span', {}, text)]);
 }
 
+/**
+ * Nhãn "mỗi lần tải" của khu Nhật ký. `pageSize` là field cùng tên của `GET /api/admin/audit`
+ * (đúng `PAGE_SIZE` của community-worker). Thiếu hoặc không phải số nguyên dương thì không kèm số
+ * (worker cũ chưa trả field — không đoán).
+ */
+export function auditPageNote(pageSize) {
+  return Number.isInteger(pageSize) && pageSize > 0
+    ? L(` · mới nhất lên trước · mỗi lần tải ${pageSize} mục`, ` · 最新在前 · 每次加载 ${pageSize} 条`, ` · 新しい順 · 1回の読み込みで${pageSize}件`)
+    : L(' · mới nhất lên trước · mỗi lần tải', ' · 最新在前 · 每次加载', ' · 新しい順 · 毎回の読み込み');
+}
+
 /* ---------- Khu Nhật ký ---------- */
 
 export function openAuditPanel(panel) {
@@ -351,10 +362,10 @@ export function openAuditPanel(panel) {
     ...actionGroups().map(([label, actions]) => el('optgroup', { label }, actions.map((action) => el('option', { value: action }, actionLabel(action))))),
   ]);
   const summaryLabel = el('strong', {});
-  const summary = el('p', { class: 'adm-filter-summary', role: 'status' }, [
-    summaryLabel,
-    L(' · mới nhất lên trước · mỗi lần tải 20 mục', ' · 最新在前 · 每次加载 20 条', ' · 新しい順 · 1回の読み込みで20件'),
-  ]);
+  const summaryNote = document.createTextNode('');
+  const summary = el('p', { class: 'adm-filter-summary', role: 'status' }, [summaryLabel, summaryNote]);
+  const showPageSize = (pageSize) => { summaryNote.textContent = auditPageNote(pageSize); };
+  showPageSize(undefined);
   const filters = el('div', { class: 'adm-audit-filters' }, [
     el('div', { class: 'adm-field adm-audit-filter-field' }, [el('label', { class: 'adm-label', for: 'adm-audit-action' }, L('Hành động', '动作', '操作')), filter]),
     summary,
@@ -393,6 +404,7 @@ export function openAuditPanel(panel) {
     const query = params.toString();
     const body = await api(`/api/admin/audit${query ? `?${query}` : ''}`);
     if (mine !== generation) return;
+    showPageSize(body?.pageSize);
     if (reset) {
       days.replaceChildren();
       lastDay = null;
