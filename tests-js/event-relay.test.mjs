@@ -22,7 +22,9 @@ test("module lõi trong js/ không import tĩnh ./analytics.js; chỉ đi qua ./
 
 test("track xếp hàng trước khi analytics.js nạp xong, gửi đúng thứ tự; sau đó gửi ngay", async () => {
   const calls = [];
-  globalThis.window = { location: { hostname: "tqccl.com", pathname: "/doi-chuan/" }, gtag: (...args) => calls.push(args) };
+  // Storage đọc được, chưa có lựa chọn đồng ý (như trình duyệt): js/analytics.js đọc `window.localStorage` trước mỗi lần gửi.
+  const localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+  globalThis.window = { location: { hostname: "tqccl.com", pathname: "/doi-chuan/" }, localStorage, gtag: (...args) => calls.push(args) };
   try {
     const { track, analyticsReady } = await import("../js/event-relay.js");
     const params = { filter: "season", filter_value: "s1" };

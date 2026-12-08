@@ -335,11 +335,22 @@ test("pending: unresolved của bộ chuyển đi cùng bản lưu dở qua OAut
   assert.deepEqual(peekPendingUnresolved({ storage, now: () => NOW }), []);
 });
 
-/** `window` giả của domain chính có `gtag` (đủ để `track()` của js/analytics.js gửi); trả danh sách lệnh gtag và hàm khôi phục. */
+/**
+ * `window` giả của domain chính có `gtag` (đủ để `track()` của js/analytics.js gửi); trả danh sách lệnh gtag và hàm khôi phục.
+ * Như trình duyệt, `window.localStorage` là `localStorage` toàn cục (đọc được, chưa có lựa chọn đồng ý); không có thì dùng một
+ * storage trống: js/analytics.js đọc storage qua `window` và coi storage không đọc được là không gửi gì.
+ */
 function spyGtag() {
   const calls = [];
   const original = Object.getOwnPropertyDescriptor(globalThis, "window");
-  globalThis.window = { location: { hostname: "tqccl.com", pathname: "/doi-chuan/" }, gtag: (...args) => calls.push(args) };
+  const empty = { getItem: () => null, setItem() {}, removeItem() {} };
+  globalThis.window = {
+    location: { hostname: "tqccl.com", pathname: "/doi-chuan/" },
+    get localStorage() {
+      return globalThis.localStorage ?? empty;
+    },
+    gtag: (...args) => calls.push(args),
+  };
   return {
     calls,
     restore() {
