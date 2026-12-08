@@ -293,6 +293,24 @@ test('rút lại đồng ý xoá cookie _ga* của domain và báo denied', asyn
   await expect.poll(async () => (await context.cookies(PRODUCTION_ORIGIN)).map((cookie) => cookie.name)).toEqual(['khac']);
 });
 
+test('rút lại đồng ý xoá cookie _ga* mà GA thật đặt ở Domain=.tqccl.com, cookie khác cùng domain giữ nguyên (#159)', async ({ context, page }) => {
+  // GA4 đặt `_ga`/`_ga_<id>` ở domain mức cao nhất cho phép (`Domain=.tqccl.com`), không phải cookie chỉ-host.
+  await context.addCookies([
+    { name: '_ga', value: 'GA1.1.111.222', domain: '.tqccl.com', path: '/' },
+    { name: `_ga_${ID.replace(/^G-/u, '')}`, value: 'GS2.1.s1', domain: '.tqccl.com', path: '/' },
+    { name: 'khac', value: 'giu-lai', domain: '.tqccl.com', path: '/' },
+  ]);
+  const domainCookies = async () => (await context.cookies(PRODUCTION_ORIGIN)).filter((cookie) => cookie.domain === '.tqccl.com').map((cookie) => cookie.name).sort();
+  expect(await domainCookies()).toEqual(['_ga', `_ga_${ID.slice(2)}`, 'khac'].sort());
+  await seedConsent(context, 'granted');
+  await page.goto(`${PRODUCTION_ORIGIN}${SHELL_PATH}`);
+  await ready(page);
+
+  await opener(page).click();
+  await choice(page, 'denied').click();
+  await expect.poll(domainCookies).toEqual(['khac']);
+});
+
 test('lựa chọn ở một tab áp sang tab khác đang mở', async ({ context, page }) => {
   await page.goto(`${PRODUCTION_ORIGIN}${SHELL_PATH}`);
   await ready(page);
@@ -461,6 +479,35 @@ for (const [prefix, text, deny, allow, settings] of [
     expect(`${await banner(page).innerText()}\n${await opener(page).innerText()}`).not.toMatch(vietnamese);
   });
 }
+
+for (const [prefix, lang, text, deny, allow, settings] of [
+  ['/zh', 'zh-Hans', /Google Analytics.*Cookie/su, '拒绝', '同意', 'Cookie 设置'],
+  ['/ja', 'ja', /Google アナリティクス.*Cookie/su, '拒否する', '同意する', 'Cookie 設定'],
+]) {
+  test(`404.html dưới ${prefix}/: thanh đồng ý và nút footer theo ngôn ngữ của đường dẫn, không còn chữ Việt (#159)`, async ({ page }) => {
+    await page.goto(`${PRODUCTION_ORIGIN}${prefix}/khong-co-trang-nay/`);
+    await expect(page.locator(`#not-found-title-${prefix.slice(1)}`)).toBeVisible();
+    await ready(page);
+    await expect(banner(page)).toBeVisible();
+    await expect(banner(page)).toHaveText(text);
+    await expect(banner(page)).toHaveAttribute('lang', lang);
+    await expect(choice(page, 'denied')).toHaveText(deny);
+    await expect(choice(page, 'granted')).toHaveText(allow);
+    await expect(opener(page)).toHaveText(settings);
+    await expect(banner(page).locator('a')).toHaveAttribute('href', `${prefix}/chinh-sach-bao-mat/`);
+    const vietnamese = /[ăâđêôơưàảãáạằẳẵắặầẩẫấậèẻẽéẹềểễếệìỉĩíịòỏõóọồổỗốộờởỡớợùủũúụừửữứựỳỷỹýỵ]/iu;
+    expect(`${await banner(page).innerText()}\n${await opener(page).innerText()}`).not.toMatch(vietnamese);
+  });
+}
+
+test('404.html ngoài tiền tố locale giữ thanh đồng ý tiếng Việt (#159)', async ({ page }) => {
+  await page.goto(`${PRODUCTION_ORIGIN}/khong-co-trang-nay/`);
+  await expect(page.locator('#not-found-title')).toBeVisible();
+  await ready(page);
+  await expect(choice(page, 'denied')).toHaveText('Từ chối');
+  await expect(opener(page)).toHaveText('Cài đặt cookie');
+  await expect(banner(page).locator('a')).toHaveAttribute('href', '/chinh-sach-bao-mat/');
+});
 
 test('thanh đồng ý: hai nút cùng cỡ, Đồng ý là nút chính, không đẩy nội dung, theme sáng/tối theo token, link bỏ qua điều hướng vẫn là Tab đầu tiên', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
