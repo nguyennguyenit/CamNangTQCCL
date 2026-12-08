@@ -1,0 +1,9 @@
+---
+// `<link rel="modulepreload">` cho cả bao đóng import tĩnh của js/app.js (#182, src/lib/module-preload.ts): trang mục và
+// trang nhóm Tra cứu đặt khối này vào slot `head` để trình duyệt tải song song mọi module ngay từ đầu, không chờ app.js
+// (ở cuối HTML) tải xong rồi mới phát hiện từng tầng import.
+import { modulePreloadPaths } from '../lib/module-preload';
+
+const paths = modulePreloadPaths('js/app.js');
+---
+{paths.map((path) => <link rel="modulepreload" href={path} />)}
