@@ -32,6 +32,7 @@ import { LOOKUP_GROUP_SLUGS, lookupGroupPath } from "../js/lookup-ids.js";
 import { DEFAULT_LOCALE, LOCALE_PREFIX, localePath, stripLocale } from "../js/i18n.js";
 import { LEGACY_HOSTS } from "../src/lib/host-bridge.ts";
 import { ANALYTICS_CONFIG } from "../js/config.js";
+import { EMAIL_ADDRESS_PATTERN } from "../src/lib/cloudflare-safe-email.ts";
 
 /** Mục lục Tra cứu: trang tĩnh, không nạp app; các trang có app là 7 trang mục khác cộng 7 trang nhóm Tra cứu. */
 const LOOKUP_HUB_PATH = "/tra-cuu/";
@@ -255,6 +256,34 @@ async function verifyCleanInternalLinks(distPath, htmlFiles, site) {
   if (problems.length) {
     throw new Error(
       `dist carries ${problems.length} internal link(s) that break the clean-URL contract (no \`from\` query, no \`variant\` toward a Đội chuẩn/Đội khác detail page, no rel=noreferrer toward a detail page); first: ${problems.sort().slice(0, 5).join("; ")}`,
+    );
+  }
+}
+
+/**
+ * Chỗ trong HTML mà Cloudflare Email Address Obfuscation sẽ viết lại thành `/cdn-cgi/l/email-protection#…`
+ * (link 404, #192): mọi `mailto:`, mọi địa chỉ email, và link `/cdn-cgi/l/email-protection` đã lỡ nằm sẵn trong nguồn.
+ */
+export function cloudflareEmailObfuscationTargets(html) {
+  return [
+    ...[...html.matchAll(/mailto:[^"'<>\s]*/giu)].map(([match]) => match),
+    ...[...html.matchAll(EMAIL_ADDRESS_PATTERN)].map(([match]) => match),
+    ...[...html.matchAll(/\/cdn-cgi\/l\/email-protection[^"'<>\s]*/giu)].map(([match]) => match),
+  ];
+}
+
+/** Mọi trang HTML đã build không được để Cloudflare có gì để che email (src/lib/cloudflare-safe-email.ts). */
+async function verifyNoCloudflareEmailObfuscation(distPath, htmlFiles) {
+  const problems = [];
+  for (let start = 0; start < htmlFiles.length; start += 64) {
+    await Promise.all(htmlFiles.slice(start, start + 64).map(async (file) => {
+      const html = await readFile(resolve(distPath, file), "utf8");
+      for (const target of cloudflareEmailObfuscationTargets(html)) problems.push(`${file}: ${target}`);
+    }));
+  }
+  if (problems.length) {
+    throw new Error(
+      `dist carries ${problems.length} email/mailto value(s) that Cloudflare rewrites to /cdn-cgi/l/email-protection (404); link to /lien-he/ or mask with maskEmailAddresses instead; first: ${problems.sort().slice(0, 5).join("; ")}`,
     );
   }
 }
@@ -1158,6 +1187,7 @@ export async function verifyAstroDist({
 
   // Link nội bộ của mọi trang HTML đã build: không `from`, không rel=noreferrer tới trang chi tiết (quét cuối để lỗi rẻ hơn lộ trước).
   await verifyCleanInternalLinks(distPath, files.filter((file) => file.endsWith(".html")), astroConfig.site);
+  await verifyNoCloudflareEmailObfuscation(distPath, files.filter((file) => file.endsWith(".html")));
 
   return {
     assetCount: manifest.length,

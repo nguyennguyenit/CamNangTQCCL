@@ -63,7 +63,7 @@ dispatch instead of claiming a handoff.
   first MCP call, to get versions, capabilities and the required rules. Over a
   remote MCP it counts in the TQCCL MCP allowance below, not in the external-source
   allowance. With a local repo prefer the CLI
-  (`cd mcp-worker && npm run cli -- playbook --input '<json>'`), which is local and
+  (`cd mcp-worker && pnpm run cli playbook --input '<json>'`), which is local and
   not counted. Required rules it returns still apply, including correction history,
   even when no guidance matches the query.
 

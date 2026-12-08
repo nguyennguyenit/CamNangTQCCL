@@ -8,6 +8,7 @@
 import { markdownToHtml } from 'satteri';
 import { SITE_LOCALES, isSiteLocale, localePath, pick } from '../../js/i18n.js';
 import { EXTERNAL_REL } from './official-links.ts';
+import { maskEmailAddresses } from './cloudflare-safe-email.ts';
 import type { SiteLocale } from './locale-routes.ts';
 
 export interface BlogFaq {
@@ -74,6 +75,11 @@ function text(value: unknown, field: string, max: number): string {
   return value.trim();
 }
 
+/** Chữ hiện trên trang: email bị che (src/lib/cloudflare-safe-email.ts) để Cloudflare không viết lại thành link 404. */
+function shownText(value: unknown, field: string, max: number): string {
+  return maskEmailAddresses(text(value, field, max));
+}
+
 function isoDate(value: unknown, field: string): string {
   if (typeof value !== 'string' || !ISO_DATE_PATTERN.test(value) || !Number.isFinite(Date.parse(value))) {
     fail(`${field} must be an ISO 8601 date-time`);
@@ -112,10 +118,10 @@ function validatePost(raw: unknown, index: number): BlogPost {
   const faq = item.faq.map((entry: unknown, faqIndex: number) => {
     if (!entry || typeof entry !== 'object') fail(`${at}.faq[${faqIndex}] must be an object`);
     const pair = entry as Record<string, unknown>;
-    return { q: text(pair.q, `${at}.faq[${faqIndex}].q`, LIMITS.faqText), a: text(pair.a, `${at}.faq[${faqIndex}].a`, LIMITS.faqText) };
+    return { q: shownText(pair.q, `${at}.faq[${faqIndex}].q`, LIMITS.faqText), a: shownText(pair.a, `${at}.faq[${faqIndex}].a`, LIMITS.faqText) };
   });
   if (!Array.isArray(item.tags) || item.tags.length > LIMITS.tags) fail(`${at}.tags must be an array of at most ${LIMITS.tags}`);
-  const tags = item.tags.map((tag: unknown, tagIndex: number) => text(tag, `${at}.tags[${tagIndex}]`, LIMITS.tag));
+  const tags = item.tags.map((tag: unknown, tagIndex: number) => shownText(tag, `${at}.tags[${tagIndex}]`, LIMITS.tag));
   if (new Set(tags.map((tag) => tag.toLowerCase())).size !== tags.length) fail(`${at}.tags contains duplicates`);
   const author = item.author;
   if (!author || typeof author !== 'object') fail(`${at}.author must be an object`);
@@ -126,13 +132,13 @@ function validatePost(raw: unknown, index: number): BlogPost {
     slug,
     lang: item.lang,
     translationKey: translationKey as string | null,
-    title: text(item.title, `${at}.title`, LIMITS.title),
-    description: text(item.description, `${at}.description`, LIMITS.description),
+    title: shownText(item.title, `${at}.title`, LIMITS.title),
+    description: shownText(item.description, `${at}.description`, LIMITS.description),
     bodyMarkdown: item.bodyMarkdown,
     faq,
     tags,
     coverImage: coverImage(item.coverImage, `${at}.coverImage`),
-    author: { name: text((author as Record<string, unknown>).name, `${at}.author.name`, LIMITS.author) },
+    author: { name: shownText((author as Record<string, unknown>).name, `${at}.author.name`, LIMITS.author) },
     publishedAt: isoDate(item.publishedAt, `${at}.publishedAt`),
     updatedAt: isoDate(item.updatedAt, `${at}.updatedAt`),
     createdAt: isoDate(item.createdAt, `${at}.createdAt`),
@@ -177,7 +183,10 @@ export function headingSlug(value: string): string {
 type HastProps = Record<string, unknown>;
 type HastElement = { type: 'element'; tagName: string; properties?: HastProps; children?: unknown[] };
 
-/** Link: chỉ `#`, đường dẫn cùng site, http(s) và mailto. Trả null khi phải bỏ href. */
+/**
+ * Link: chỉ `#`, đường dẫn cùng site và http(s). Trả null khi phải bỏ href. Không nhận `mailto:` (kể cả email GFM tự
+ * thành link): Cloudflare viết lại mọi `mailto:` trong HTML thành /cdn-cgi/l/email-protection (404, #192).
+ */
 function safeHref(href: unknown, siteOrigin: string): { href: string; external: boolean } | null {
   if (typeof href !== 'string') return null;
   const value = href.trim();
@@ -188,9 +197,32 @@ function safeHref(href: unknown, siteOrigin: string): { href: string; external: 
   } catch {
     return null;
   }
-  if (parsed.protocol === 'mailto:') return { href: parsed.href, external: true };
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
   return { href: parsed.href, external: parsed.origin !== siteOrigin };
+}
+
+/**
+ * Địa chỉ của link `mailto:` đã che (`ten [at] mien.vn`), null khi không phải `mailto:` có email. Bỏ href là chưa đủ:
+ * `[Liên hệ](mailto:…)` chỉ còn chữ "Liên hệ" và người đọc mất địa chỉ, nên địa chỉ đã che phải hiện cạnh chữ link.
+ */
+function maskedMailtoAddress(href: unknown): string | null {
+  if (typeof href !== 'string' || !/^mailto:/iu.test(href.trim())) return null;
+  let address: string;
+  try {
+    address = decodeURIComponent(href.trim().slice('mailto:'.length).split('?')[0]).trim();
+  } catch {
+    return null;
+  }
+  const masked = maskEmailAddresses(address);
+  return masked !== address ? masked : null;
+}
+
+/** Chữ trong `title`/`alt` cũng hiện ra cho người đọc: che email như chữ thường. */
+function maskEmailProperties(node: HastElement, ctx: { setProperty(node: never, key: string, value: unknown): void }): void {
+  for (const key of ['title', 'alt']) {
+    const value = node.properties?.[key];
+    if (typeof value === 'string' && maskEmailAddresses(value) !== value) ctx.setProperty(node as never, key, maskEmailAddresses(value));
+  }
 }
 
 function safeImageSrc(src: unknown): string | null {
@@ -302,6 +334,10 @@ export function renderBlogMarkdown(markdown: string, { siteOrigin = SITE_ORIGIN 
         comment(node, ctx) {
           ctx.removeNode(node);
         },
+        text(node) {
+          const value = maskEmailAddresses(node.value);
+          if (value !== node.value) return { type: 'text', value } as never;
+        },
         element: [
           {
             filter: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'],
@@ -309,22 +345,36 @@ export function renderBlogMarkdown(markdown: string, { siteOrigin = SITE_ORIGIN 
               const depth = Math.max(2, Number(node.tagName.slice(1)));
               const label = ctx.textContent(node).trim();
               const id = uniqueId(headingSlug(label));
-              if (depth <= 3 && label) headings.push({ depth: depth as 2 | 3, id, text: label });
+              if (depth <= 3 && label) headings.push({ depth: depth as 2 | 3, id, text: maskEmailAddresses(label) });
               return { type: 'element', tagName: `h${depth}`, properties: { id }, children: node.children } as never;
             },
           },
           {
             filter: ['a'],
             visit(node, ctx) {
-              const target = safeHref((node as HastElement).properties?.href, siteOrigin);
+              maskEmailProperties(node as HastElement, ctx);
+              const href = (node as HastElement).properties?.href;
+              const target = safeHref(href, siteOrigin);
               if (!target) {
+                const address = maskedMailtoAddress(href);
+                const label = ctx.textContent(node);
+                if (address && !label.includes(address) && !maskEmailAddresses(label).includes(address)) {
+                  const { href: _dropped, ...properties } = (node as HastElement).properties ?? {};
+                  if (typeof properties.title === 'string') properties.title = maskEmailAddresses(properties.title);
+                  return {
+                    type: 'element',
+                    tagName: 'a',
+                    properties,
+                    children: [...((node as HastElement).children ?? []), { type: 'text', value: ` (${address})` }],
+                  } as never;
+                }
                 ctx.setProperty(node, 'href', null);
                 return;
               }
               ctx.setProperty(node, 'href', target.href);
               if (target.external) {
                 ctx.setProperty(node, 'rel', EXTERNAL_REL.split(' '));
-                if (!target.href.startsWith('mailto:')) ctx.setProperty(node, 'target', '_blank');
+                ctx.setProperty(node, 'target', '_blank');
               }
             },
           },
@@ -342,6 +392,7 @@ export function renderBlogMarkdown(markdown: string, { siteOrigin = SITE_ORIGIN 
                 ctx.removeNode(node);
                 return;
               }
+              maskEmailProperties(node as HastElement, ctx);
               ctx.setProperty(node, 'src', src);
               ctx.setProperty(node, 'loading', 'lazy');
               ctx.setProperty(node, 'decoding', 'async');

@@ -113,3 +113,17 @@ test("L4: ngưỡng index 10 id và memo một fetch cho nhiều lần gọi", a
     else process.env.COMMUNITY_API_ORIGIN = previousEnv;
   }
 });
+
+test("#192: tiêu đề, tác giả và phân tích có email bị che để Cloudflare không viết lại thành /cdn-cgi/l/email-protection", () => {
+  const base = clone(FIXTURE.items[0]);
+  const [team] = validateTeamsExport(withItem({
+    title: "Liên hệ a@b.vn",
+    author: { id: "u", name: "c@d.vn" },
+    analysis: { ...base.analysis, playstyle: "Hỏi e@f.vn", strengths: "g@h.vn", weaknesses: null },
+  }));
+  assert.equal(team.title, "Liên hệ a [at] b.vn");
+  assert.equal(team.author.name, "c [at] d.vn");
+  assert.equal(team.analysis.playstyle, "Hỏi e [at] f.vn");
+  assert.equal(team.analysis.strengths, "g [at] h.vn");
+  assert.equal(team.analysis.weaknesses, null);
+});

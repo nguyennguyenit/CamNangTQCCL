@@ -1,7 +1,7 @@
 -- Rollback của migrations/0015_lang_ja.sql: đưa CHECK lang/text_lang của 6 bảng về ('vi', 'zh') cho worker cũ.
 -- KHÔNG nằm trong migrations/ nên `wrangler d1 migrations apply` không tự chạy; chạy tay SAU khi `wrangler rollback`
 -- worker về bản không biết ja (worker mới vẫn nhận ja và sẽ ghi lỗi CHECK):
---   npx wrangler d1 execute tqccl-community --remote --file rollback/0015_restore_lang_vi_zh.sql
+--   pnpm exec wrangler d1 execute tqccl-community --remote --file rollback/0015_restore_lang_vi_zh.sql
 -- Còn dòng lang/text_lang = 'ja' -> câu chép dữ liệu vi phạm CHECK, cả file dừng và DB giữ nguyên. Muốn rollback thật
 -- thì quyết định trước số phận các dòng ja (xuất ra bằng `wrangler d1 export` rồi xoá có chủ đích), không xoá ở đây.
 -- Roll-forward sau rollback: chạy lại file migrations/0015 bằng `--file` (d1_migrations vẫn ghi 0015 là đã apply).

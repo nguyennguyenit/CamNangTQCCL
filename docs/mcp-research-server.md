@@ -47,11 +47,11 @@ Yêu cầu Node đúng `.node-version`:
 
 ```bash
 cd mcp-worker
-npm ci
-npm run cli -- playbook --input '{"intent":"coexist"}'
-npm run cli -- search --input '{"query":"Lữ Mông","limit":2}'
-npm run stdio
-npm run test:coverage
+pnpm install --frozen-lockfile
+pnpm run cli playbook --input '{"intent":"coexist"}'
+pnpm run cli search --input '{"query":"Lữ Mông","limit":2}'
+pnpm run stdio
+pnpm run test:coverage
 ```
 
 CLI/stdio đọc filesystem qua `TQCCL_DATA_ROOT` tùy chọn. Nó phân biệt raw legacy,
@@ -65,13 +65,13 @@ Gate package và toàn repository:
 
 ```bash
 cd mcp-worker
-npm run check
-npm run check:repository
+pnpm run check
+pnpm run check:repository
 ```
 
 Workflow `mcp-gate.yml` chạy `check:repository` credential-free trên pull request và theo lịch hằng tuần trên `main`, không chạy khi push; push thẳng `main` được hook `.githooks/pre-push` kiểm local (README "Pre-push hook"). Release production nằm ở `mcp-release.yml` (mục Production release).
 
-`check:repository` từ chối release credential trong environment rồi chạy MCP, Astro, root JS, Python fallback, Vision Worker và Wrangler dry-run. Trong clean checkout, phải chạy `npm run build:worker-assets` trước gate vì dry-run cần thư mục asset đã tạo.
+`check:repository` từ chối release credential trong environment rồi chạy MCP, Astro, root JS, Python fallback, Vision Worker và Wrangler dry-run. Trong clean checkout, phải chạy `pnpm run build:worker-assets` trước gate vì dry-run cần thư mục asset đã tạo.
 
 ## HTTP và trust boundary
 
@@ -121,9 +121,9 @@ Build từ clean exact SHA:
 
 ```bash
 cd mcp-worker
-npm run --silent build:worker-assets > /secure/artifact/worker-release-evidence.json
-npm run verify:worker-assets -- /secure/artifact/worker-release-evidence.json
-npm run check:repository
+pnpm run --silent build:worker-assets > /secure/artifact/worker-release-evidence.json
+pnpm run verify:worker-assets /secure/artifact/worker-release-evidence.json
+pnpm run check:repository
 ```
 
 Bundle chỉ hợp lệ khi evidence khớp commit, Git tree, `releaseId`, manifest digest, asset inventory digest và `workflowBuildId`. Builder từ chối source dirty, symlink, file thừa, bytes/schema sai và source identity thay đổi giữa hai lần đọc.
@@ -140,10 +140,10 @@ tạo asset giả hoặc bỏ guard để chạy dry-run.
 
 Workflow `.github/workflows/mcp-release.yml` release production theo hai đường, đều chỉ từ `main`:
 
-- **Push** chạm đầu vào Worker: `data/**` (trừ `data/sgsdeck/**` mà builder loại bỏ), `mcp-worker/**` (trừ `test/` và `*.md`), `agent-knowledge/**`, publication root (`src/data/recommended-reference/**`, `pipeline/team-route-handles.json`, `pipeline/lookup-route-handles.json`), `.node-version` và đúng các file `js/` trong closure của `workflow-source-manifest.json`. Test `test/release/workflow-release-contract.test.ts` (chạy trong `npm run check`) fail khi manifest thêm đầu vào mà `paths` chưa có. Bước "Select release target" bỏ qua run (notice, không fail) khi một push mới hơn đã có run đang chờ trong concurrency group, vì run đó release tip; đọc API lỗi thì vẫn release.
+- **Push** chạm đầu vào Worker: `data/**` (trừ `data/sgsdeck/**` mà builder loại bỏ), `mcp-worker/**` (trừ `test/` và `*.md`), `agent-knowledge/**`, publication root (`src/data/recommended-reference/**`, `pipeline/team-route-handles.json`, `pipeline/lookup-route-handles.json`), `.node-version` và đúng các file `js/` trong closure của `workflow-source-manifest.json`. Test `test/release/workflow-release-contract.test.ts` (chạy trong `pnpm run check`) fail khi manifest thêm đầu vào mà `paths` chưa có. Bước "Select release target" bỏ qua run (notice, không fail) khi một push mới hơn đã có run đang chờ trong concurrency group, vì run đó release tip; đọc API lỗi thì vẫn release.
 - **Manual dispatch** cho bootstrap, rehearsal rollback hoặc release lại: checkbox production bật và `production_sha` là full SHA 40 ký tự khớp `HEAD`, `GITHUB_SHA` lẫn current `origin/main`.
 
-Không có người duyệt: production được bảo vệ bằng gate trước upload (`build:worker-assets` + `verify:worker-assets`, `npm run check`, `test:worker`, `deploy:dry-run`, verify edge control live, preflight) và canary/promote/rollback của controller. Gate đầy đủ của repository (Astro e2e, Python, Vision Worker) không chạy khi push mà chạy trên pull request và hằng tuần ở `mcp-gate.yml`. Release dùng một concurrency group với `cancel-in-progress: false` và `timeout-minutes: 20`; không bao giờ huỷ tay giữa canary/promote vì deployment hai version còn lại làm preflight của mọi release sau dừng (`DeploymentOwnershipError`). Credential không được đặt ở job level: gate không có secret, token chỉ-read chỉ ở edge-control step và deploy token chỉ được cấp cho preflight, upload, Custom Domain trigger và deployment controller. MCP bearer ở release step; riêng bootstrap đầu tiên còn cấp bearer cho upload step để đóng gói secret vào version chưa có secret kế thừa.
+Không có người duyệt: production được bảo vệ bằng gate trước upload (`build:worker-assets` + `verify:worker-assets`, `pnpm run check`, `test:worker`, `deploy:dry-run`, verify edge control live, preflight) và canary/promote/rollback của controller. Gate đầy đủ của repository (Astro e2e, Python, Vision Worker) không chạy khi push mà chạy trên pull request và hằng tuần ở `mcp-gate.yml`. Release dùng một concurrency group với `cancel-in-progress: false` và `timeout-minutes: 20`; không bao giờ huỷ tay giữa canary/promote vì deployment hai version còn lại làm preflight của mọi release sau dừng (`DeploymentOwnershipError`). Credential không được đặt ở job level: gate không có secret, token chỉ-read chỉ ở edge-control step và deploy token chỉ được cấp cho preflight, upload, Custom Domain trigger và deployment controller. MCP bearer ở release step; riêng bootstrap đầu tiên còn cấp bearer cho upload step để đóng gói secret vào version chưa có secret kế thừa.
 
 Cloudflare Create Deployment không có conditional/ETag precondition. Vì vậy deploy token phải dành riêng cho workflow và không được mutation từ dashboard, Wrangler hay token khác trong cửa sổ release. Controller re-read ngay trước mỗi POST, gắn run ID trong deployment message, reconcile response bị mất rồi read-back; observed drift luôn mở incident. Đây là serialization + ownership protocol vận hành, không phải CAS nguyên tử do Cloudflare cung cấp.
 
@@ -179,7 +179,7 @@ Driver dùng trong workflow:
 
 ```bash
 cd mcp-worker
-npm run release:worker -- \
+pnpm run release:worker \
   <candidate-worker-version-uuid> \
   /secure/artifact/worker-release-evidence.json \
   test/fixtures/release-verification.json
@@ -193,7 +193,7 @@ Verifier độc lập có thể chạy với exact identities:
 
 ```bash
 TQCCL_MCP_BEARER_CURRENT='<managed value>' \
-npm run verify:release -- \
+pnpm run verify:release \
   --endpoint https://mcp.tqccl.com/mcp \
   --release-id sha256:<64-hex> \
   --workflow-build-id build:sha256b64:<43-base64url> \
@@ -204,7 +204,7 @@ npm run verify:release -- \
 Verifier kiểm liveness, auth thiếu/sai, protocol, exact version header, catalog/schema/annotation, pagination, injection non-echo, provenance, binding và đủ bảy tool. Control-plane artifact chỉ còn edge rate rule:
 
 ```bash
-npm run verify:control-plane
+pnpm run verify:control-plane
 CLOUDFLARE_ZONE_ID='<zone>' CLOUDFLARE_API_TOKEN='<read-token>' \
   node --import tsx scripts/verify-control-plane.ts --live
 ```

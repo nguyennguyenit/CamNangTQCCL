@@ -14658,14 +14658,6 @@
           "verdict": "accepted"
         },
         {
-          "entityId": "ui:route-legacy/title-team",
-          "fieldPath": "title",
-          "inputFingerprint": "d7bdd9096e48d2c6b0c377e5a79339165aba821fc1fb7abe87d465f13a89974a",
-          "glossaryDigest": "sha256:558beac2444dfc956fcb4685d1b384e845040c6b4f5d3033271a8e89e51e5436",
-          "textSha256": "cae26258e37a40049136ecd2a6a8b1bf020eb95b20212e4d2836db4adee9fd46",
-          "verdict": "accepted"
-        },
-        {
           "entityId": "ui:route-recommended/back",
           "fieldPath": "backLink",
           "inputFingerprint": "ffca9657ab24d980f9279fbcd8e43591f6f62a7de53343e0f0774b5739a0f9e7",
@@ -14679,14 +14671,6 @@
           "inputFingerprint": "f28a8e26ac43d760c0e5e21becda2823a43c6222acc5850414bb32c1a177cea4",
           "glossaryDigest": "sha256:558beac2444dfc956fcb4685d1b384e845040c6b4f5d3033271a8e89e51e5436",
           "textSha256": "c0d99a84d9dfb396fa5217ee4bcbd6c0b89211a2ace1009b4e6b4cf15dfdb31b",
-          "verdict": "accepted"
-        },
-        {
-          "entityId": "ui:route-recommended/title-team",
-          "fieldPath": "title",
-          "inputFingerprint": "ee28ed72417b303f9f458c89537307b1ee210c45722da715ceed3900b41032cf",
-          "glossaryDigest": "sha256:558beac2444dfc956fcb4685d1b384e845040c6b4f5d3033271a8e89e51e5436",
-          "textSha256": "8fa1db60bf58858180b04107cf8e3d221a7830fa48a12c25f9711b084058bb1c",
           "verdict": "accepted"
         },
         {
