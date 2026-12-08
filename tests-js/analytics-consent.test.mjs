@@ -915,3 +915,64 @@ test("setConsent ghi hỏng (quota) khi storage còn bản ghi cũ còn hạn: l
   assert.deepEqual(JSON.parse(page.store.get(CONSENT_STORAGE_KEY)), { v: 1, choice: "denied", at: NOW });
   assert.equal(getConsent(page.win, NOW), "denied");
 });
+
+/**
+ * Cửa sổ của probe trong review vòng 2 (#205): mọi cửa sổ dùng chung một biến storage `shared.raw` (như hai tab cùng
+ * origin), gtag ghi lại lệnh, script <head> đã áp "granted".
+ */
+function probeWindow(shared) {
+  const calls = [];
+  const win = {
+    location: { hostname: "tqccl.com", pathname: "/" },
+    [CONSENT_STATE_PROPERTY]: "granted",
+    localStorage: {
+      getItem: () => shared.raw,
+      setItem: (key, value) => {
+        shared.raw = value;
+      },
+      removeItem: () => {
+        shared.raw = null;
+      },
+    },
+    gtag: (...args) => calls.push(args),
+  };
+  return { win, calls, searches: () => calls.filter(([kind, name]) => kind === "event" && name === "search") };
+}
+
+test("B03 (#205 vòng 2): bản ghi granted có `at` ở tương lai ghi chen giữa hai lần đọc không mở khoá search", () => {
+  const now = Date.now();
+  const rec = (choice, at) => JSON.stringify({ v: 1, choice, at });
+  for (const ahead of [40 * CONSENT_TTL_MS, 60_000, 5_000]) {
+    const shared = { raw: rec("granted", now - CONSENT_TTL_MS - 1) };
+    const tab = probeWindow(shared);
+    const future = rec("granted", now + ahead);
+    let reads = 0;
+    tab.win.localStorage.getItem = () => {
+      const seen = shared.raw;
+      if ((reads += 1) === 1) shared.raw = future;
+      return seen;
+    };
+    withWindow(tab.win, () => track("search", { search_term: "synthetic-test" }));
+    assert.deepEqual(tab.searches(), [], `at +${ahead} ms: không gửi chữ tự do`);
+    assert.equal(tab.win[CONSENT_STATE_PROPERTY], "denied", `at +${ahead} ms: gtag bị hạ về denied`);
+    assert.equal(getConsent(tab.win), null, `at +${ahead} ms: vẫn chưa đồng ý ở lần đọc sau`);
+  }
+});
+
+test("B04 (#205 vòng 2): tab khác ghi denied giữa lúc gỡ bản ghi cũ và ghi lại khi quota lỗi thì denied thắng", () => {
+  const now = Date.now();
+  const shared = { raw: JSON.stringify({ v: 1, choice: "denied", at: now - 1000 }) };
+  const tabA = probeWindow(shared);
+  const tabB = probeWindow(shared);
+  let attempts = 0;
+  tabA.win.localStorage.setItem = () => {
+    if ((attempts += 1) === 2) setConsent("denied", tabB.win, Date.now());
+    throw Object.assign(new Error("quota"), { name: "QuotaExceededError" });
+  };
+  setConsent("granted", tabA.win, now);
+  assert.equal(JSON.parse(shared.raw).choice, "denied", "storage giữ lựa chọn mới hơn của tab B");
+  assert.equal(getConsent(tabA.win), "denied", "tab A theo lựa chọn mới hơn, không giữ granted chưa lưu");
+  withWindow(tabA.win, () => track("search", { search_term: "synthetic-test" }));
+  assert.deepEqual(tabA.searches(), [], "không gửi chữ tự do");
+  assert.equal(tabA.win[CONSENT_STATE_PROPERTY], "denied");
+});
