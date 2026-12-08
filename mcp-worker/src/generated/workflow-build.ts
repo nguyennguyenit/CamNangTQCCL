@@ -1,5 +1,5 @@
 // Tệp được sinh bởi scripts/generate-workflow-build.ts. Không sửa thủ công.
-export const WORKFLOW_BUILD_ID = "build:sha256b64:poP6iPi6iYxM9RUcOvtEOtd0kVj225tnHWtq3ps2I0c" as const;
+export const WORKFLOW_BUILD_ID = "build:sha256b64:ceRekkUz67iWGrmh1ptDk-innl_R2BE8LXAQNRZ8c-Y" as const;
 export const WORKFLOW_SEMANTIC_FILES = [
   "js/analyze-map.js",
   "js/filters.js",
