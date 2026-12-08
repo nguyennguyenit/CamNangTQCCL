@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { dataLayerEntries, PRODUCTION_ORIGIN, routeProductionHost, seedConsent } from './helpers/production-host.mjs';
 import { gotoBooted } from './helpers/boot.mjs';
-import { DONATE_LINKS } from '../src/lib/donate-links.ts';
+import { DONATE_LINKS, activeDonateLinks, donateLinkAttributes } from '../src/lib/donate-links.ts';
+import { DONATE_LINK_FIXTURE } from './fixtures/donate-links-fixture.mjs';
 
 /**
  * Sự kiện GA4 tùy chỉnh (js/analytics.js `track`): feedback/donate mở hộp thoại, Tra cứu (search có debounce, chọn hồ sơ),
@@ -67,6 +68,43 @@ test('bấm link trang ủng hộ ngoài site báo feedback.donate_link kèm n�
   await page.evaluate(() => document.addEventListener('click', (event) => event.preventDefault(), true));
   for (const link of DONATE_LINKS) {
     await page.locator(`#donate-dialog [data-donate-link="${link.id}"]`).click();
+    expect((await eventsNamed(page, 'feedback')).at(-1)).toEqual({ name: 'feedback', params: { action: 'donate_link', method: link.id } });
+  }
+  await expectNoPii(page);
+});
+
+test('link ủng hộ giả trong hộp thoại thật: rel, tab mới, thứ tự và feedback.donate_link qua js/donate.js (#201)', async ({ page, context, baseURL }) => {
+  // Chạy cả khi KOFI_URL/ZYPAGE_URL production còn trống: thẻ dựng từ `donateLinkAttributes` (cùng nguồn với
+  // src/components/DonateLinks.astro) bằng link giả, gắn vào hộp thoại thật để listener click của js/donate.js xử lý.
+  const links = activeDonateLinks(DONATE_LINK_FIXTURE);
+  expect(links.map((link) => link.id)).toEqual(['kofi', 'zypage']);
+  await openProductionHost(page, context, baseURL, '/tra-cuu/tuong/');
+  await page.locator('[data-donate-open]').click();
+  await expect(page.locator('#donate-dialog')).toBeVisible();
+  await page.evaluate((anchors) => {
+    const list = document.createElement('ul');
+    list.dataset.testDonateFixture = '';
+    for (const attributes of anchors) {
+      const anchor = document.createElement('a');
+      for (const [name, value] of Object.entries(attributes)) anchor.setAttribute(name, value);
+      anchor.textContent = attributes['data-donate-link'];
+      const item = document.createElement('li');
+      item.append(anchor);
+      list.append(item);
+    }
+    document.querySelector('#donate-dialog .donate-dialog-body').prepend(list);
+    // Chặn điều hướng (tab mới) nhưng vẫn để sự kiện click tới listener của hộp thoại.
+    document.addEventListener('click', (event) => event.preventDefault(), true);
+  }, links.map((link) => donateLinkAttributes(link)));
+  const anchors = page.locator('#donate-dialog [data-test-donate-fixture] a[data-donate-link]');
+  await expect(anchors).toHaveCount(links.length);
+  for (const [index, link] of links.entries()) {
+    const anchor = anchors.nth(index);
+    await expect(anchor).toHaveAttribute('data-donate-link', link.id);
+    await expect(anchor).toHaveAttribute('target', '_blank');
+    await expect(anchor).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(await anchor.evaluate((node) => node.href)).toBe(link.href);
+    await anchor.click();
     expect((await eventsNamed(page, 'feedback')).at(-1)).toEqual({ name: 'feedback', params: { action: 'donate_link', method: link.id } });
   }
   await expectNoPii(page);
