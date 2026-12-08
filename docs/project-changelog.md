@@ -1,5 +1,17 @@
 # Project Changelog
 
+## 2026-12-04 (Nhật ký quản trị: pageSize từ worker, #148)
+
+- Changed: `GET /api/admin/audit` trả `pageSize` (đúng `PAGE_SIZE` của `community-worker`). Khu Nhật ký hiện "mỗi lần tải N mục" theo field đó; worker cũ chưa trả field thì nhãn không kèm số. Không còn câu chép tay "20 mục" ở client. Deploy worker làm riêng.
+
+## 2026-12-03 (Link CSKH không còn qua Cloudflare email-protection, trang Liên hệ, #192)
+
+- Fixed: link "Chăm sóc khách hàng" ở menu thả, menu mobile và footer từng là `mailto:s3g.service@…`; Cloudflare Email Address Obfuscation viết lại mọi `mailto:` và email thô trong HTML thành `/cdn-cgi/l/email-protection#…`, và URL đó trả 404. Giờ link trỏ trang `/lien-he/` (vi/zh/ja, có trong nhóm "Về cẩm nang" và sitemap), nơi có nút mở form "Góp ý, sửa lỗi" sẵn có và email CSKH nhà phát hành ở dạng `s3g.service [at] thienthuonghoa.com`; `js/contact-email.js` ghép lại thành link `mailto:` trong trình duyệt (Cloudflare không đụng DOM dựng bằng JavaScript). Không đổi cấu hình Cloudflare.
+- Changed: câu liên hệ của bốn trang chính sách (`PolicyPage` `contact`) trỏ trang Liên hệ thay cho hộp thư quản trị. Ngày hiệu lực của Điều khoản, Bảo mật, Quy tắc cộng đồng, Miễn trừ đổi sang 03/12/2026. Yêu cầu xoá dữ liệu (Bảo mật) gửi qua form góp ý khi đã đăng nhập; chủ tài khoản xác định bằng mã tài khoản máy chủ ghi theo phiên đăng nhập (`feedback.user_id`), không bằng ô email của form (ai cũng sửa được, API nhận cả khách). Người không đăng nhập được (tài khoản bị khoá hoặc đang xoá bị từ chối phiên) gửi email tới hộp thư quản trị, hiện dạng `nguyennlt.ncc [at] gmail.com` (`POLICY_CONTACT_EMAIL` tách đôi trong `src/lib/policy-pages.ts`, `PolicyPage` `contactEmail`, ghép thành `mailto:` bằng `js/contact-email.js`); chỉ xoá sau khi Gmail đã lưu của tài khoản trả lời thư xác nhận.
+- Changed: `SiteLink` (`src/lib/official-links.ts`) chỉ nhận http(s) hoặc đường dẫn trong site và báo lỗi build nếu gặp email; link trong site đi qua `localePath` nên `/zh/`, `/ja/` trỏ đúng bản ngôn ngữ, không mở tab mới, không chỉ báo ↗. Blog bỏ href `mailto:` và che email (`src/lib/cloudflare-safe-email.ts`, `maskEmailAddresses`) trong thân bài, mục lục, `title`/`alt`, tiêu đề, mô tả, FAQ, tag, tác giả; link `[Liên hệ](mailto:…)` giữ địa chỉ đã che cạnh chữ link (`Liên hệ (ten [at] mien.vn)`) để người đọc chép được. Đội cộng đồng che email ở tiêu đề, tác giả và phần phân tích.
+- Added: `scripts/verify-astro-dist.mjs` (`npm run verify`, chạy trong `pages-deploy`) từ chối bản dựng có HTML chứa `mailto:`, địa chỉ email hoặc `/cdn-cgi/l/email-protection`. Test: `astro-dist-contract` (quét mọi trang HTML của dist thật; CSKH ở ba bề mặt trỏ `/lien-he/` theo locale; trang Liên hệ có nút form và email đã tách), `frontend-shell-contract-assertions`, `blog-posts`, `community-teams`, `pages-headers-contract` (`/lien-he/*` revalidate); e2e `spa-parity` cập nhật theo.
+- Localization: mô tả CSKH đổi thành "Cách liên hệ CSKH nhà phát hành"; re-pin `src/layouts/SiteLayout.astro`, `src/lib/official-links.ts`; publish generation Recommended `2c087f67…` (generation cũ đã prune), rebind ledger route.
+
 ## 2026-12-02 (CI: gate PR chạy test Workerd, #175)
 
 - Changed: `mcp-gate.yml` có bước riêng `Run Workerd runtime gates` (`npm run test:worker` trong `mcp-worker`), sau khi dựng Worker assets và trước `check:repository`. Trước đó bộ Workerd (`test/transport/**/*.workerd.test.ts`, `test/performance/**/*.workerd.test.ts`) chỉ chạy trong `mcp-release.yml` sau merge, nên test hỏng qua được PR (PR #169) và chặn release.

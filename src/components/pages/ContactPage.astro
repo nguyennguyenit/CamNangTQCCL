@@ -1,0 +1,77 @@
+---
+// Trang Liên hệ dùng chung cho `/lien-he/`, `/zh/lien-he/`, `/ja/lien-he/`: đích của link "Chăm sóc khách hàng"
+// (header, menu mobile, footer) và của câu liên hệ ở các trang chính sách.
+// HTML không chứa email hay `mailto:` vì Cloudflare Email Address Obfuscation viết lại chúng thành
+// /cdn-cgi/l/email-protection (404, #192): email CSKH nhà phát hành chỉ ghép thành link trong trình duyệt
+// (js/contact-email.js); góp ý cho site dùng hộp thoại "Góp ý, sửa lỗi" có sẵn ở footer (js/feedback.js).
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import { localePath, pick } from '../../../js/i18n.js';
+import type { SiteLocale } from '../../lib/locale-routes';
+import { CONTACT_HREF, PUBLISHER_SUPPORT_EMAIL } from '../../lib/official-links';
+
+interface Props {
+  locale: SiteLocale;
+}
+
+const { locale } = Astro.props;
+const t = (...variants: string[]): string => pick(locale, ...variants);
+const canonicalUrl = new URL(localePath(CONTACT_HREF, locale), Astro.site);
+const title = t('Liên hệ', '联系我们', 'お問い合わせ');
+const pageTitle = pick(locale, `${title} — Cẩm Nang Game Tam Quốc Chí - Chiến Lược`, `${title} — 三国志战略版攻略手册`, `${title} — 三國志 真戦 攻略手帳`);
+const maskedSupportEmail = `${PUBLISHER_SUPPORT_EMAIL.user} [at] ${PUBLISHER_SUPPORT_EMAIL.domain}`;
+---
+<SiteLayout
+  title={pageTitle}
+  description={t(
+    'Liên hệ chăm sóc khách hàng của nhà phát hành Tam Quốc Chí – Chiến Lược, hoặc gửi góp ý, báo lỗi cho Cẩm Nang TQCCL.',
+    '联系《三国志·战略版》发行商客服，或向本手册提交意见与错误反馈。',
+    '『三國志 真戦』運営会社のカスタマーサポートへのお問い合わせ、または本手帳へのご意見・不具合報告はこちらから。',
+  )}
+  pageKind="detail"
+  tagline={title}
+  canonicalUrl={canonicalUrl}
+  locale={locale}
+>
+  <article class="blog-article" aria-labelledby="contact-title">
+    <header class="blog-article-head">
+      <h1 id="contact-title" class="detail-title">{title}</h1>
+      <p class="blog-lead">{t(
+        'Cẩm Nang TQCCL do người chơi làm, không phải nhà phát hành game. Chọn đúng nơi liên hệ để được giải quyết nhanh.',
+        '本手册由玩家制作，并非游戏发行商。请选择正确的联系渠道，以便尽快处理。',
+        '本手帳はプレイヤーが制作したもので、ゲームの運営会社ではありません。適切な窓口を選ぶと、より早く対応してもらえます。',
+      )}</p>
+    </header>
+    <div class="blog-body">
+      <section aria-labelledby="contact-cskh">
+        <h2 id="contact-cskh">{t('Chăm sóc khách hàng của game', '游戏客服', 'ゲームのカスタマーサポート')}</h2>
+        <p>{t(
+          'Vấn đề về tài khoản, nạp, đổi quà hay lỗi trong game: gửi email tới bộ phận chăm sóc khách hàng của nhà phát hành:',
+          '账号、充值、兑换礼包或游戏内问题：请发送邮件至发行商客服：',
+          'アカウント、チャージ、ギフトコード交換、ゲーム内の不具合については、運営会社のカスタマーサポートへメールでお問い合わせください：',
+        )}</p>
+        <p><strong data-contact-email data-user={PUBLISHER_SUPPORT_EMAIL.user} data-domain={PUBLISHER_SUPPORT_EMAIL.domain} translate="no">{maskedSupportEmail}</strong></p>
+        <p data-contact-email-hint>{t('Thay [at] bằng @ khi gõ địa chỉ.', '输入地址时请将 [at] 替换为 @。', 'アドレスを入力するときは [at] を @ に置き換えてください。')}</p>
+        <p>{t(
+          'Cẩm nang không xem hay xử lý được tài khoản game của bạn.',
+          '本手册无法查看或处理你的游戏账号。',
+          '本手帳ではゲームアカウントの確認や対応はできません。',
+        )}</p>
+      </section>
+      <section aria-labelledby="contact-feedback">
+        <h2 id="contact-feedback">{t('Góp ý cho cẩm nang', '向本手册反馈', '本手帳へのご意見')}</h2>
+        <p>{t(
+          'Báo lỗi dữ liệu, góp ý tính năng, yêu cầu gỡ nội dung bản quyền hoặc xoá dữ liệu cá nhân: gửi qua form góp ý của site. Để lại email nếu bạn muốn được trả lời.',
+          '数据错误、功能建议、版权内容下架或删除个人数据的请求：请通过本站的反馈表单提交。如需回复，请留下邮箱。',
+          'データの誤り、機能のご提案、著作権コンテンツの削除や個人データ削除のご依頼は、本サイトのご意見フォームからお送りください。返信をご希望の場合はメールアドレスをご記入ください。',
+        )}</p>
+        <p><button type="button" class="footer-action" data-feedback-open aria-controls="feedback-dialog" hidden>{t('Mở form góp ý', '打开反馈表单', 'ご意見フォームを開く')}</button></p>
+        <noscript><p>{t(
+          'Form góp ý cần JavaScript. Bạn cũng có thể nhắn qua Fanpage hoặc nhóm Facebook ở chân trang.',
+          '反馈表单需要 JavaScript。你也可以通过页脚的 Facebook 主页或群组留言。',
+          'ご意見フォームには JavaScript が必要です。ページ下部の Facebook ページやグループからもご連絡いただけます。',
+        )}</p></noscript>
+      </section>
+    </div>
+  </article>
+  <script is:inline type="module" src="/js/contact-email.js"></script>
+</SiteLayout>

@@ -85,11 +85,26 @@ export function assertFrontendShellContract(html, {
     assert.match(tag, /rel=["'][^"']*noopener[^"']*["']/, `thiếu noopener: ${tag}`);
     assert.match(tag, /rel=["'][^"']*noreferrer[^"']*["']/, `thiếu noreferrer: ${tag}`);
   }
-  // mailto không mở tab mới và không được gắn chữ ẩn "(mở tab mới)".
-  const mailto = [...html.matchAll(/<a\b[^>]*href=["']mailto:[^"']*["'][^>]*>[\s\S]{0,400}?<\/a>/g)].map(([tag]) => tag);
-  assert.ok(mailto.length >= 1, 'shell phải có link mailto CSKH');
-  for (const tag of mailto) {
-    assert.doesNotMatch(tag, /target=["']_blank["']/, `mailto không mở tab mới: ${tag}`);
-    assert.doesNotMatch(tag, /mở tab mới/, `mailto không có chữ ẩn mở tab mới: ${tag}`);
+  // CSKH (#192): Cloudflare viết lại mọi `mailto:`/email trong HTML thành /cdn-cgi/l/email-protection (404), nên link
+  // CSKH ở menu thả, menu mobile và footer trỏ tới trang Liên hệ trong site, không mở tab mới, không chỉ báo ↗.
+  assertNoCloudflareEmailTargets(html, 'shell');
+  const cskh = cskhAnchors(html, 'Chăm sóc khách hàng');
+  assert.equal(cskh.length, 3, `link CSKH phải có ở menu thả, menu mobile và footer: ${cskh.length}`);
+  for (const tag of cskh) {
+    assert.match(tag, /^<a\b[^>]*href=["']\/lien-he\/["']/, `CSKH phải trỏ /lien-he/: ${tag}`);
+    assert.doesNotMatch(tag, /target=["']_blank["']/, `CSKH không mở tab mới: ${tag}`);
+    assert.doesNotMatch(tag, /mở tab mới/, `CSKH không có chữ ẩn mở tab mới: ${tag}`);
   }
+}
+
+/** Mọi thẻ `<a>…</a>` có đúng nhãn `label` làm một nút chữ (link CSKH ở ba bề mặt của shell; mô tả chứa chữ đó không tính). */
+export function cskhAnchors(html, label) {
+  return [...html.matchAll(/<a\b[^>]*>(?:(?!<\/a>)[\s\S])*?<\/a>/g)].map(([tag]) => tag).filter((tag) => tag.includes(`>${label}<`));
+}
+
+/** HTML không còn gì để Cloudflare Email Address Obfuscation viết lại thành /cdn-cgi/l/email-protection. */
+export function assertNoCloudflareEmailTargets(html, where) {
+  assert.doesNotMatch(html, /mailto:/i, `${where}: còn href mailto:`);
+  assert.doesNotMatch(html, /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/, `${where}: còn địa chỉ email thô`);
+  assert.doesNotMatch(html, /\/cdn-cgi\/l\/email-protection/, `${where}: còn link /cdn-cgi/l/email-protection`);
 }

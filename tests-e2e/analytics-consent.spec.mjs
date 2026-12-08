@@ -127,7 +127,8 @@ test('lựa chọn hết hạn sau 12 tháng, sai phiên bản hoặc hỏng th�
     await page.goto(`${PRODUCTION_ORIGIN}${SHELL_PATH}`);
     await ready(page);
     await expect(banner(page), label).toBeVisible();
-    expect(await consentUpdates(page), label).toEqual([]);
+    // Hết hạn thì module thu hồi (một update denied). Bản ghi không hợp lệ không cấp quyền và cũng không thu hồi.
+    expect(await consentUpdates(page), label).toEqual(label === 'hết hạn' ? [{ analytics_storage: 'denied' }] : []);
     await context.close();
   }
 });
@@ -138,6 +139,32 @@ test('lựa chọn còn trong 12 tháng được giữ: không hỏi lại', asy
   await ready(page);
   await expect(banner(page)).toBeHidden();
   expect(await consentUpdates(page)).toEqual([{ analytics_storage: 'granted' }]);
+});
+
+test('lựa chọn hết hạn bị xoá khỏi localStorage và cookie _ga*', async ({ context, page }) => {
+  await context.addCookies([
+    { name: '_ga', value: 'GA1.1.111.222', url: PRODUCTION_ORIGIN },
+    { name: `_ga_${ID.replace(/^G-/u, '')}`, value: 'GS2.1.s1', url: PRODUCTION_ORIGIN },
+    { name: 'khac', value: 'giu-lai', url: PRODUCTION_ORIGIN },
+  ]);
+  await seedRaw(context, JSON.stringify({ v: 1, choice: 'granted', at: Date.now() - 366 * DAY_MS }));
+  await page.goto(`${PRODUCTION_ORIGIN}${SHELL_PATH}`);
+  await ready(page);
+  await expect(banner(page)).toBeVisible();
+  expect(await consentUpdates(page)).toEqual([{ analytics_storage: 'denied' }]);
+  expect(await page.evaluate((key) => localStorage.getItem(key), KEY)).toBeNull();
+  await expect.poll(async () => (await context.cookies(PRODUCTION_ORIGIN)).map((cookie) => cookie.name).sort()).toEqual(['khac']);
+});
+
+test('at ở tương lai không cấp quyền và thanh hỏi lại', async ({ context, page }) => {
+  const at = Date.now() + 366 * DAY_MS;
+  await seedRaw(context, JSON.stringify({ v: 1, choice: 'granted', at }));
+  await page.goto(`${PRODUCTION_ORIGIN}${SHELL_PATH}`);
+  await ready(page);
+  await expect(banner(page)).toBeVisible();
+  expect(await consentUpdates(page)).toEqual([]);
+  const stored = await storedChoice(page);
+  expect(stored).toMatchObject({ v: 1, choice: 'granted', at });
 });
 
 test('lượt xem trang đầu mang URL gốc kể cả tham số theo dõi mà js/app.js gỡ khỏi URL ngay sau đó', async ({ page }) => {
@@ -233,6 +260,22 @@ test('"Cài đặt cookie" ở footer mở lại thanh, đưa focus vào đó v�
   expect(await consentUpdates(page)).toEqual([{ analytics_storage: 'granted' }]);
 });
 
+test('Escape đóng thanh đồng ý đang mở và trả focus về nút Cài đặt cookie, không đổi lựa chọn', async ({ context, page }) => {
+  await seedConsent(context, 'denied');
+  await page.goto(`${PRODUCTION_ORIGIN}${SHELL_PATH}`);
+  await ready(page);
+  await expect(banner(page)).toBeHidden();
+  await opener(page).click();
+  await expect(banner(page)).toBeVisible();
+  await expect(banner(page)).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(banner(page)).toBeHidden();
+  await expect(opener(page)).toBeFocused();
+  await expect(opener(page)).toHaveAttribute('aria-expanded', 'false');
+  expect(await storedChoice(page)).toMatchObject({ v: 1, choice: 'denied' });
+  expect(await consentUpdates(page)).toEqual([]);
+});
+
 test('rút lại đồng ý xoá cookie _ga* của domain và báo denied', async ({ context, page }) => {
   await context.addCookies([
     { name: '_ga', value: 'GA1.1.111.222', url: PRODUCTION_ORIGIN },
@@ -260,6 +303,113 @@ test('lựa chọn ở một tab áp sang tab khác đang mở', async ({ contex
   await choice(other, 'granted').click();
   await expect(banner(page)).toBeHidden();
   expect(await consentUpdates(page)).toEqual([{ analytics_storage: 'granted' }]);
+});
+
+test('tab đang granted bị thu hồi khi tab khác xoá lựa chọn hết hạn', async ({ context, page }) => {
+  await seedConsent(context, 'granted');
+  await page.goto(`${PRODUCTION_ORIGIN}${SHELL_PATH}`);
+  await ready(page);
+  await expect(banner(page)).toBeHidden();
+  expect(await consentUpdates(page)).toEqual([{ analytics_storage: 'granted' }]);
+
+  const tabA = await context.newPage();
+  await tabA.goto(`${PRODUCTION_ORIGIN}${SHELL_PATH}`);
+  await ready(tabA);
+  await expect(banner(tabA)).toBeHidden();
+
+  await tabA.evaluate(async ([key, ttl]) => {
+    localStorage.setItem(key, JSON.stringify({ v: 1, choice: 'granted', at: Date.now() - ttl - 1000 }));
+    const { getConsent } = await import('/js/analytics.js');
+    getConsent();
+  }, [KEY, 366 * DAY_MS]);
+
+  await expect(banner(page)).toBeVisible();
+  await expect.poll(async () => consentUpdates(page)).toEqual([
+    { analytics_storage: 'granted' },
+    { analytics_storage: 'denied' },
+  ]);
+  expect(await page.evaluate((key) => localStorage.getItem(key), KEY)).toBeNull();
+});
+
+test('cùng tab: hết hạn thì thu hồi ngay, hiện lại thanh, và không gửi sự kiện sau đó', async ({ context, page }) => {
+  await seedConsent(context, 'granted');
+  await page.goto(`${PRODUCTION_ORIGIN}${SHELL_PATH}`);
+  await ready(page);
+  await expect(banner(page)).toBeHidden();
+  expect(await consentUpdates(page)).toEqual([{ analytics_storage: 'granted' }]);
+
+  // Cùng document: ghi đè mốc hết hạn rồi gọi track. removeItem không bắn storage cho chính tab này.
+  await page.evaluate(async ([key, ttl]) => {
+    localStorage.setItem(key, JSON.stringify({ v: 1, choice: 'granted', at: Date.now() - ttl - 1000 }));
+    const { track } = await import('/js/analytics.js');
+    track('filter_change', { filter: 'view', filter_value: 'bang' });
+    track('search', { search_term: 'kiếm', lookup_group: 'heroes' });
+    track('select_content', { content_type: 'heroes', content_id: 'hero:ma-sieu' });
+  }, [KEY, 366 * DAY_MS]);
+
+  await expect(banner(page)).toBeVisible();
+  expect(await consentUpdates(page)).toEqual([
+    { analytics_storage: 'granted' },
+    { analytics_storage: 'denied' },
+  ]);
+  const events = (await dataLayerEntries(page)).filter(command('event')).map((entry) => entry[1]);
+  expect(events).toEqual(['page_view']);
+  expect(await page.evaluate((key) => localStorage.getItem(key), KEY)).toBeNull();
+});
+
+const GA_COOKIES = [
+  { name: '_ga', value: 'GA1.1.111.222', url: PRODUCTION_ORIGIN },
+  { name: `_ga_${ID.replace(/^G-/u, '')}`, value: 'GS2.1.s1', url: PRODUCTION_ORIGIN },
+  { name: 'khac', value: 'giu-lai', url: PRODUCTION_ORIGIN },
+];
+
+test('khóa bị xoá sau script <head> nhưng trước khi module chạy: khởi tạo thu hồi quyền đã cấp', async ({ context, page }) => {
+  await context.addCookies(GA_COOKIES);
+  // Mô phỏng tab khác xoá khóa đúng sau khi script <head> đã đọc nó và cấp quyền: không còn sự kiện storage nào cho trang.
+  await page.addInitScript((key) => {
+    localStorage.setItem(key, JSON.stringify({ v: 1, choice: 'granted', at: Date.now() }));
+    const layer = [];
+    const push = layer.push;
+    layer.push = function (...items) {
+      const result = push.apply(this, items);
+      const [entry] = items;
+      if (entry?.[0] === 'consent' && entry[1] === 'update' && entry[2]?.analytics_storage === 'granted') localStorage.removeItem(key);
+      return result;
+    };
+    window.dataLayer = layer;
+  }, KEY);
+  await page.goto(`${PRODUCTION_ORIGIN}${SHELL_PATH}`);
+  await ready(page);
+  await expect(banner(page)).toBeVisible();
+  expect(await consentUpdates(page)).toEqual([{ analytics_storage: 'granted' }, { analytics_storage: 'denied' }]);
+  await expect.poll(async () => (await context.cookies(PRODUCTION_ORIGIN)).map((cookie) => cookie.name)).toEqual(['khac']);
+
+  await page.evaluate(async () => {
+    const { track } = await import('/js/analytics.js');
+    track('filter_change', { filter: 'view', filter_value: 'bang' });
+  });
+  expect((await dataLayerEntries(page)).filter(command('event')).map((entry) => entry[1])).toEqual(['page_view']);
+});
+
+test('khóa bị xoá trước khi sự kiện storage tới: track thu hồi trước khi gửi', async ({ context, page }) => {
+  await context.addCookies(GA_COOKIES);
+  await seedConsent(context, 'granted');
+  await page.goto(`${PRODUCTION_ORIGIN}${SHELL_PATH}`);
+  await ready(page);
+  await expect(banner(page)).toBeHidden();
+
+  // removeItem trên chính document không bắn storage cho nó: đúng khe "khóa đã mất, sự kiện chưa tới".
+  await page.evaluate(async (key) => {
+    localStorage.removeItem(key);
+    const { track } = await import('/js/analytics.js');
+    track('filter_change', { filter: 'view', filter_value: 'bang' });
+    track('select_content', { content_type: 'heroes', content_id: 'hero:ma-sieu' });
+  }, KEY);
+
+  await expect(banner(page)).toBeVisible();
+  expect(await consentUpdates(page)).toEqual([{ analytics_storage: 'granted' }, { analytics_storage: 'denied' }]);
+  expect((await dataLayerEntries(page)).filter(command('event')).map((entry) => entry[1])).toEqual(['page_view']);
+  await expect.poll(async () => (await context.cookies(PRODUCTION_ORIGIN)).map((cookie) => cookie.name)).toEqual(['khac']);
 });
 
 test('/quan-tri/ ở mọi locale: HTML không có dấu vết GA và trình duyệt không dựng gtag, thanh hay nút cookie', async ({ page, request }) => {
