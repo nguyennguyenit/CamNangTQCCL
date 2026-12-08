@@ -4,16 +4,17 @@ import { CONSENT_STATE_PROPERTY, CONSENT_STORAGE_KEY, CONSENT_TTL_MS, appliedCon
 
 // Kiểm thử kiểu interleaving cho việc hợp nhất consent giữa storage, hai tab và lựa chọn chưa lưu được.
 // Tab A chạy setConsent (tuỳ chọn) → getConsent → track('search'); tab B chen 0–2 thao tác vào trước BẤT KỲ thao tác storage
-// nào của A, hoặc giữa các lần gọi (khi đó sự kiện `storage` của B kịp tới A, như giữa hai task của trình duyệt). Mọi tab dùng
-// chung một đồng hồ giả (Date.now), chạy hai chế độ: tăng 1 ms sau mỗi thao tác storage, hoặc đứng yên (bản ghi lệch tương
-// lai 1 ms vẫn còn ở tương lai lúc A đọc).
+// nào của A, hoặc giữa các lần gọi. Sự kiện `storage` của B tới A ở ranh giới giữa hai lần gọi (như giữa hai task của trình
+// duyệt) hoặc, với các ca A ghi hỏng, CHƯA tới lần nào. Mọi tab dùng chung một đồng hồ giả (Date.now), chạy hai chế độ: tăng
+// 1 ms sau mỗi thao tác storage, hoặc đứng yên (bản ghi lệch tương lai 1 ms vẫn còn ở tương lai lúc A đọc).
 //
 // Oracle chỉ dùng thứ tự thật của các thao tác ghi (số thứ tự trong log) để xếp thứ tự, không dùng `at`:
 //   - Sự kiện ghi: mỗi setItem/removeItem đổi storage của B, mỗi lần thu hồi (removeItem) của A, và lựa chọn của A. Giá trị
 //     của sự kiện ở điểm r là 'granted'/'denied' khi bản ghi hợp lệ theo đồng hồ ở r; xoá, hết hạn, `at` ở tương lai so với
 //     đồng hồ ở r (dù chỉ 1 ms) đều là null (chưa đồng ý).
-//   - Lựa chọn của A ghi được thì nằm đúng ở lần setItem thành công. Không ghi được thì vị trí của nó là bất kỳ điểm nào từ lúc A
-//     gỡ được bản ghi cũ (không gỡ được: lần đọc đầu tiên của lần ghi) tới lần đọc cuối của lần ghi.
+//   - Lựa chọn của A ghi được thì nằm đúng ở lần setItem thành công. "granted" không ghi được KHÔNG là sự kiện (chỉ lần A gỡ
+//     bản ghi cũ là một lần xoá). "denied" không ghi được nằm ở bất kỳ điểm nào từ lúc A gỡ được bản ghi cũ (không gỡ được:
+//     lần đọc đầu tiên của lần ghi) tới lần đọc cuối của lần ghi.
 //   - V(r): tập giá trị "sự kiện ghi cuối cùng trước điểm r" qua mọi vị trí có thể của lựa chọn A. Một lần đọc linearize ở một
 //     điểm r bất kỳ trong khoảng của nó.
 // Khẳng định cho mọi thứ tự:
@@ -64,7 +65,7 @@ const QUOTA = [
   { name: "quota cả hai lần, không gỡ được", fail: [true, true], noRemove: true },
 ];
 
-function scenario({ initial, applied, choice, quota, plan, tick }) {
+function scenario({ initial, applied, choice, quota, plan, tick, deliverEvents }) {
   let clock = NOW;
   const store = new Map();
   const first = INITIAL[initial]();
@@ -78,15 +79,13 @@ function scenario({ initial, applied, choice, quota, plan, tick }) {
     clock += tick;
   };
 
-  // Sự kiện `storage` B gây ra chờ tới ranh giới task kế tiếp của A.
+  // Sự kiện `storage` B gây ra chờ tới ranh giới task kế tiếp của A (`deliverEvents`), hoặc không bao giờ tới trong lúc A
+  // đọc/track (`deliverEvents = false`): A không được dựa vào sự kiện để biết tab khác đã đổi consent.
   const queuedForA = [];
   const listenersA = [];
-  let delivered = 0;
   const deliver = () => {
-    for (const event of queuedForA.splice(0)) {
-      delivered += 1;
-      for (const [type, fn] of listenersA) if (type === "storage") fn(event);
-    }
+    if (!deliverEvents) return;
+    for (const event of queuedForA.splice(0)) for (const [type, fn] of listenersA) if (type === "storage") fn(event);
   };
 
   let aOps = 0;
@@ -183,7 +182,7 @@ function scenario({ initial, applied, choice, quota, plan, tick }) {
     const result = fn();
     const end = seq;
     note("end");
-    return { result, begin, end, delivered };
+    return { result, begin, end };
   };
 
   const realNow = Date.now;
@@ -227,9 +226,12 @@ function scenario({ initial, applied, choice, quota, plan, tick }) {
   // Vị trí lựa chọn của A.
   const setLog = set ? log.filter((entry) => entry.seq > set.begin && entry.seq < set.end) : [];
   const persisted = setLog.find((entry) => entry.kind === "A-set-ok");
+  // "granted" chỉ tồn tại khi đã nằm trong storage: granted không ghi được không phải sự kiện ghi, chỉ còn lần A gỡ bản ghi
+  // cũ (nếu gỡ được) là một sự kiện xoá thật.
+  const lostGrant = Boolean(set) && !persisted && choice === "granted";
   let range = null;
   let emptyPin = false;
-  if (set && !persisted) {
+  if (set && !persisted && choice === "denied") {
     const removed = setLog.find((entry) => entry.kind === "A-wremove");
     const firstRead = setLog.find((entry) => entry.kind === "A-set-get");
     const lastFail = setLog.filter((entry) => entry.kind === "A-set-fail").at(-1);
@@ -237,7 +239,7 @@ function scenario({ initial, applied, choice, quota, plan, tick }) {
     range = [(removed ?? firstRead).seq, finalRead.seq];
     emptyPin = finalRead.raw === null;
   }
-  const writes = log.filter((entry) => entry.kind === "event" || entry.kind === "A-set-ok");
+  const writes = log.filter((entry) => entry.kind === "event" || entry.kind === "A-set-ok" || (lostGrant && entry.kind === "A-wremove"));
   const lastBefore = (r, after = -Infinity) => {
     const hit = writes.filter((entry) => entry.seq <= r && entry.seq > after).at(-1);
     return hit;
@@ -257,10 +259,10 @@ function scenario({ initial, applied, choice, quota, plan, tick }) {
     return out;
   };
   const points = ({ begin, end }) => Array.from({ length: end - begin + 1 }, (_, i) => valuesAt(begin + i));
-  // Khóa trống không mang phiên bản: sự kiện `storage` tới A khi lựa chọn chưa lưu đang ghim vào khóa trống không phân biệt
-  // được "ghi trước lúc ghim" với "ghi rồi xoá sau lúc ghim" (ABA). Khi đó A được phép trả mọi giá trị KHÔNG cấp quyền
+  // Khóa trống không mang phiên bản: "denied" chưa lưu ghim vào khóa trống không phân biệt được "tab khác ghi rồi xoá" với
+  // "không ai động vào" (ABA), dù sự kiện `storage` đã tới hay chưa. Khi đó A được phép trả mọi giá trị KHÔNG cấp quyền
   // (null, hoặc 'denied' nó đang ghim); 'granted' vẫn phải đúng thứ tự.
-  const ambiguousAt = (span) => emptyPin && span.delivered > 0;
+  const ambiguousAt = () => emptyPin;
   return { skipped: false, aOps, get, sent, applyAfterGet, choiceB, finalB: valueOf(store.get(CONSENT_STORAGE_KEY) ?? null, clock), points, ambiguousAt, log };
 }
 
@@ -288,9 +290,9 @@ test("interleaving hai tab: mọi thứ tự ghi/xoá/hết hạn/`at` tương l
   let runs = 0;
   for (const tick of [1, 0]) for (const initial of Object.keys(INITIAL)) {
     for (const applied of [null, "granted"]) {
-      for (const op of ops) {
-        const setup = { initial, applied, choice: op?.choice ?? null, quota: op?.quota ?? QUOTA[0], tick };
-        const name = `đồng hồ +${tick}/${initial}/gtag=${applied}/${op ? `bấm ${op.choice}, ${op.quota.name}` : "không bấm"}`;
+      for (const op of ops) for (const deliverEvents of op?.quota.fail[1] ? [true, false] : [true]) {
+        const setup = { initial, applied, choice: op?.choice ?? null, quota: op?.quota ?? QUOTA[0], tick, deliverEvents };
+        const name = `đồng hồ +${tick}/${deliverEvents ? "sự kiện storage tới" : "sự kiện storage CHƯA tới"}/${initial}/gtag=${applied}/${op ? `bấm ${op.choice}, ${op.quota.name}` : "không bấm"}`;
         const quiet = scenario({ ...setup, plan: [] });
         check(quiet, name);
         runs += 1;

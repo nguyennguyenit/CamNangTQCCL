@@ -107,20 +107,13 @@ function classifyStoredConsent(raw, readAt) {
 /** Cửa sổ đã thu hồi vì lựa chọn hết hạn hoặc bị xoá, cho tới khi có lựa chọn hợp lệ mới. */
 const revokedWindows = new WeakSet();
 /**
- * Lựa chọn mà `setConsent` đã áp nhưng không ghi được vào storage (`setItem` ném, ví dụ `QuotaExceededError`), theo từng
- * cửa sổ: `{choice, raw}`, `raw` là giá trị storage mà CHÍNH các thao tác của tab này để lại (xem `writeStoredChoice`).
- * Thứ tự giữa tab này và tab khác chỉ dựa vào việc storage có còn đúng `raw` đó không (so nội dung, không so đồng hồ):
- *   - còn đúng `raw`: không tab nào ghi sau lựa chọn này, `getConsent` xét nó TRƯỚC storage (storage có thể còn bản ghi
- *     cũ không gỡ được);
- *   - storage khác `raw`: tab khác ghi sau, lựa chọn chưa lưu bị bỏ và storage quyết định (fail-closed nếu không hợp lệ).
- * Bản ghi mỗi lần ghi một khác (`at`, `choice`) nên storage không thể quay về đúng một chuỗi cũ. Khóa TRỐNG thì có thể:
- * tab khác ghi rồi xoá (ví dụ bấm Đồng ý rồi bấm Từ chối khi storage đầy) trông y hệt chưa ai động vào. Vì vậy `granted`
- * ghim vào khóa trống bị bỏ ngay khi có sự kiện `storage` của khóa này (mơ hồ → chưa đồng ý); `denied` thì giữ.
- * `granted` chỉ được nhớ khi lần ghi không thấy tab nào chen vào; `denied` thì luôn nhớ (thắng mọi trạng thái mơ hồ).
+ * Lựa chọn "denied" mà `setConsent` đã áp nhưng không ghi được vào storage (`setItem` ném, ví dụ `QuotaExceededError`),
+ * theo từng cửa sổ: `{choice: 'denied', raw}`, `raw` là giá trị storage đọc ngay sau lần ghi hỏng. Còn đúng `raw` thì
+ * "denied" thắng storage (storage có thể còn bản ghi "granted" cũ không gỡ được); storage đổi thì tab khác ghi sau, bỏ nó
+ * và theo storage. Khóa trống có thể quay lại đúng `null` (tab khác ghi rồi xoá) mà vẫn giữ "denied": luôn fail-closed.
+ * Không bao giờ giữ "granted" ở đây: "granted" chỉ có hiệu lực khi đã nằm trong storage (xem `setConsent`).
  */
 const unpersistedChoices = new WeakMap();
-/** Cửa sổ đã có listener `storage` bỏ `granted` chưa lưu đang ghim vào khóa trống (xem `unpersistedChoices`). */
-const unpersistedWatchers = new WeakSet();
 /** Giá trị đọc được khi storage chặn đọc: khác mọi giá trị thật (chuỗi hoặc `null`). */
 const STORAGE_UNREADABLE = Symbol('storage-unreadable');
 /** Số lần `getConsent` đọc lại khi storage bị tab khác đổi giữa chừng, trước khi thôi (trả `null`, hạ gtag, không xoá gì). */
@@ -132,29 +125,6 @@ function readStoredRaw(win) {
     return win.localStorage.getItem(CONSENT_STORAGE_KEY);
   } catch {
     return STORAGE_UNREADABLE;
-  }
-}
-
-/**
- * Nhớ lựa chọn chưa lưu được (xem `unpersistedChoices`). Một lần cho mỗi cửa sổ, nghe `storage` ở pha capture (trước
- * listener của thanh đồng ý, đăng ký không capture, gọi lại `getConsent`) để bỏ `granted` đang ghim vào khóa trống khi tab
- * khác ghi hay xoá khóa.
- * @param {any} win
- * @param {'granted' | 'denied'} choice
- * @param {string | null} raw
- */
-function rememberUnpersistedChoice(win, choice, raw) {
-  unpersistedChoices.set(win, { choice, raw });
-  if (unpersistedWatchers.has(win)) return;
-  try {
-    win.addEventListener('storage', (/** @type {StorageEvent} */ event) => {
-      if (event.key !== CONSENT_STORAGE_KEY && event.key !== null) return;
-      const pending = unpersistedChoices.get(win);
-      if (pending?.choice === 'granted' && pending.raw === null) unpersistedChoices.delete(win);
-    }, true);
-    unpersistedWatchers.add(win);
-  } catch {
-    // Cửa sổ không có sự kiện (Node test): chỉ còn so nội dung storage.
   }
 }
 
@@ -234,8 +204,8 @@ export function revokeAnalyticsConsent(win = pageWindow(), observedRaw = undefin
 
 /**
  * Lựa chọn đồng ý đang có hiệu lực của trình duyệt này; `null` khi chưa chọn, đã hết hạn, không hợp lệ, mơ hồ hoặc storage
- * bị chặn. Mỗi lần đọc là một lần quan sát storage (một giá trị `raw`) và mọi quyết định dựa trên đúng giá trị đó:
- *   1. lựa chọn tab này chưa lưu được (xem `unpersistedChoices`) chỉ thắng khi storage vẫn đúng `raw` nó ghim;
+ * bị chặn. Mỗi lần gọi đọc lại storage (không tin cờ trong bộ nhớ) và mọi quyết định dựa trên đúng giá trị đọc được:
+ *   1. "denied" tab này chưa lưu được (xem `unpersistedChoices`) thắng khi storage vẫn đúng `raw` nó ghim;
  *   2. storage hợp lệ (`classifyStoredConsent`) → theo storage; "denied" mà gtag đang `granted` thì áp `denied` ngay;
  *   3. còn lại là chưa đồng ý. Bản ghi hết hạn, hoặc khóa mất / không hợp lệ trong khi gtag đang `granted` →
  *      `revokeAnalyticsConsent(win, raw)` (so-rồi-xoá theo nội dung: chỉ xoá nếu storage vẫn là `raw`). Không chờ sự kiện
@@ -310,64 +280,57 @@ export function deleteAnalyticsCookies(win = pageWindow()) {
 
 /**
  * Ghi lựa chọn đồng ý và báo Consent Mode (`analytics_storage` thôi; quảng cáo luôn từ chối). Rút lại đồng ý thì xoá luôn
- * cookie `_ga*`. Trang không bật GA thì không làm gì và trả `false`. Storage bị chặn vẫn áp lựa chọn cho lần xem này.
- * Không ghi được nhưng đọc được (storage đầy): xem `writeStoredChoice` để biết lần ghi có bị tab khác chen không.
- *   - Không ai chen: lựa chọn này là thao tác cuối cùng, nhớ nó (ghim vào giá trị storage chính tab này để lại) và áp.
- *   - Có tab khác ghi/xoá khóa giữa chừng: thứ tự giữa hai lựa chọn mơ hồ. "denied" vẫn nhớ và áp (thắng mọi mơ hồ);
- *     "granted" thì bỏ, theo storage như mọi tab khác đang thấy (chỉ `granted` hợp lệ trong storage mới là đồng ý), và trả
- *     `false` khi storage không có lựa chọn hợp lệ để thanh đồng ý ở lại hỏi tiếp.
+ * cookie `_ga*`. Trang không bật GA thì không làm gì và trả `false`.
+ * Không ghi được vào storage (đầy hoặc bị chặn):
+ *   - "denied" vẫn áp và được nhớ (xem `unpersistedChoices`), trả `true`;
+ *   - "granted" KHÔNG có hiệu lực: "granted" chỉ tồn tại khi đã nằm trong storage, nên tab coi như chưa đồng ý (hoặc theo
+ *     lựa chọn hợp lệ storage đang giữ), đồng bộ gtag theo đó và trả `false` để thanh đồng ý ở lại.
  * @param {'granted' | 'denied'} choice
  * @param {any} [win]
  * @param {number} [now]
- * @returns {boolean} đã có lựa chọn hiệu lực sau lần bấm này
+ * @returns {boolean} lựa chọn vừa bấm đã có hiệu lực
  */
 export function setConsent(choice, win = pageWindow(), now = Date.now()) {
   if ((choice !== 'granted' && choice !== 'denied') || !isAnalyticsEnabled(win)) return false;
   revokedWindows.delete(win);
   unpersistedChoices.delete(win);
-  const failure = writeStoredChoice(win, JSON.stringify({ v: CONSENT_VERSION, choice, at: now }));
-  if (failure && failure.observed !== STORAGE_UNREADABLE) {
-    if (!failure.uncontended && choice === 'granted') {
-      const effective = getConsent(win, Math.max(now, Date.now()));
-      if (effective && effective !== appliedConsent(win)) applyConsent(effective, win);
-      return effective !== null;
-    }
-    rememberUnpersistedChoice(win, choice, failure.observed);
+  if (writeStoredChoice(win, JSON.stringify({ v: CONSENT_VERSION, choice, at: now }))) {
+    applyConsent(choice, win);
+    return true;
   }
-  applyConsent(choice, win);
-  return true;
+  if (choice === 'denied') {
+    const raw = readStoredRaw(win);
+    if (raw !== STORAGE_UNREADABLE) unpersistedChoices.set(win, { choice, raw });
+    applyConsent('denied', win);
+    return true;
+  }
+  // "granted" không lưu được: chưa đồng ý. Theo đúng storage như mọi tab khác đang thấy và đồng bộ gtag theo nó.
+  const stored = getConsent(win, Math.max(now, Date.now()));
+  if (stored && stored !== appliedConsent(win)) applyConsent(stored, win);
+  else if (!stored && appliedConsent(win) === 'granted') applyConsent('denied', win);
+  return false;
 }
 
 /**
  * Ghi bản ghi lựa chọn. `setItem` ném (thường là `QuotaExceededError`) thì gỡ bản ghi cũ rồi thử lại một lần: `removeItem`
  * không cần thêm chỗ, và bản ghi cũ trái với lựa chọn vừa bấm không được ở lại để tab khác hoặc lần tải trang sau (script
  * <head>) đọc nhầm, ví dụ cũ "granted" mà người dùng vừa bấm Từ chối.
- * Vẫn hỏng thì so giá trị storage cuối (`observed`) với giá trị mà CHÍNH các thao tác của tab này phải để lại: `null` nếu
- * gỡ được, còn không thì giá trị đọc trước khi gỡ. Khác nhau nghĩa là tab khác đã ghi/xoá khóa trong lúc tab này đang ghi.
  * @param {any} win
  * @param {string} value
- * @returns {null | {observed: string | null | typeof STORAGE_UNREADABLE, uncontended: boolean}} `null` khi đã ghi được
+ * @returns {boolean} đã ghi được
  */
 function writeStoredChoice(win, value) {
   try {
     win.localStorage.setItem(CONSENT_STORAGE_KEY, value);
-    return null;
+    return true;
   } catch {
-    // Thử lại bên dưới.
-  }
-  let expected = readStoredRaw(win);
-  try {
-    win.localStorage.removeItem(CONSENT_STORAGE_KEY);
-    expected = null;
-  } catch {
-    // Không gỡ được: storage phải còn đúng giá trị vừa đọc.
-  }
-  try {
-    win.localStorage.setItem(CONSENT_STORAGE_KEY, value);
-    return null;
-  } catch {
-    const observed = readStoredRaw(win);
-    return { observed, uncontended: observed !== STORAGE_UNREADABLE && observed === expected };
+    try {
+      win.localStorage.removeItem(CONSENT_STORAGE_KEY);
+      win.localStorage.setItem(CONSENT_STORAGE_KEY, value);
+      return true;
+    } catch {
+      return false;
+    }
   }
 }
 
