@@ -819,12 +819,99 @@ test("setConsent ghi hỏng (quota) nhưng đọc được: lựa chọn giữ t
   assert.equal(getConsent(page.win, NOW), "denied");
   assert.equal(page.win[CONSENT_STATE_PROPERTY], "denied");
 
-  // Storage đang giữ bản ghi hết hạn lúc ghi hỏng; tab khác gỡ bản ghi đó: storage đổi nên vẫn fail-closed và thu hồi.
+  // Storage đang giữ bản ghi hết hạn lúc ghi hỏng và cũng không gỡ được; tab khác gỡ bản ghi đó: storage đổi nên vẫn
+  // fail-closed và thu hồi.
   const expired = JSON.stringify({ v: 1, choice: "denied", at: NOW - CONSENT_TTL_MS - 1 });
   const stale = quotaPage(expired);
+  const removeItem = stale.win.localStorage.removeItem;
+  stale.win.localStorage.removeItem = () => {
+    throw new Error("storage blocked");
+  };
   assert.equal(setConsent("granted", stale.win, NOW), true);
+  stale.win.localStorage.removeItem = removeItem;
   assert.equal(getConsent(stale.win, NOW), "granted", "bản ghi hết hạn còn nguyên như lúc ghi hỏng: giữ lựa chọn của tab này");
   stale.store.delete(CONSENT_STORAGE_KEY);
   assert.equal(getConsent(stale.win, NOW), null, "tab khác đã xoá: không phân biệt được với thu hồi, nên thu hồi");
   assert.equal(stale.win[CONSENT_STATE_PROPERTY], "denied");
+});
+
+test("so-rồi-xoá theo nội dung: lựa chọn tab khác ghi chen không bị xoá dù `at` lớn hơn `now` đã chụp", () => {
+  const expired = JSON.stringify({ v: 1, choice: "granted", at: NOW - CONSENT_TTL_MS - 1 });
+  const starts = [["bản ghi hết hạn", expired, null], ["khóa trống khi gtag đang granted", null, "granted"], ["dữ liệu hỏng khi gtag đang granted", "{hỏng", "granted"]];
+  for (const [label, stored, applied] of starts) {
+    for (const fresh of ["granted", "denied"]) {
+      // Tab kia ghi bằng đồng hồ của nó, sau khi tab này đã chụp `now`: `at` có thể bằng, lớn hơn 1 ms hay lớn hơn hẳn.
+      for (const offset of [0, 1, 1000]) {
+        const name = `${label}/${fresh}/at=now+${offset}`;
+        const page = fakeWindow("https://tqccl.com/tra-cuu/tuong/", { gtag: true, stored, applied, cookies: { _ga: "GA1.1.1.2" } });
+        const freshRaw = JSON.stringify({ v: 1, choice: fresh, at: NOW + offset });
+        const getItem = page.win.localStorage.getItem;
+        let reads = 0;
+        page.win.localStorage.getItem = (key) => {
+          const value = getItem(key);
+          if ((reads += 1) === 1) page.store.set(CONSENT_STORAGE_KEY, freshRaw);
+          return value;
+        };
+        const choice = getConsent(page.win, NOW);
+        assert.equal(page.store.get(CONSENT_STORAGE_KEY), freshRaw, `${name}: lựa chọn mới còn nguyên trong storage`);
+        assert.equal(choice, fresh, `${name}: theo lựa chọn mới`);
+        if (fresh === "granted") {
+          assert.deepEqual(page.calls, [], `${name}: không hạ gtag khi tab khác vừa đồng ý`);
+          assert.deepEqual([...page.jar.keys()], ["_ga"], `${name}: không xoá cookie`);
+        } else if (applied === "granted") {
+          assert.equal(page.win[CONSENT_STATE_PROPERTY], "denied", `${name}: tab khác từ chối thì gtag về denied`);
+        }
+      }
+    }
+  }
+
+  // Mốc tương lai không do ghi chen (đã nằm sẵn trong storage) vẫn bị từ chối và dọn như cũ khi gtag đang granted.
+  const future = JSON.stringify({ v: 1, choice: "granted", at: NOW + 1 });
+  const page = fakeWindow("https://tqccl.com/doi-chuan/", { gtag: true, stored: future, applied: "granted" });
+  assert.equal(getConsent(page.win, NOW), null);
+  assert.equal(page.store.has(CONSENT_STORAGE_KEY), false);
+  assert.equal(page.win[CONSENT_STATE_PROPERTY], "denied");
+});
+
+test("setConsent ghi hỏng (quota) khi storage còn bản ghi cũ còn hạn: lựa chọn vừa bấm thắng bản ghi cũ", () => {
+  const sent = (page) => page.calls.filter(([kind]) => kind === "event").map(([, name]) => name);
+  for (const removable of [true, false]) {
+    for (const [old, picked] of [["granted", "denied"], ["denied", "granted"]]) {
+      const name = `cũ ${old} → bấm ${picked}${removable ? "" : " (không gỡ được bản ghi cũ)"}`;
+      const oldRaw = JSON.stringify({ v: 1, choice: old, at: NOW - 1000 });
+      const page = fakeWindow("https://tqccl.com/tra-cuu/tuong/", { gtag: true, stored: oldRaw, applied: old === "granted" ? "granted" : null });
+      page.win.localStorage.setItem = () => {
+        throw Object.assign(new Error("quota"), { name: "QuotaExceededError" });
+      };
+      if (!removable) {
+        page.win.localStorage.removeItem = () => {
+          throw new Error("storage blocked");
+        };
+      }
+      assert.equal(setConsent(picked, page.win, NOW), true, name);
+      for (const at of [NOW, NOW + 1, NOW + 60_000]) {
+        assert.equal(getConsent(page.win, at), picked, `${name}: getConsent theo lựa chọn vừa bấm (lần đọc ở +${at - NOW} ms)`);
+      }
+      assert.equal(page.win[CONSENT_STATE_PROPERTY], picked, `${name}: gtag giữ lựa chọn vừa bấm, không bị thu hồi`);
+      withWindow(page.win, () => track("search", { search_term: "kiếm" }));
+      assert.deepEqual(sent(page), picked === "granted" ? ["search"] : [], `${name}: search chỉ đi khi lựa chọn vừa bấm là granted`);
+      assert.equal(page.store.get(CONSENT_STORAGE_KEY) ?? null, removable ? null : oldRaw,
+        `${name}: bản ghi cũ trái lựa chọn vừa bấm bị gỡ để lần tải sau không đọc nhầm`);
+
+      // Tab khác ghi lựa chọn mới sau đó: storage đổi nên theo storage.
+      page.store.set(CONSENT_STORAGE_KEY, JSON.stringify({ v: 1, choice: old, at: NOW + 2 }));
+      assert.equal(getConsent(page.win, NOW + 3), old, `${name}: tab khác đổi storage thì theo storage`);
+    }
+  }
+
+  // setItem lỗi lần đầu vì đầy nhưng gỡ bản ghi cũ xong thì ghi được: storage giữ đúng lựa chọn mới.
+  const page = fakeWindow("https://tqccl.com/tra-cuu/tuong/", { gtag: true, stored: JSON.stringify({ v: 1, choice: "granted", at: NOW - 1000 }) });
+  const setItem = page.win.localStorage.setItem;
+  page.win.localStorage.setItem = (key, value) => {
+    if (page.store.has(key)) throw Object.assign(new Error("quota"), { name: "QuotaExceededError" });
+    setItem(key, value);
+  };
+  assert.equal(setConsent("denied", page.win, NOW), true);
+  assert.deepEqual(JSON.parse(page.store.get(CONSENT_STORAGE_KEY)), { v: 1, choice: "denied", at: NOW });
+  assert.equal(getConsent(page.win, NOW), "denied");
 });
