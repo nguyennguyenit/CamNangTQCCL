@@ -50,18 +50,18 @@ Cron `17 * * * *` chạy mỗi giờ để xoá object R2 `pending/` cũ hơn 24
 Thiết lập lại từ đầu (chạy trong `community-worker/`):
 
 ```bash
-npm install
-npx wrangler d1 create tqccl-community          # dán database_id vào wrangler.jsonc
-npx wrangler r2 bucket create tqccl-community-media
-npx wrangler d1 migrations apply tqccl-community --remote
+pnpm install
+pnpm exec wrangler d1 create tqccl-community          # dán database_id vào wrangler.jsonc
+pnpm exec wrangler r2 bucket create tqccl-community-media
+pnpm exec wrangler d1 migrations apply tqccl-community --remote
 
-openssl rand -base64 48 | tr -d '\n' | npx wrangler secret put BETTER_AUTH_SECRET
-npx wrangler secret put GOOGLE_CLIENT_ID
-npx wrangler secret put GOOGLE_CLIENT_SECRET
+openssl rand -base64 48 | tr -d '\n' | pnpm exec wrangler secret put BETTER_AUTH_SECRET
+pnpm exec wrangler secret put GOOGLE_CLIENT_ID
+pnpm exec wrangler secret put GOOGLE_CLIENT_SECRET
 openssl rand -base64 48 | tr -d '\n'   # sinh AI_CONFIG_SECRET một lần, dán cho CẢ HAI Worker
-npx wrangler secret put AI_CONFIG_SECRET
-npx wrangler secret put GITHUB_DISPATCH_TOKEN
-npx wrangler deploy
+pnpm exec wrangler secret put AI_CONFIG_SECRET
+pnpm exec wrangler secret put GITHUB_DISPATCH_TOKEN
+pnpm exec wrangler deploy
 ```
 
 ### Google OAuth
@@ -90,7 +90,7 @@ Project Pages `tqccl` là direct upload (không nối Git) nên không có Deplo
 
 Dispatch lỗi không rollback D1 và không đổi status HTTP; kết quả `{ok, status, error?}` với `error` là `deploy_hook_not_configured`, `deploy_hook_failed` (GitHub trả lỗi) hoặc `deploy_hook_unreachable` (lỗi mạng, quá 5 giây). Response trả kết quả dưới khoá `deploy` ở bài viết, duyệt đội, khoá, mở khoá và khi staff xoá đội (`null` nếu không gửi); chủ tự xoá đội và xoá tài khoản không có trường này. Thao tác có nhật ký quản trị ghi `meta.deploy` (xem [Nhật ký quản trị](#nhật-ký-quản-trị)); chủ tự xoá đội không có nhật ký nên dispatch lỗi chỉ `console.error`.
 
-Workflow [`pages-deploy.yml`](../.github/workflows/pages-deploy.yml) chạy khi push lên `main` chạm đầu vào site (`paths-ignore` bỏ docs, plans, các Worker riêng và test), khi nhận `repository_dispatch` loại `site-publish`, khi chạy tay (`workflow_dispatch`) và theo lịch `schedule` hằng ngày. Lịch là lưới an toàn best-effort (GitHub có thể trễ hoặc bỏ lượt): khoá tự hết hạn không sinh event nào, và dispatch có thể lỗi. Workflow checkout `main`, chạy `npm run build` + `npm run verify` rồi `wrangler pages deploy dist --branch main` từ root (đóng gói luôn `functions/`); nhiều lần chạy liên tiếp thì lần mới huỷ lần đang chạy. GitHub đọc `types` của `repository_dispatch` từ file workflow trên nhánh mặc định. Lúc chuyển từ `blog-publish` sang `site-publish`, workflow nhận cả hai loại (PR #32) cho tới khi Worker mới đã chạy trên production, sau đó phần site bỏ `blog-publish`.
+Workflow [`pages-deploy.yml`](../.github/workflows/pages-deploy.yml) chạy khi push lên `main` chạm đầu vào site (`paths-ignore` bỏ docs, plans, các Worker riêng và test), khi nhận `repository_dispatch` loại `site-publish`, khi chạy tay (`workflow_dispatch`) và theo lịch `schedule` hằng ngày. Lịch là lưới an toàn best-effort (GitHub có thể trễ hoặc bỏ lượt): khoá tự hết hạn không sinh event nào, và dispatch có thể lỗi. Workflow checkout `main`, chạy `pnpm run build` + `pnpm run verify` rồi `wrangler pages deploy dist --branch main` từ root (đóng gói luôn `functions/`); nhiều lần chạy liên tiếp thì lần mới huỷ lần đang chạy. GitHub đọc `types` của `repository_dispatch` từ file workflow trên nhánh mặc định. Lúc chuyển từ `blog-publish` sang `site-publish`, workflow nhận cả hai loại (PR #32) cho tới khi Worker mới đã chạy trên production, sau đó phần site bỏ `blog-publish`.
 
 Workflow cần secret GitHub `CLOUDFLARE_PAGES_API_TOKEN`: API token Cloudflare quyền **Account › Cloudflare Pages › Edit** trên account `e2ab96bb7fa53e5ad848286816d344a5`. Workflow luôn build từ `main`, nên chỉ nội dung đã push lên `main` mới được deploy.
 
@@ -113,13 +113,13 @@ Thư báo góp ý chỉ đi tới một địa chỉ đã xác minh, nên dùng 
 5. Trong `community-worker/`:
 
 ```bash
-npx wrangler secret put TURNSTILE_SECRET                               # cùng secret với worker/
-openssl rand -base64 48 | tr -d '\n' | npx wrangler secret put IP_HASH_SECRET
-npx wrangler d1 migrations apply tqccl-community --remote              # 0003_feedback
-npx wrangler deploy
+pnpm exec wrangler secret put TURNSTILE_SECRET                               # cùng secret với worker/
+openssl rand -base64 48 | tr -d '\n' | pnpm exec wrangler secret put IP_HASH_SECRET
+pnpm exec wrangler d1 migrations apply tqccl-community --remote              # 0003_feedback
+pnpm exec wrangler deploy
 ```
 
-Deploy Worker **trước** khi deploy Pages để nút góp ý không gọi vào route chưa có. Kiểm tra sau deploy: gửi thử một góp ý khi chưa đăng nhập, xem thư về Gmail, bấm Reply thấy đúng email người gửi, và `npx wrangler d1 execute tqccl-community --remote --command "select id, kind, status from feedback order by created_at desc limit 5"` có dòng mới.
+Deploy Worker **trước** khi deploy Pages để nút góp ý không gọi vào route chưa có. Kiểm tra sau deploy: gửi thử một góp ý khi chưa đăng nhập, xem thư về Gmail, bấm Reply thấy đúng email người gửi, và `pnpm exec wrangler d1 execute tqccl-community --remote --command "select id, kind, status from feedback order by created_at desc limit 5"` có dòng mới.
 
 ### Cấu hình AI (tab AI)
 
@@ -149,21 +149,21 @@ SITE_ORIGIN=http://localhost:4321
 ADMIN_EMAILS=<email của bạn>
 AI_CONFIG_SECRET=<chuỗi ngẫu nhiên dài>   # KV cục bộ của wrangler dev; nhập nhà cung cấp qua tab AI
 EOF
-npm run db:migrate:local
-npm run dev            # wrangler dev --port 8788
+pnpm run db:migrate:local
+pnpm run dev            # wrangler dev --port 8788
 ```
 
 `.dev.vars` và `.wrangler/` đã có trong `community-worker/.gitignore`. Site phải gọi `/api` cùng origin với trang. Có hai cách:
 
 - `astro dev` (cổng 4321): thêm proxy của Vite trong `astro.config.mjs`, `vite.server.proxy = { "/api": "http://127.0.0.1:8788" }`, rồi giữ `SITE_ORIGIN=http://localhost:4321` để URL callback OAuth quay về cổng Astro.
-- Chạy giống production: `npm run build` ở root, rồi `npx wrangler pages dev dist --service COMMUNITY=tqccl-community` khi Worker vẫn đang chạy `wrangler dev`. Nếu dùng cách này, đặt `SITE_ORIGIN` theo cổng mà `pages dev` in ra.
+- Chạy giống production: `pnpm run build` ở root, rồi `pnpm exec wrangler pages dev dist --service COMMUNITY=tqccl-community` khi Worker vẫn đang chạy `wrangler dev`. Nếu dùng cách này, đặt `SITE_ORIGIN` theo cổng mà `pages dev` in ra.
 
 ## Kiểm tra
 
 ```bash
 cd community-worker
-npx tsc --noEmit
-npx vitest run
+pnpm exec tsc --noEmit
+pnpm exec vitest run
 ```
 
 Test dùng D1 giả chạy trên `node:sqlite` (áp dụng migration thật), R2/KV giả trong bộ nhớ và binding thư giả. Test bao phủ pageKey/lang, quyền xoá và kiểm duyệt, quyền xem ảnh chưa duyệt, thống kê, ngưỡng rate limit, slug trùng, deploy hook, cách parse kết quả phân tích, góp ý (Turnstile, giới hạn theo IP/user, thư báo, lỗi gửi thư, lọc và đổi trạng thái của admin), cấu hình AI (`test/ai-config.test.ts` cho mã hoá, chuyển bản ghi v1, phân giải chuỗi, effort → body, failover + trần tổng của `shared/ai-config.ts`; `test/ai-admin.test.ts` cho API tab AI) và đồng bộ theo dõi chiêu mộ (`test/recruit.test.ts`: LWW, rev, phân trang, trần bản ghi). Client đồng bộ `js/recruit-sync.js` có test riêng `node --experimental-strip-types --test tests-js/recruit-sync.test.mjs`.
@@ -173,10 +173,10 @@ Quản trị người dùng thêm các bộ test sau (đều chạy qua guard th
 Kiểm tra đầy đủ trước khi phát hành (từ thư mục gốc repo):
 
 ```bash
-(cd community-worker && npx tsc --noEmit && npx vitest run)
-npm run test:node
-npm run build && npm run verify && npm run test:dist
-npm run test:e2e
+(cd community-worker && pnpm exec tsc --noEmit && pnpm exec vitest run)
+pnpm run test:node
+pnpm run build && pnpm run verify && pnpm run test:dist
+pnpm run test:e2e
 ```
 
 ## Vai trò và người dùng
@@ -269,16 +269,16 @@ Dòng `failed`/`partial` ghi bằng `writeAuditQuietly` để lỗi ghi nhật k
 Luật cứng: **không push `main` trước khi Worker mới đã chạy.** Pages build lại từ `main` mỗi lần workflow [`pages-deploy.yml`](../.github/workflows/pages-deploy.yml) chạy (push `main` chạm đầu vào site, dispatch `site-publish`, lịch hằng ngày hoặc chạy tay, xem [Build lại site](#build-lại-site-khi-nội-dung-công-khai-đổi)), và client mới cần `role` từ Worker mới. Better Auth không kiểm schema lúc chạy và đọc `user` bằng `select *`, nên Worker deploy trước migration có thể lỗi SQL **hoặc âm thầm thiếu dữ liệu**: cột chưa có thành `null` (vd. thiếu `role` thì KDV bị coi là `user`, thiếu `banned_until` thì guard khoá không chặn). Luôn chạy migration trước.
 
 1. Thử `0006` và trigger trên một D1 remote **không phải production**: insert session cho user bị khoá phải lỗi `SQLITE_CONSTRAINT_TRIGGER` (`account_blocked`).
-2. Trong `community-worker/`: `npm run db:migrate:remote`; xác nhận `npx wrangler d1 execute tqccl-community --remote --command "pragma table_info(\"user\")"` có `role`, `banned_until`, `deleting_at`, `last_seen_at`.
-3. `npx wrangler deploy` (Worker), rồi mới push `main` (push tự deploy Pages). Thứ tự: migration → Worker → Pages.
-4. Sau deploy: đăng nhập root, cấp KDV cho tài khoản thử, khoá/mở, rồi `npx wrangler d1 execute tqccl-community --remote --command "select action,status from admin_audit order by created_at desc limit 10"`.
+2. Trong `community-worker/`: `pnpm run db:migrate:remote`; xác nhận `pnpm exec wrangler d1 execute tqccl-community --remote --command "pragma table_info(\"user\")"` có `role`, `banned_until`, `deleting_at`, `last_seen_at`.
+3. `pnpm exec wrangler deploy` (Worker), rồi mới push `main` (push tự deploy Pages). Thứ tự: migration → Worker → Pages.
+4. Sau deploy: đăng nhập root, cấp KDV cho tài khoản thử, khoá/mở, rồi `pnpm exec wrangler d1 execute tqccl-community --remote --command "select action,status from admin_audit order by created_at desc limit 10"`.
 
 Rollback (phải **cùng lúc và khớp phiên bản** giữa Pages và Worker: client mới đọc `role`, client cũ đọc cờ boolean quản trị cũ trong `/api/me`; Worker mới không gửi cờ đó, Worker cũ không gửi `role`, nên lệch phiên bản làm mất khu quản trị):
 
 1. Chặn việc Pages tự dựng lại bản không tương thích: revert commit trên `main` **trước** (push revert tự deploy lại Pages), vì `pages-deploy.yml` luôn build từ `main`, chạy mỗi lần push `main`, theo lịch hằng ngày và mỗi lần Worker dispatch.
-2. `npx wrangler rollback` Worker và rollback deployment Pages về bản trước, cùng một lượt.
+2. `pnpm exec wrangler rollback` Worker và rollback deployment Pages về bản trước, cùng một lượt.
 3. Cột mới và bảng `admin_audit` để nguyên (Worker cũ bỏ qua; nội dung từng bị ẩn sẽ hiện lại).
-4. Trigger không được Worker cũ hiểu: user đang bị khoá sẽ nhận 500 thay vì thông báo khi đăng nhập. Gỡ trigger bằng [`community-worker/rollback/0007_drop_user_block_triggers.sql`](../community-worker/rollback/0007_drop_user_block_triggers.sql) (không nằm trong `migrations/` nên không tự chạy): `npx wrangler d1 execute tqccl-community --remote --file rollback/0007_drop_user_block_triggers.sql`. Hệ quả: sau đó **không còn cưỡng chế khoá và ẩn nội dung** ở bản Worker cũ (user bị khoá đăng nhập lại được, bình luận/chiến báo của họ hiện lại); muốn bật lại phải deploy lại Worker mới và tạo lại trigger bằng phần trigger trong `0006`.
+4. Trigger không được Worker cũ hiểu: user đang bị khoá sẽ nhận 500 thay vì thông báo khi đăng nhập. Gỡ trigger bằng [`community-worker/rollback/0007_drop_user_block_triggers.sql`](../community-worker/rollback/0007_drop_user_block_triggers.sql) (không nằm trong `migrations/` nên không tự chạy): `pnpm exec wrangler d1 execute tqccl-community --remote --file rollback/0007_drop_user_block_triggers.sql`. Hệ quả: sau đó **không còn cưỡng chế khoá và ẩn nội dung** ở bản Worker cũ (user bị khoá đăng nhập lại được, bình luận/chiến báo của họ hiện lại); muốn bật lại phải deploy lại Worker mới và tạo lại trigger bằng phần trigger trong `0006`.
 
 
 ## Đội cộng đồng
@@ -370,7 +370,7 @@ Danh mục mùa = `seasonOptions` trong `seasons.json` của generation Đội c
 
 ### Triển khai và rollback
 
-Thứ tự bắt buộc: **migration `0008` → deploy Worker → push `main`** (push `main` chạm đầu vào site tự chạy `pages-deploy.yml`). Trước khi migrate remote: `npx wrangler d1 execute tqccl-community --remote --command "select sqlite_version()"` phải ≥ 3.31 và ghi bookmark `npx wrangler d1 time-travel info tqccl-community`. Nhóm `teamScan` ở tab AI phải có mắt xích vision (nhóm này cũng phục vụ `/soi-doi-tu-anh/`).
+Thứ tự bắt buộc: **migration `0008` → deploy Worker → push `main`** (push `main` chạm đầu vào site tự chạy `pages-deploy.yml`). Trước khi migrate remote: `pnpm exec wrangler d1 execute tqccl-community --remote --command "select sqlite_version()"` phải ≥ 3.31 và ghi bookmark `pnpm exec wrangler d1 time-travel info tqccl-community`. Nhóm `teamScan` ở tab AI phải có mắt xích vision (nhóm này cũng phục vụ `/soi-doi-tu-anh/`).
 
 Migration **phá bỏ** (gỡ cột Worker cũ còn đọc, như `0012`) đảo thứ tự: **deploy Worker → kiểm đường thật qua `tqccl.com` → migrate → push `main`**. Worker mới chạy được trên schema cũ (test `worker mới trên schema cũ`); Worker cũ trên schema mới lỗi 500. Runbook `0012` và rollback [`rollback/0013_restore_community_season_open.sql`](../community-worker/rollback/0013_restore_community_season_open.sql): [phase 4 của plan](../plans/261113-1800-doi-cong-dong-chon-mua/phase-04-docs-deploy.md).
 
@@ -378,8 +378,8 @@ Trang đội tĩnh thêm hai ràng buộc. Worker có `GET /api/community-teams/
 
 Rollback:
 
-1. Revert commit trên `main` **trước** (push revert tự chạy `pages-deploy.yml`, và dispatch hoặc lịch kế tiếp không dựng lại frontend mới), rồi `npx wrangler rollback` Worker. Làm ngược thứ tự thì `main` mới gặp Worker không có export và mọi build dừng. Giữa hai bước, `site-publish` của Worker mới bị workflow đã revert bỏ qua → chạy tay workflow một lần sau khi rollback Worker. Chỉ hỏng trang đội tĩnh (Worker ổn): revert riêng commit trang tĩnh trên `main` (push tự deploy); giữ Worker (export thừa vô hại).
-2. Bảng/cột của `0008` để nguyên (Worker cũ bỏ qua). Ba trigger evidence nằm trên `battle_reports` vô hại với Worker cũ; nếu cần gỡ chạy tay [`rollback/0009_drop_community_team_triggers.sql`](../community-worker/rollback/0009_drop_community_team_triggers.sql) (`npx wrangler d1 execute tqccl-community --remote --file rollback/0009_drop_community_team_triggers.sql`). Khi deploy lại Worker có Đội cộng đồng chạy [`rollback/0010_restore_community_team_triggers.sql`](../community-worker/rollback/0010_restore_community_team_triggers.sql) (dựng lại ba trigger và đếm lại `evidence_count` cho mọi đội). Cả hai file không nằm trong `migrations/` nên không tự chạy; khi đổi trigger trong `0008` phải giữ ba file đồng bộ.
+1. Revert commit trên `main` **trước** (push revert tự chạy `pages-deploy.yml`, và dispatch hoặc lịch kế tiếp không dựng lại frontend mới), rồi `pnpm exec wrangler rollback` Worker. Làm ngược thứ tự thì `main` mới gặp Worker không có export và mọi build dừng. Giữa hai bước, `site-publish` của Worker mới bị workflow đã revert bỏ qua → chạy tay workflow một lần sau khi rollback Worker. Chỉ hỏng trang đội tĩnh (Worker ổn): revert riêng commit trang tĩnh trên `main` (push tự deploy); giữ Worker (export thừa vô hại).
+2. Bảng/cột của `0008` để nguyên (Worker cũ bỏ qua). Ba trigger evidence nằm trên `battle_reports` vô hại với Worker cũ; nếu cần gỡ chạy tay [`rollback/0009_drop_community_team_triggers.sql`](../community-worker/rollback/0009_drop_community_team_triggers.sql) (`pnpm exec wrangler d1 execute tqccl-community --remote --file rollback/0009_drop_community_team_triggers.sql`). Khi deploy lại Worker có Đội cộng đồng chạy [`rollback/0010_restore_community_team_triggers.sql`](../community-worker/rollback/0010_restore_community_team_triggers.sql) (dựng lại ba trigger và đếm lại `evidence_count` cho mọi đội). Cả hai file không nằm trong `migrations/` nên không tự chạy; khi đổi trigger trong `0008` phải giữ ba file đồng bộ.
 3. **Không xoá tài khoản** trong thời gian chạy Worker cũ trên DB đã có đội: Worker cũ không biết `community_team_images` nên ảnh đội, chiến báo và bình luận trên trang đội bị bỏ sót và không dọn lại được, cho tới khi deploy lại Worker có Đội cộng đồng.
 4. Time Travel ghi đè mọi ghi sau bookmark: chỉ dùng khi dữ liệu sai nghiêm trọng.
 
@@ -394,12 +394,12 @@ Hợp đồng dữ liệu đầy đủ (kind, `data`, trần byte, kết quả t
 - **Giới hạn**: 20 000 bản ghi sống mỗi user, 20 hộp mỗi user, 50 nhóm mỗi hộp, 500 đội mỗi user, 40 000 khóa giữ lại (sống + bản xóa); trần `data` theo kind từ 1 KiB đến 16 KiB đếm byte UTF-8 sau escape. Quota và cap kiểm trong cùng câu ghi (`insert … select … where (count) < cap`), không check-rồi-ghi.
 - **Rate limit** (bảng `rate_limits`): `roster_push` 600 lô/giờ, `roster_pull` 1 200 lượt kéo/giờ, theo user (`src/ratelimit.ts`).
 - **Không dùng Turnstile hay AI**; chỉ cookie phiên và kiểm `Origin` của request ghi như mọi route khác.
-- **Test** (`npx vitest run`): `test/roster.test.ts` (33 ca trên D1 giả chạy `node:sqlite` với migration thật: 401, LWW và kết quả từng bản ghi, `already-applied`, `clock_skew`, `user_mismatch`, `box_missing`/`group_missing`/`box_changed`/`default_protected`, xóa hộp/nhóm theo kết quả LWW kể cả bản xóa đến muộn, quota/cap/`retained_cap`, trần byte, `source.key` lạ, phân trang, cô lập user, rate limit, cascade khi xoá tài khoản). Phía client: `tests-js/roster-sync.test.mjs`, `roster-cloud-store`, `roster-picker`, `roster-id-resolve`, `my-teams-*` (`npm run test:node`) và `tests-e2e/my-teams.spec.mjs` (`npm run test:e2e`).
+- **Test** (`pnpm exec vitest run`): `test/roster.test.ts` (33 ca trên D1 giả chạy `node:sqlite` với migration thật: 401, LWW và kết quả từng bản ghi, `already-applied`, `clock_skew`, `user_mismatch`, `box_missing`/`group_missing`/`box_changed`/`default_protected`, xóa hộp/nhóm theo kết quả LWW kể cả bản xóa đến muộn, quota/cap/`retained_cap`, trần byte, `source.key` lạ, phân trang, cô lập user, rate limit, cascade khi xoá tài khoản). Phía client: `tests-js/roster-sync.test.mjs`, `roster-cloud-store`, `roster-picker`, `roster-id-resolve`, `my-teams-*` (`pnpm run test:node`) và `tests-e2e/my-teams.spec.mjs` (`pnpm run test:e2e`).
 - **Giới hạn của test**: D1 giả và phiên Better Auth dựng sẵn không chứng minh Google OAuth thật hay D1 production; xem phần kiểm sau rollout ở [Deployment guide](./deployment-guide.md#đồng-bộ-kho-và-đội-của-tôi-roster_records).
 
 ### Triển khai và rollback
 
-Thứ tự: `cd community-worker && npm run db:migrate:remote` (áp `0011_roster.sql`; nếu `0008` của Đội cộng đồng chưa áp, wrangler áp theo thứ tự tên file) → `npm run deploy` → deploy Pages. Rollback Pages, rollback Worker và vì sao không xoá bảng: xem [Deployment guide](./deployment-guide.md#đồng-bộ-kho-và-đội-của-tôi-roster_records).
+Thứ tự: `cd community-worker && pnpm run db:migrate:remote` (áp `0011_roster.sql`; nếu `0008` của Đội cộng đồng chưa áp, wrangler áp theo thứ tự tên file) → `pnpm run deploy` → deploy Pages. Rollback Pages, rollback Worker và vì sao không xoá bảng: xem [Deployment guide](./deployment-guide.md#đồng-bộ-kho-và-đội-của-tôi-roster_records).
 
 ## Token API cá nhân (ghi Theo dõi chiêu mộ từ tool)
 
@@ -438,7 +438,7 @@ curl -sS https://tqccl.com/api/recruit/pulls \
 
 ### Triển khai và rollback
 
-Thứ tự: `npm run db:migrate:remote` (áp `0014_api_tokens.sql`) → `npm run deploy`. Không cần deploy Pages (proxy `/api/*` đã chuyển nguyên header `Authorization`). Rollback Worker: bản cũ không biết bảng `api_tokens` nên token ngừng chạy (`/api/recruit/pulls` → 404), dữ liệu tracker không đổi; để nguyên bảng.
+Thứ tự: `pnpm run db:migrate:remote` (áp `0014_api_tokens.sql`) → `pnpm run deploy`. Không cần deploy Pages (proxy `/api/*` đã chuyển nguyên header `Authorization`). Rollback Worker: bản cũ không biết bảng `api_tokens` nên token ngừng chạy (`/api/recruit/pulls` → 404), dữ liệu tracker không đổi; để nguyên bảng.
 
 ## Bản tiếng Nhật (`lang = ja`)
 
@@ -456,10 +456,10 @@ Chủ repo làm tay, theo đúng thứ tự. Worker cũ chạy được trên sc
 
    ```bash
    cd community-worker
-   npx wrangler d1 migrations list tqccl-community --remote        # chỉ còn 0015_lang_ja.sql chưa áp
-   npx wrangler d1 execute tqccl-community --remote --command \
+   pnpm exec wrangler d1 migrations list tqccl-community --remote        # chỉ còn 0015_lang_ja.sql chưa áp
+   pnpm exec wrangler d1 execute tqccl-community --remote --command \
      "select name from sqlite_master where type = 'trigger' order by name"   # đủ 11 trigger của 0006 + 0008
-   npx wrangler d1 execute tqccl-community --remote --command \
+   pnpm exec wrangler d1 execute tqccl-community --remote --command \
      "select (select count(*) from comments) comments, (select count(*) from battle_reports) reports, (select count(*) from posts) posts, (select count(*) from feedback) feedback, (select count(*) from scan_samples) scans, (select count(*) from community_teams) teams, (select count(*) from community_team_images) images, (select count(*) from community_team_votes) votes"
    ```
 
@@ -467,27 +467,27 @@ Chủ repo làm tay, theo đúng thứ tự. Worker cũ chạy được trên sc
 2. Sao lưu D1 trước khi áp:
 
    ```bash
-   npx wrangler d1 time-travel info tqccl-community                     # ghi bookmark hiện tại
-   npx wrangler d1 export tqccl-community --remote --output ~/tqccl-backups/tqccl-community-pre-0015.sql
+   pnpm exec wrangler d1 time-travel info tqccl-community                     # ghi bookmark hiện tại
+   pnpm exec wrangler d1 export tqccl-community --remote --output ~/tqccl-backups/tqccl-community-pre-0015.sql
    ```
 
    `d1 export` khoá DB trong lúc xuất, nên chạy lúc ít người dùng. File dump có email và dữ liệu cá nhân, phải lưu ngoài repo và không commit. (Đã thử `d1 export --local` trên schema sau `0015`: dump bỏ cột sinh và nạp lại được vào DB trống.)
-3. Áp migration: `npm run db:migrate:remote` (tức `wrangler d1 migrations apply tqccl-community --remote`). Wrangler gửi cả file kèm dòng ghi `d1_migrations` thành một query, D1 chạy mỗi query trong một transaction ngầm; lỗi thì không có gì đổi.
+3. Áp migration: `pnpm run db:migrate:remote` (tức `wrangler d1 migrations apply tqccl-community --remote`). Wrangler gửi cả file kèm dòng ghi `d1_migrations` thành một query, D1 chạy mỗi query trong một transaction ngầm; lỗi thì không có gì đổi.
 4. Kiểm lại: chạy lại câu đếm ở bước 1 (số phải trùng) và
 
    ```bash
-   npx wrangler d1 execute tqccl-community --remote --command \
+   pnpm exec wrangler d1 execute tqccl-community --remote --command \
      "select name from sqlite_master where type = 'table' and sql like '%''ja''%' order by name"   # đủ 6 bảng
    ```
 
-5. `npm run deploy` (Worker mới nhận `ja`).
+5. `pnpm run deploy` (Worker mới nhận `ja`).
 6. Merge PR site có `/ja/` vào `main` (push `main` tự chạy `pages-deploy.yml`).
 
 Rollback, theo chiều ngược lại:
 
-1. Revert merge site trên `main`, rồi `npx wrangler rollback` Worker.
-2. Schema nên để nguyên: CHECK rộng hơn vô hại với Worker cũ. Chỉ khi thật cần, chạy tay [`rollback/0015_restore_lang_vi_zh.sql`](../community-worker/rollback/0015_restore_lang_vi_zh.sql) (`npx wrangler d1 execute tqccl-community --remote --file rollback/0015_restore_lang_vi_zh.sql`). Còn dòng `ja` thì file này dừng vì vi phạm CHECK và DB giữ nguyên (đã kiểm trên D1 cục bộ; với `--remote --file` wrangler đi qua API import và báo "if the execution fails to complete, your DB will return to its original state"). Trước khi chạy, đếm các dòng `lang = 'ja'`/`text_lang = 'ja'` ở 6 bảng; còn dòng nào thì quyết trước số phận của chúng (xuất bằng `d1 export`, xoá có chủ đích). Roll-forward lại: chạy `migrations/0015_lang_ja.sql` bằng `--file` (`d1_migrations` vẫn ghi `0015` là đã áp).
-3. Dữ liệu sai nghiêm trọng: `npx wrangler d1 time-travel restore tqccl-community --bookmark=<bookmark bước 2>`. Lệnh này ghi đè mọi lần ghi sau bookmark. Nạp lại file dump chỉ dùng cho DB trống.
+1. Revert merge site trên `main`, rồi `pnpm exec wrangler rollback` Worker.
+2. Schema nên để nguyên: CHECK rộng hơn vô hại với Worker cũ. Chỉ khi thật cần, chạy tay [`rollback/0015_restore_lang_vi_zh.sql`](../community-worker/rollback/0015_restore_lang_vi_zh.sql) (`pnpm exec wrangler d1 execute tqccl-community --remote --file rollback/0015_restore_lang_vi_zh.sql`). Còn dòng `ja` thì file này dừng vì vi phạm CHECK và DB giữ nguyên (đã kiểm trên D1 cục bộ; với `--remote --file` wrangler đi qua API import và báo "if the execution fails to complete, your DB will return to its original state"). Trước khi chạy, đếm các dòng `lang = 'ja'`/`text_lang = 'ja'` ở 6 bảng; còn dòng nào thì quyết trước số phận của chúng (xuất bằng `d1 export`, xoá có chủ đích). Roll-forward lại: chạy `migrations/0015_lang_ja.sql` bằng `--file` (`d1_migrations` vẫn ghi `0015` là đã áp).
+3. Dữ liệu sai nghiêm trọng: `pnpm exec wrangler d1 time-travel restore tqccl-community --bookmark=<bookmark bước 2>`. Lệnh này ghi đè mọi lần ghi sau bookmark. Nạp lại file dump chỉ dùng cho DB trống.
 
 ## Hành vi cần biết
 
@@ -497,7 +497,7 @@ Rollback, theo chiều ngược lại:
 - Rate limit lưu trong bảng D1 `rate_limits`: bình luận 10 lần/giờ, analyze 20 lần/ngày, gửi chiến báo 30 lần/ngày, admin upload 100 lần/ngày, đẩy đồng bộ chiêu mộ 600 lô/giờ, đồng bộ kho/Đội của tôi `roster_push` 600 lô/giờ và `roster_pull` 1 200 lượt kéo/giờ (hợp đồng ở [roster-sync.md](./roster-sync.md)), gửi ảnh mẫu soi đội (`scan_sample`) 10 lần/ngày (theo user); Đội cộng đồng: `team_upload` 30 lần/ngày, `team_analyze` 20 lần/ngày (theo user), `team_analyze_global` 300 lần/ngày cho **cả site** (key `site`), `team_post` 5 lần/ngày, `team_vote` 120 lần/giờ (xem [Đội cộng đồng](#đội-cộng-đồng)); góp ý 10 lần/giờ theo user khi đã đăng nhập, 5 lần/giờ theo IP đã băm HMAC khi ẩn danh (IPv6 gom theo /64, đếm trước siteverify); đếm ẩn danh soi đội (`scan_stats`) 60 lần/giờ theo IP đã băm. Better Auth có thêm rate limit riêng cho `/api/auth/*`, lưu trong bảng `rateLimit`.
 - `POST /api/feedback` nhận `{kind, title, body, email?, page?, lang, turnstileToken?}`: `kind` là `feature`/`bug`/`wrong_info`/`other`, tiêu đề 1–120 ký tự (gộp khoảng trắng thành một dòng), nội dung 1–4000 ký tự, email tuỳ chọn, `page` là đường dẫn cùng site (bắt đầu bằng `/`). Khách ẩn danh bắt buộc có `turnstileToken`; người đã đăng nhập bỏ qua Turnstile. Trả 201 `{ok:true}` sau khi lưu; thư gửi nền bằng `waitUntil`. `GET /api/me` trả thêm `email` để hộp thoại điền sẵn.
 - Góp ý của admin (root và KDV): `GET /api/admin/feedback?status=new|done&kind=&cursor=` (mới nhất trước, 20/trang) và `POST /api/admin/feedback/:id/status` với `{status}` (ghi `feedback.status` vào nhật ký). Với KDV, `email` bị che (`ng***@gmail.com`) và mục có thêm `emailMasked: true` (UI không tạo link `mailto:`); root thấy email đầy đủ. Che email chỉ áp cho trường `email`: `body` (văn bản tự do người gửi nhập) **không** được che hay lọc, nên KDV vẫn đọc được thông tin liên hệ nếu người gửi tự viết vào nội dung.
-- **Soi đội: tín hiệu lỗi** (migration `0005_scan.sql`, bảng `scan_stats` và `scan_samples`; khi deploy phải chạy `npx wrangler d1 migrations apply tqccl-community --remote`, hay `db:migrate:remote`, trước `wrangler deploy`).
+- **Soi đội: tín hiệu lỗi** (migration `0005_scan.sql`, bảng `scan_stats` và `scan_samples`; khi deploy phải chạy `pnpm exec wrangler d1 migrations apply tqccl-community --remote`, hay `db:migrate:remote`, trước `wrangler deploy`).
   - `POST /api/scan-stats` (ẩn danh, không Turnstile) nhận `{screen: battleReport|teamDetail|other, side: left|right, read, edited, unclear}`, mỗi số nguyên 0..12 và `unclear ≤ read`; sai → 400. Cộng dồn vào `scan_stats` theo ngày UTC + screen + side (chỉ số đếm, không ảnh, không tên, không IP). Trả 201 `{ok:true}`. Giới hạn 60 lần/giờ theo IP đã băm HMAC (`IP_HASH_SECRET`); thiếu secret → 503 `scan_stats_unavailable`.
   - `POST /api/scan-samples` (cần đăng nhập, multipart): `image` JPEG/PNG/WebP ≤ 1,5 MB và `payload` là chuỗi JSON `{screen, side, lang, aiRead:{heroes:[HeroRead…]}, confirmed:{heroes:[{hero:"hero:<slug>", tactics:[id|null, id|null], book:id|null} ×3]}}`. ID phải đúng loại (`hero:`/`tactic:`/`book:` + slug); `aiRead` ≤ 6 tướng, chuỗi cắt còn 40 ký tự. Giới hạn 10 mẫu/ngày/user. Lưu ảnh ở R2 `scan-samples/<id>.<ext>` và D1 trạng thái `pending`; trả 201 `{id, status:"pending"}`. Ảnh chỉ được lưu khi người dùng chủ động bấm gửi (có đồng ý).
   - Admin (root và KDV): `GET /api/admin/scan-stats?days=7|30|90` (mặc định 30) → `{days, rows:[{screen, side, events, read, edited, unclear}]}`; `GET /api/admin/scan-samples?status=pending|approved|rejected&cursor=` (20/trang); `GET /api/admin/scan-samples/:id/image` (chỉ staff, `private, no-store`); `POST .../:id/approve` (409 `image_missing` nếu mẫu đã mất ảnh); `POST .../:id/reject` (xoá object R2, `image_key = null`); `GET .../:id/fixture` (chỉ mẫu approved còn ảnh, nếu không 409 `not_approved`/`image_missing`) trả fixture bộ ảnh chuẩn `{image:"<id>.<ext>", source:"scan-sample <id>", expected:{screen, sides:[{side, heroes}]}}`. KDV duyệt/từ chối được cả mẫu của chính mình. Approve/reject đều ghi nhật ký (`scan_sample.approve`, `scan_sample.reject`). Tab **Soi đội** ở `/quan-tri/` dùng các endpoint này; admin tải ảnh, che tên tài khoản rồi đặt cùng fixture vào `worker/eval/images/` và `worker/eval/fixtures/`.

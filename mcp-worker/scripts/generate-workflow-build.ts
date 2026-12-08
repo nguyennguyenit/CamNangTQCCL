@@ -222,7 +222,7 @@ function main(): void {
   if (process.argv.includes("--check")) {
     if (!existsSync(outputPath) || readFileSync(outputPath, "utf8") !== output) {
       throw new Error(
-        "workflow-build.ts is stale; run npm run generate:workflow-build",
+        "workflow-build.ts is stale; run pnpm run generate:workflow-build",
       );
     }
     return;
