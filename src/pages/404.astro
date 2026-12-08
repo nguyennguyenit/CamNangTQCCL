@@ -2,11 +2,13 @@
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { DEFAULT_LOCALE, LOCALE_PREFIX, localePath, pick } from '../../js/i18n.js';
 import { HREFLANG, SITE_LOCALES, languageSwitchAria, switchTargets, type SiteLocale } from '../lib/locale-routes';
+import { consentCopy } from '../lib/consent-copy';
 export const prerender = true;
 
 // Cloudflare Pages chỉ phục vụ một 404.html cho mọi đường dẫn: trang dựng sẵn một khối cho mỗi locale (khối Việt hiện,
 // các khối khác ẩn); script nhỏ dưới đây chọn khối theo tiền tố đường dẫn (`/zh/`, `/ja/`…, sinh từ `SITE_LOCALES`),
-// đặt `lang`/tiêu đề và chuyển dấu "bản đang xem" của nhóm chuyển ngôn ngữ (chỉ một khối được hiển thị).
+// đặt `lang`/tiêu đề và chuyển dấu "bản đang xem" của nhóm chuyển ngôn ngữ (chỉ một khối được hiển thị). Thanh đồng ý
+// phân tích (đứng trước nội dung chính) đổi chữ ngay; nút "Cài đặt cookie" ở footer (sau script) đổi lúc DOMContentLoaded.
 const copyOf = (locale: SiteLocale) => ({
   title: pick(locale, 'Không tìm thấy trang', '页面不存在', 'ページが見つかりません'),
   documentTitle: pick(
@@ -40,8 +42,10 @@ const prefixed = Object.fromEntries(SITE_LOCALES.filter((locale) => LOCALE_PREFI
   lang: HREFLANG[locale],
   title: copyOf(locale).documentTitle,
   aria: Object.fromEntries(switchTargets(locale).map((target) => [HREFLANG[target], languageSwitchAria(locale, target)])),
+  // Thanh đồng ý (SiteLayout dựng bằng tiếng Việt cho 404): thay chữ sang bản của locale (#159).
+  consent: consentCopy(locale),
 }]));
-const pickLocale = `(function(){var L=${JSON.stringify(prefixed).replace(/</g, '\\u003c')};var path=location.pathname;var code=null;for(var k in L){var p=L[k].prefix;if(path===p||path.indexOf(p+'/')===0){code=k;break;}}if(!code)return;var c=L[code];document.documentElement.lang=c.lang;document.title=c.title;var blocks=document.querySelectorAll('[data-not-found]');for(var i=0;i<blocks.length;i++){var b=blocks[i];if(b.getAttribute('data-not-found')===code){b.hidden=false;b.removeAttribute('lang');}else{b.remove();}}var links=document.querySelectorAll('[data-lang-switcher] a');for(var j=0;j<links.length;j++){var a=links[j];if(a.getAttribute('hreflang')===c.lang){a.setAttribute('aria-current','page');a.setAttribute('data-lang-current','');a.removeAttribute('data-lang-switch');a.removeAttribute('aria-label');}else{a.removeAttribute('aria-current');a.removeAttribute('data-lang-current');a.setAttribute('data-lang-switch','');a.setAttribute('aria-label',c.aria[a.getAttribute('hreflang')]||'');}}})();`;
+const pickLocale = `(function(){var L=${JSON.stringify(prefixed).replace(/</g, '\\u003c')};var path=location.pathname;var code=null;for(var k in L){var p=L[k].prefix;if(path===p||path.indexOf(p+'/')===0){code=k;break;}}if(!code)return;var c=L[code];document.documentElement.lang=c.lang;document.title=c.title;var blocks=document.querySelectorAll('[data-not-found]');for(var i=0;i<blocks.length;i++){var b=blocks[i];if(b.getAttribute('data-not-found')===code){b.hidden=false;b.removeAttribute('lang');}else{b.remove();}}var links=document.querySelectorAll('[data-lang-switcher] a');for(var j=0;j<links.length;j++){var a=links[j];if(a.getAttribute('hreflang')===c.lang){a.setAttribute('aria-current','page');a.setAttribute('data-lang-current','');a.removeAttribute('data-lang-switch');a.removeAttribute('aria-label');}else{a.removeAttribute('aria-current');a.removeAttribute('data-lang-current');a.setAttribute('data-lang-switch','');a.setAttribute('aria-label',c.aria[a.getAttribute('hreflang')]||'');}}var k=c.consent;var banner=document.getElementById('consent-banner');if(banner){banner.setAttribute('aria-label',k.label);banner.setAttribute('lang',c.lang);var set=function(q,v){var n=banner.querySelector(q);if(n)n.textContent=v;};set('[data-consent-text]',k.text);set('[data-consent-choice="denied"]',k.deny);set('[data-consent-choice="granted"]',k.allow);var p=banner.querySelector('[data-consent-privacy]');if(p){p.textContent=k.privacyLabel;p.setAttribute('href',k.privacyHref);}}var footer=function(){var s=document.querySelector('[data-consent-settings-label]');if(s){s.textContent=k.settings;s.setAttribute('lang',c.lang);}};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',footer);else footer();})();`;
 ---
 <SiteLayout
   title={viCopy.documentTitle}

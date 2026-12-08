@@ -33,7 +33,7 @@ import { createRosterIdResolver } from "./roster-id-resolve.js";
 import { DEFAULT_KINDS, createRosterSync } from "./roster-sync.js";
 import { addPicked, buildCatalog, createPicker, removePicked } from "./roster-picker.js";
 import { withJaInventoryNames } from "./locale-name-aliases.js";
-import { track } from "./analytics.js";
+import { track } from "./event-relay.js";
 import { addMissingItems, teamMissingItems, undoAddedItems } from "./roster-team-missing-items-bulk-add.js";
 import { createSaveButton } from "./my-teams-save-button.js";
 

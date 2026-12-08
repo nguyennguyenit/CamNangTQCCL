@@ -9,7 +9,7 @@
 
 import { loadSession, signIn, describeError } from "./community-api.js";
 import { L, localePath } from "./i18n.js";
-import { track } from "./analytics.js";
+import { track } from "./event-relay.js";
 import { completePendingSave, peekPendingSave, peekPendingTrackSource, peekPendingUnresolved, pendingIdForSource, stashPendingSave } from "./my-teams-pending.js";
 import { boxLabel, defaultGroupsOf, describeFailure, groupLabel, myTeamsApi, openDialog, showToast } from "./my-teams-ui.js";
 import { el } from "./render.js";

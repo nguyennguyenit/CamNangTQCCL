@@ -1282,7 +1282,7 @@ test("every built page except the admin console ships the analytics loader right
     assert.match(html, /<div id="consent-banner"[^>]*\brole="region"[^>]*\baria-label="[^"]+"[^>]*\bhidden\b/u, `${path}: missing the consent banner`);
     assert.match(html, /<button[^>]*\bdata-consent-open\b[^>]*\baria-controls="consent-banner"[^>]*\baria-expanded="false"[^>]*\bhidden\b/u, `${path}: missing the cookie settings button`);
     assert.match(html, /<script[^>]*type="module"[^>]*src="\/js\/consent-banner\.js"/u, `${path}: missing the consent banner module`);
-    assert.match(html, /<p class="consent-banner-text">[^<]*<a href="[^"]*\/chinh-sach-bao-mat\/">/u, `${path}: the banner must link the privacy policy`);
+    assert.match(html, /<p class="consent-banner-text"><span data-consent-text>[^<]+<\/span> <a href="[^"]*\/chinh-sach-bao-mat\/" data-consent-privacy>/u, `${path}: the banner must link the privacy policy`);
   }
   assert.deepEqual([...seenAdmin].sort(), [...adminPages].sort(), "every locale's admin console is built");
   assert.equal(sources.size, 1, "every page must ship the same loader");
