@@ -18,14 +18,15 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
-          cache: npm
-          cache-dependency-path: mcp-worker/package-lock.json
-      - run: npm ci
+          cache: pnpm
+          cache-dependency-path: mcp-worker/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
         working-directory: mcp-worker
-      - run: npm run verify:control-plane
+      - run: pnpm run verify:control-plane
         working-directory: mcp-worker
       - name: Verify live read-only edge control
         env:

@@ -10,7 +10,6 @@ import { lookupBuildCorpus } from "../src/lib/lookup-pages.ts";
 import { LOOKUP_GROUP_SLUGS } from "../js/lookup-ids.js";
 import { zhGaps } from "../scripts/report-zh-gaps.mjs";
 import { effectVersions, isVersionHeading } from "../js/lookup-detail.js";
-
 const ORIGIN = new URL(astroConfig.site).origin;
 const dist = (path) => new URL(`../dist/${path}`, import.meta.url);
 const read = (path) => readFile(dist(path), "utf8");
@@ -502,6 +501,41 @@ test("sitemap.xml có mọi trang mùa × (vi, zh) với cặp hreflang", async 
   }
 });
 
+test("mùa mặc định có trang riêng: canonical và hreflang tự trỏ, khác hub, có trong sitemap, không 301", async () => {
+  const { pages, defaultSourceSeasonId } = await seasonFixtures();
+  const page = pages.find((item) => item.sourceSeasonId === defaultSourceSeasonId);
+  assert.ok(page, "mùa mặc định phải có trang");
+  assert.equal(page.older, false);
+  const sitemap = await read("sitemap.xml");
+  const redirects = await read("_redirects");
+  for (const [locale, prefix] of [["vi", ""], ["zh", "/zh"], ["ja", "/ja"]]) {
+    const path = `${prefix}${page.routePath}`;
+    const where = `${locale} ${path}`;
+    const html = await read(pageFile(path));
+    const listPath = `${prefix}/doi-chuan/`;
+    const list = await read(pageFile(listPath));
+    assert.equal(canonicalOf(html), `${ORIGIN}${path}`, `${where}: canonical`);
+    assert.equal(canonicalOf(list), `${ORIGIN}${listPath}`, `${where}: canonical hub`);
+    assert.notEqual(canonicalOf(html), canonicalOf(list), `${where}: hai trang không được trùng canonical`);
+    assert.notEqual(titleOf(html), titleOf(list), `${where}: hai trang không được trùng title`);
+    assert.ok(titleOf(html).includes(page.displayCode), `${where}: title trang mùa thiếu mã`);
+    assert.notEqual(html, list, `${where}: hai trang không được trùng nội dung`);
+    assert.ok(html.includes('id="section-season-page"') && html.includes(`data-season="${page.slug}"`), where);
+    assert.ok(!html.includes('src="/js/app.js"'), `${where}: trang mùa không phải bản sao hub`);
+    assert.ok(list.includes('id="section-team-chuan"'), where);
+    for (const [hreflang, href] of [
+      ["vi", `${ORIGIN}${page.routePath}`],
+      ["zh-Hans", `${ORIGIN}/zh${page.routePath}`],
+      ["ja", `${ORIGIN}/ja${page.routePath}`],
+      ["x-default", `${ORIGIN}${page.routePath}`],
+    ]) {
+      assert.ok(html.includes(`<link rel="alternate" hreflang="${hreflang}" href="${href}">`), `${where}: thiếu hreflang ${hreflang}`);
+    }
+    assert.ok(sitemap.includes(`<loc>${ORIGIN}${path}</loc>`), `sitemap thiếu ${path}`);
+    assert.ok(!redirects.split("\n").some((line) => line.startsWith(`${prefix}/doi-chuan/${page.slug}/ `)), `${where}: _redirects còn 301`);
+  }
+});
+
 test("/doi-chuan/ không JS: khối \"Các mùa khác\" có <a href> thật tới mọi trang mùa, nằm ngoài vùng client thay thế", async () => {
   const { pages } = await seasonFixtures();
   for (const [locale, prefix] of LOCALES) {
@@ -565,4 +599,102 @@ test("Đội khác chỉ dựng trang cho phương án admitted + đủ dữ li�
       assert.ok(!llmsUrls.has(url), `${locale}: llms-full.txt còn ${url}`);
     }
   }
+});
+
+const TITLE_LIMIT = 60;
+const LONG_BRAND = "Cẩm Nang Game Tam Quốc Chí - Chiến Lược";
+const OLD_FAMILY_MARK = ["— Đội chuẩn —", "— Đội khác —"];
+/**
+ * Hậu tố kỳ vọng viết thẳng ở đây, không import từ module production.
+ * Đổi chữ trong `src/lib/team-page-title.ts` mà quên build lại thì dist lệch literal này và test fail.
+ */
+const VI_TITLE_SUFFIX = " | TQCCL";
+const EXPECTED_TITLE_SUFFIX = {
+  recommended: {
+    vi: VI_TITLE_SUFFIX,
+    zh: " — 推荐阵容 — 三国志战略版攻略手册",
+    ja: " — おすすめ編成 — 三國志 真戦 攻略手帳",
+  },
+  legacy: {
+    vi: VI_TITLE_SUFFIX,
+    zh: " — 其他阵容 — 三国志战略版攻略手册",
+    ja: " — その他の編成 — 三國志 真戦 攻略手帳",
+  },
+  season: {
+    vi: VI_TITLE_SUFFIX,
+    zh: " — 三国志战略版攻略手册",
+    ja: " — 三國志 真戦 攻略手帳",
+  },
+};
+/** Trần đo được trên catalog hiện tại: 36/1936. Ngưỡng này fail nếu hậu tố dài kéo thêm trang vượt 60. */
+const VI_TEAM_TITLE_OVER_LIMIT = 36;
+
+/** Đo `<title>` trên dist: hậu tố vi rút về một nguồn, zh/ja giữ hậu tố đang có. */
+test("title trang đội và trang mùa: hậu tố tiếng Việt là | TQCCL, phần lớn ≤ 60; zh/ja giữ hậu tố cũ", async () => {
+  assert.equal(VI_TITLE_SUFFIX.length, 8, "hậu tố vi ghim trong test phải đúng 8 ký tự");
+  for (const family of ["recommended", "legacy", "season"]) {
+    assert.equal(EXPECTED_TITLE_SUFFIX[family].vi, VI_TITLE_SUFFIX, family);
+  }
+  const catalog = await teamDetailCatalog();
+  const { pages } = await seasonFixtures();
+  const families = [
+    ["recommended", catalog.recommended],
+    ["legacy", catalog.legacy],
+  ];
+  const over = [];
+  let viTeams = 0;
+  for (const [family, entries] of families) {
+    for (const entry of entries) {
+      for (const [locale, prefix] of TEAM_LOCALES) {
+        const where = `${locale} ${entry.routePath}`;
+        const html = await read(pageFile(`${prefix}${entry.routePath}`));
+        const title = titleOf(html);
+        const suffix = EXPECTED_TITLE_SUFFIX[family][locale];
+        assert.ok(title.endsWith(suffix), `${where}: <title> phải kết thúc bằng ${JSON.stringify(suffix)}, thực tế ${title.length} ký tự: ${title}`);
+        if (locale !== "vi") continue;
+        viTeams += 1;
+        assert.ok(!title.includes(LONG_BRAND), `${where}: còn hậu tố thương hiệu dài`);
+        assert.ok(OLD_FAMILY_MARK.every((mark) => !title.includes(mark)), `${where}: còn cụm gia đình trong title`);
+        const h1 = visibleText(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/u)?.[1] ?? "").trim();
+        assert.ok(h1 && !h1.includes("TQCCL") && !h1.includes(LONG_BRAND), `${where}: H1 phải là tên đội, không mang hậu tố (${h1})`);
+        if (title.length > TITLE_LIMIT) {
+          over.push({ path: entry.routePath, length: title.length, label: title.slice(0, -suffix.length), title });
+        }
+      }
+    }
+  }
+  assert.ok(viTeams > 1000, `cần đo toàn bộ trang đội tiếng Việt, có ${viTeams}`);
+  assert.ok(
+    over.length <= VI_TEAM_TITLE_OVER_LIMIT,
+    `title đội tiếng Việt > ${TITLE_LIMIT} chỉ được là tên dài, tối đa ${VI_TEAM_TITLE_OVER_LIMIT}/${viTeams}, thực tế ${over.length}`,
+  );
+  for (const item of over) {
+    assert.equal(item.title.slice(-VI_TITLE_SUFFIX.length), VI_TITLE_SUFFIX, item.path);
+    assert.ok(
+      item.label.length > TITLE_LIMIT - VI_TITLE_SUFFIX.length
+        && !item.label.includes("|")
+        && !item.label.includes("TQCCL")
+        && !item.label.includes(LONG_BRAND),
+      `${item.path}: dài ${item.length} vì hậu tố còn dính vào tên (${item.label.length} ký tự: ${item.label})`,
+    );
+  }
+  console.log(`vi team titles > ${TITLE_LIMIT}: ${over.length}/${viTeams}`);
+
+  let viSeasons = 0;
+  for (const page of pages) {
+    for (const [locale, prefix] of TEAM_LOCALES) {
+      const where = `${locale} ${page.routePath}`;
+      const html = await read(pageFile(`${prefix}${page.routePath}`));
+      const title = titleOf(html);
+      const suffix = EXPECTED_TITLE_SUFFIX.season[locale];
+      assert.ok(title.endsWith(suffix), `${where}: <title> phải kết thúc bằng ${JSON.stringify(suffix)}, thực tế ${title.length} ký tự: ${title}`);
+      if (locale !== "vi") continue;
+      viSeasons += 1;
+      assert.ok(!title.includes(LONG_BRAND), `${where}: còn hậu tố thương hiệu dài`);
+      const h1 = visibleText(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/u)?.[1] ?? "").trim();
+      assert.ok(h1 && !h1.includes("TQCCL") && !h1.includes(LONG_BRAND), `${where}: H1 không mang hậu tố (${h1})`);
+      assert.ok(title.length <= TITLE_LIMIT, `${where}: title mùa dài ${title.length}: ${title}`);
+    }
+  }
+  assert.ok(viSeasons > 5, `cần đo trang mùa tiếng Việt, có ${viSeasons}`);
 });

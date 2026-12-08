@@ -257,31 +257,20 @@ def former_owner_map(data_dir) -> dict[str, str]:
 
 
 def season_redirect_lines(recommended_root) -> list[str]:
-    """`/doi-chuan/<slug>/ /doi-chuan/ 301` per locale for the current season of the pinned Recommended registry.
+    """No `/doi-chuan/<slug>/` 301. A season with teams, including the default, is its own page.
 
-    A root without `current.json` (a fixture, a checkout without the data) has no season rule; a registry whose default
-    season has no usable `displayCode` is a data error.
+    The argument stays so `--write` and `--check` keep the same callers. Changing the default season must not
+    rewrite `_redirects`: the indexed season URL returns 200 instead of collapsing into the list.
     """
-    if recommended_root is None:
-        return []
-    root = Path(recommended_root)
-    current = root / "current.json"
-    if not current.exists():
-        return []
-    generation = json.loads(current.read_bytes())["generationId"]
-    registry = json.loads((root / generation / "seasons.json").read_bytes())
-    default_id = registry.get("defaultSourceSeasonId")
-    option = next((item for item in registry.get("seasonOptions", []) if item.get("sourceSeasonId") == default_id), None)
-    if option is None:
-        return []
-    slug = str(option.get("displayCode") or "").lower()
-    if not SLUG_SHAPE.fullmatch(slug):
-        raise LookupRouteHandleError(f"default season {default_id} has no usable page slug: {option.get('displayCode')!r}")
-    return [f"{prefix}/doi-chuan/{slug}/ {prefix}/doi-chuan/ 301" for prefix in REDIRECT_LOCALE_PREFIXES]
+    del recommended_root
+    return []
 
 
 def redirects_bytes(former_map: dict[str, str], ledger: dict, season_lines=()) -> bytes:
-    """Cloudflare Pages `_redirects`: per merged tactic, `old new 301` for each locale, sorted by retired id; then the season rule."""
+    """Cloudflare Pages `_redirects`: per merged tactic, `old new 301` for each locale, sorted by retired id.
+
+    `season_lines` is appended after the tactic rules. It stays empty: a season with teams is a page, not a 301.
+    """
     retired, live = ledger["retired"]["tactics"], ledger["handles"]["tactics"]
     lines = [REDIRECTS_HEADER]
     for retired_id in sorted(former_map):
@@ -372,7 +361,7 @@ def main(argv=None) -> int:
     parser.add_argument("--data-dir", type=Path, default=DEFAULT_DATA_DIR)
     parser.add_argument("--ledger", type=Path, default=DEFAULT_LEDGER_PATH)
     parser.add_argument("--redirects", type=Path, default=DEFAULT_REDIRECTS_PATH)
-    parser.add_argument("--recommended-root", type=Path, default=DEFAULT_RECOMMENDED_ROOT, help="pinned Recommended generation root (season-page redirect)")
+    parser.add_argument("--recommended-root", type=Path, default=DEFAULT_RECOMMENDED_ROOT, help="kept for callers; season URLs are pages, not redirects")
     args = parser.parse_args(argv)
     try:
         if args.write:

@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
+import { DONATE_LINKS } from '../src/lib/donate-links.ts';
 
 /**
  * Landing `/` (Phase 4). Số liệu ở đây được TÍNH LẠI từ dữ liệu đã publish ngay trong test, không đọc
@@ -369,6 +370,33 @@ test('footer: nút Ủng hộ tác giả mở hộp thoại QR, Escape/nút đó
     await dialog.locator('[data-donate-close]').click();
     await expect(dialog).not.toBeVisible();
     await expect(opener).toBeFocused();
+  }
+});
+
+test('hộp thoại Ủng hộ: link Ko-fi/Zypage mở tab mới; bản vi đặt sau mã QR, bản zh/ja đặt trước', async ({ page }) => {
+  for (const path of ['/', '/zh/', '/ja/']) {
+    await page.goto(path);
+    await page.locator('.site-footer [data-donate-open]').click();
+    const dialog = page.locator('#donate-dialog');
+    const links = dialog.locator('a[data-donate-link]');
+    await expect(links).toHaveCount(DONATE_LINKS.length);
+    if (DONATE_LINKS.length === 0) {
+      await expect(dialog.locator('.donate-dialog-links')).toHaveCount(0);
+      continue;
+    }
+    for (const [index, link] of DONATE_LINKS.entries()) {
+      const anchor = links.nth(index);
+      await expect(anchor).toHaveAttribute('href', link.href);
+      await expect(anchor).toHaveAttribute('target', '_blank');
+      await expect(anchor).toHaveAttribute('rel', 'noopener noreferrer');
+      await expect(anchor).toContainText(link.name);
+    }
+    const linksBeforeQr = await dialog.evaluate((node) => {
+      const section = node.querySelector('.donate-dialog-links');
+      const qr = node.querySelector('.donate-dialog-payment');
+      return Boolean(section.compareDocumentPosition(qr) & Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+    expect(linksBeforeQr).toBe(path !== '/');
   }
 });
 

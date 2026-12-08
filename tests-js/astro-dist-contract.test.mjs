@@ -18,6 +18,7 @@ import {
   websiteDisplayPublicationSnapshot,
 } from "../src/lib/root-static-artifacts.ts";
 import { teamDetailCatalog } from "../src/lib/team-detail-routes.ts";
+import { LEGACY_VARIANT_GUARD_SCRIPT } from "../src/lib/legacy-variant-guard.ts";
 import { DEFAULT_LOCALE, LOCALE_OG, LOCALE_PREFIX, localeFromPath, localePath, pick, stripLocale } from "../js/i18n.js";
 import { ANALYTICS_CONFIG } from "../js/config.js";
 import { HREFLANG, SITE_LOCALES } from "../src/lib/locale-routes.ts";
@@ -33,10 +34,10 @@ import {
   mirroredSitemapPaths,
   mirroredSitemapRoutes,
 } from "../src/pages/sitemap.xml.ts";
-import { ADMIN_ANALYTICS_MARKER, COMMUNITY_PAGES, internalLinksWithReturnQuery, verifyAstroDist, verifyLanguageSwitcher } from "../scripts/verify-astro-dist.mjs";
+import { ADMIN_ANALYTICS_MARKER, COMMUNITY_PAGES, cloudflareEmailObfuscationTargets, htmlElements, htmlTag, internalLinksWithReturnQuery, verifyAstroDist, verifyLanguageSwitcher } from "../scripts/verify-astro-dist.mjs";
 import { jsonLd } from "../src/lib/blog-posts.ts";
 import { articleJsonLd, blogIndexJsonLd, llmsDocument, rssDocument } from "../src/lib/blog-seo.ts";
-import { assertFrontendShellContract } from "./frontend-shell-contract-assertions.mjs";
+import { assertFrontendShellContract, assertNoCloudflareEmailTargets, cskhAnchors } from "./frontend-shell-contract-assertions.mjs";
 import { catalogDoc, heroesDoc, tacticsDoc } from "./fixtures/lookup-bundle-fixtures.mjs";
 import { communityTeamSitemapRoutes } from "../src/pages/sitemap.xml.ts";
 import { canonicalTeamPath, communityTeamPath, validateTeamsExport } from "../src/lib/community-teams.ts";
@@ -83,7 +84,7 @@ const zhPathOf = (viPath) => (viPath === "/" ? "/zh/" : `/zh${viPath}`);
 /** Bản của một đường dẫn ở mọi locale đang bật (thứ tự `SITE_LOCALES`): output thật có một trang cho mỗi locale. */
 const localizedPathsOf = (viPath) => SITE_LOCALES.map((locale) => localePath(viPath, locale));
 /** Số URL sitemap cho mỗi locale: mọi route có bản gương + trang danh sách blog (chưa kể trang mùa). */
-const SITEMAP_ROUTES_PER_LOCALE = 3007;
+const SITEMAP_ROUTES_PER_LOCALE = 3008;
 
 /** Nhóm mục sitemap (một cho mỗi locale) của một route có bản gương; `/` (Landing) được xếp riêng ở đầu. */
 const mirroredEntries = (viPaths) => viPaths.flatMap((viPath) => {
@@ -159,7 +160,7 @@ const LOOKUP_GROUP_SPECS = [
 ].map(([slug, group, sampleId]) => ({ path: `tra-cuu/${slug}`, section: "lookup", season: false, group, sampleId }));
 const LOOKUP_GROUP_PATHS = LOOKUP_GROUP_SPECS.map(({ path }) => `/${path}/`);
 /** Trang nội dung tĩnh có bản gương (các trang chính sách): được index, canonical theo ngôn ngữ. */
-const STATIC_PAGE_PATHS = ["/dieu-khoan-su-dung/", "/chinh-sach-bao-mat/", "/quy-tac-cong-dong/", "/mien-tru-trach-nhiem/"];
+const STATIC_PAGE_PATHS = ["/dieu-khoan-su-dung/", "/chinh-sach-bao-mat/", "/quy-tac-cong-dong/", "/mien-tru-trach-nhiem/", "/lien-he/"];
 const staticPageHtml = (locale, viPath) =>
   `<!doctype html>${pairHead(locale, viPath)}<link rel="canonical" href="${FIXTURE_ORIGIN}${localePath(viPath, locale)}"><body>\n`;
 const SECTION_LOCATIONS = SECTION_PAGE_SPECS.map(({ path }) => `${FIXTURE_ORIGIN}/${path}/`);
@@ -400,7 +401,7 @@ async function writeRecommendedFixture(projectDir, distDir, { legacyTeamsHash } 
     await mkdir(join(base, "doi-khac", LEGACY_ROUTE_SEGMENT), { recursive: true });
     await writeFile(
       join(base, "doi-khac", LEGACY_ROUTE_SEGMENT, "index.html"),
-      `<!doctype html>${pairHead(locale, `/doi-khac/${LEGACY_ROUTE_SEGMENT}/`)}<article id="team-detail-root" data-legacy-team-id="${LEGACY_TEAM_ID}" data-legacy-teams-sha256="sha256:${sha256(teamsBytes)}" data-generation-id="${generationId}" data-manifest-sha256="${sha256(manifest)}">${PRERENDERED_DETAIL_BODY}</article>${savePayloadHtml("legacy", LEGACY_TEAM_ID)}<script type="module" src="/js/team-detail.js"></script>${COMMUNITY_MOUNT_HTML}\n`,
+      `<!doctype html>${pairHead(locale, `/doi-khac/${LEGACY_ROUTE_SEGMENT}/`)}<article id="team-detail-root" data-legacy-team-id="${LEGACY_TEAM_ID}" data-legacy-variant-id="${LEGACY_VARIANT_ID}" data-legacy-teams-sha256="sha256:${sha256(teamsBytes)}" data-generation-id="${generationId}" data-manifest-sha256="${sha256(manifest)}">${PRERENDERED_DETAIL_BODY}<script>${LEGACY_VARIANT_GUARD_SCRIPT}</script></article>${savePayloadHtml("legacy", LEGACY_TEAM_ID)}<script type="module" src="/js/team-detail.js"></script>${COMMUNITY_MOUNT_HTML}\n`,
     );
     await mkdir(join(base, "khai-hoang", KHAIHOANG_ROUTE_SEGMENT), { recursive: true });
     await writeFile(
@@ -1072,7 +1073,7 @@ test("built dist declares canonical, article metadata, robots and the catalog si
   // PK-S27) — mỗi route một trang cho mỗi locale — và trang danh sách blog của mỗi locale (build không khai COMMUNITY_API_ORIGIN nên chưa có bài).
   const lookupRoutes = await lookupDetailRoutes();
   assert.equal(lookupRoutes.entries.length, 1029);
-  // + trang mùa Đội chuẩn: mỗi mùa cũ có đội một trang, hai ngôn ngữ (mùa hiện tại và mùa 0 đội không có).
+  // + trang mùa Đội chuẩn: mỗi mùa có đội một trang, kể cả mùa hiện tại, mỗi locale (mùa 0 đội không có).
   const { seasonPages } = await import("../src/lib/season-pages.ts");
   const { pages: seasonPageList } = await seasonPages();
   assert.ok(seasonPageList.length > 10);
@@ -1130,6 +1131,86 @@ test("every canonical page declares its own-language site name, locale and an ab
   }
 });
 
+test("#192 dist thật: không trang HTML nào còn mailto/email để Cloudflare viết thành /cdn-cgi/l/email-protection; CSKH ở menu thả, menu mobile, footer trỏ trang Liên hệ", async () => {
+  const distDir = new URL("../dist/", import.meta.url);
+  const pages = (await readdir(distDir, { recursive: true })).filter((path) => path.endsWith(".html"));
+  assert.ok(pages.length > 1500, `only ${pages.length} HTML pages`);
+  const offenders = [];
+  for (const path of pages) {
+    const html = await readFile(new URL(path, distDir), "utf8");
+    for (const target of cloudflareEmailObfuscationTargets(html)) offenders.push(`${path}: ${target}`);
+  }
+  assert.deepEqual(offenders.slice(0, 20), [], `${offenders.length} chỗ Cloudflare sẽ che email`);
+
+  const cskhLabel = { vi: "Chăm sóc khách hàng", zh: "客服", ja: "カスタマーサポート" };
+  for (const locale of SITE_LOCALES) {
+    const contactHref = localePath("/lien-he/", locale);
+    for (const path of ["index.html", "doi-chuan/index.html", "chinh-sach-bao-mat/index.html", "404.html"]) {
+      if (path === "404.html" && locale !== DEFAULT_LOCALE) continue;
+      const file = locale === DEFAULT_LOCALE ? path : `${locale}/${path}`;
+      const html = await readFile(new URL(file, distDir), "utf8");
+      assertNoCloudflareEmailTargets(html, file);
+      const anchors = cskhAnchors(html, cskhLabel[locale]).filter((tag) => !/data-lang/.test(tag));
+      assert.equal(anchors.length, 3, `${file}: CSKH phải có ở menu thả, menu mobile và footer`);
+      for (const tag of anchors) assert.match(tag, new RegExp(`^<a\\b[^>]*href="${contactHref}"`), `${file}: ${tag}`);
+    }
+    // Trang Liên hệ giữ đường liên hệ thật: nút mở form góp ý, email CSKH nhà phát hành chỉ ghép ở trình duyệt.
+    const contactFile = `${contactHref.slice(1)}index.html`;
+    const contact = await readFile(new URL(contactFile, distDir), "utf8");
+    assertNoCloudflareEmailTargets(contact, contactFile);
+    assert.match(contact, /<button[^>]*data-feedback-open[^>]*aria-controls="feedback-dialog"/u, contactFile);
+    assert.match(contact, /data-contact-email data-user="s3g\.service" data-domain="thienthuonghoa\.com"[^>]*>s3g\.service \[at\] thienthuonghoa\.com</u, contactFile);
+    assert.match(contact, /<script type="module" src="\/js\/contact-email\.js"><\/script>/u, contactFile);
+  }
+  // Câu liên hệ của trang chính sách trỏ trang Liên hệ thay cho hộp thư.
+  const terms = await readFile(new URL("dieu-khoan-su-dung/index.html", distDir), "utf8");
+  assert.match(terms, /<a href="\/lien-he\/">trang Liên hệ<\/a>/u);
+});
+
+/** Mục "Quyền của bạn và yêu cầu xoá dữ liệu" của trang bảo mật đã dựng, theo locale. */
+async function privacyDeletionSection(locale) {
+  const file = locale === DEFAULT_LOCALE ? "chinh-sach-bao-mat/index.html" : `${locale}/chinh-sach-bao-mat/index.html`;
+  const html = await readFile(new URL(`../dist/${file}`, import.meta.url), "utf8");
+  const section = html.match(/<section aria-labelledby="privacy-yeu-cau-xoa">([\s\S]*?)<\/section>/u)?.[1];
+  assert.ok(section, `${file}: thiếu mục yêu cầu xoá dữ liệu`);
+  return { file, html, section };
+}
+
+test("#192 chính sách bảo mật: yêu cầu xoá xác định chủ tài khoản bằng phiên đăng nhập, không bằng ô email tự khai của form", async () => {
+  // Ô email của form góp ý sửa được (js/feedback.js) và API nhận cả khách: không được là bằng chứng chủ tài khoản.
+  const selfFilledEmailAsProof = { vi: /email tài khoản để chúng tôi đối chiếu/u, zh: /账号邮箱供我们核对/u, ja: /本人確認に使用します/u };
+  const sessionAccount = {
+    vi: /mã tài khoản của phiên đăng nhập[\s\S]*Ô email trong form chỉ là địa chỉ để trả lời[\s\S]*không dùng để xác minh chủ tài khoản/u,
+    zh: /登录会话的账号编号[\s\S]*邮箱栏仅作为回复地址[\s\S]*不用于核实账号归属/u,
+    ja: /セッションのアカウント ID[\s\S]*メールアドレス欄は返信先にすぎず[\s\S]*アカウント所有者の確認には使用しません/u,
+  };
+  for (const locale of SITE_LOCALES) {
+    const { file, section } = await privacyDeletionSection(locale);
+    assert.doesNotMatch(section, selfFilledEmailAsProof[locale], file);
+    assert.match(section, sessionAccount[locale], file);
+  }
+});
+
+test("#192 chính sách bảo mật: tài khoản bị khoá hoặc đang xoá (không đăng nhập được) vẫn có kênh email quản trị, xác nhận qua Gmail của tài khoản", async () => {
+  const lockedAccount = { vi: /không đăng nhập được \(tài khoản bị khoá hoặc đang chờ xoá\)/u, zh: /无法登录（账号被封禁或正在等待删除）/u, ja: /ログインできない場合（アカウントが停止中または削除待ちの場合）/u };
+  const ownerConfirmation = { vi: /gửi thư xác nhận tới đúng địa chỉ Gmail đã lưu của tài khoản/u, zh: /向该账号已保存的 Gmail 地址发送确认邮件/u, ja: /登録された Gmail アドレス宛てに確認メール/u };
+  for (const locale of SITE_LOCALES) {
+    const { file, html, section } = await privacyDeletionSection(locale);
+    assertNoCloudflareEmailTargets(html, file);
+    assert.match(section, lockedAccount[locale], file);
+    assert.match(section, /<strong data-contact-email data-user="nguyennlt\.ncc" data-domain="gmail\.com" translate="no">nguyennlt\.ncc \[at\] gmail\.com<\/strong><span data-contact-email-hint>/u, file);
+    assert.match(section, ownerConfirmation[locale], file);
+    assert.match(html, /<script type="module" src="\/js\/contact-email\.js"><\/script>/u, file);
+  }
+});
+
+test("#192 verifier: mailto, email thô và link /cdn-cgi/l/email-protection trong HTML bị báo; chữ đã che thì không", () => {
+  assert.deepEqual(cloudflareEmailObfuscationTargets('<a href="mailto:a@b.vn">thư</a>'), ["mailto:a@b.vn", "a@b.vn"]);
+  assert.deepEqual(cloudflareEmailObfuscationTargets("<p>Liên hệ s3g.service@thienthuonghoa.com</p>"), ["s3g.service@thienthuonghoa.com"]);
+  assert.deepEqual(cloudflareEmailObfuscationTargets('<a href="/cdn-cgi/l/email-protection#abc">x</a>'), ["/cdn-cgi/l/email-protection#abc"]);
+  assert.deepEqual(cloudflareEmailObfuscationTargets('<p>s3g.service [at] thienthuonghoa.com</p><a href="https://www.youtube.com/@tamquocchi-chienluoc">YouTube</a><img src="/heroes/a@2x">'), []);
+});
+
 test("every built page runs the host bridge as the first head script", async () => {
   const distDir = new URL("../dist/", import.meta.url);
   const pages = (await readdir(distDir, { recursive: true })).filter((path) => path.endsWith(".html"));
@@ -1138,10 +1219,11 @@ test("every built page runs the host bridge as the first head script", async () 
   for (const path of pages) {
     const html = await readFile(new URL(path, distDir), "utf8");
     const head = html.match(/<head>([\s\S]*?)<\/head>/u)?.[1] ?? "";
-    const first = head.match(/<script\b([^>]*)>([\s\S]*?)<\/script>/u);
+    const first = htmlElements(head, "script")[0];
     assert.ok(first, `${path} has no head script`);
     assert.match(first[1], /\bid="host-bridge"/u, `${path}: the first head script must be the host bridge`);
-    assert.ok(head.indexOf("<script") < head.indexOf('rel="stylesheet"'), path);
+    const scriptAt = head.search(new RegExp(`<${htmlTag("script")}\\b`, "u"));
+    assert.ok(scriptAt >= 0 && scriptAt < head.indexOf('rel="stylesheet"'), path);
     sources.add(first[2]);
   }
   assert.equal(sources.size, 1, "every page must ship the same bridge");
@@ -1194,14 +1276,14 @@ test("every built page except the admin console ships the analytics loader right
       continue;
     }
     const head = html.match(/<head>([\s\S]*?)<\/head>/u)?.[1] ?? "";
-    const scripts = [...head.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gu)];
+    const scripts = htmlElements(head, "script");
     assert.match(scripts[0]?.[1] ?? "", /\bid="host-bridge"/u, `${path}: the host bridge stays the first head script`);
     assert.match(scripts[1]?.[1] ?? "", /\bid="analytics-loader"/u, `${path}: the analytics loader must be the second head script`);
     assert.equal((html.match(/id="analytics-loader"/gu) ?? []).length, 1, path);
     sources.add(scripts[1][2]);
     assert.match(html, /<div id="consent-banner"[^>]*\brole="region"[^>]*\baria-label="[^"]+"[^>]*\bhidden\b/u, `${path}: missing the consent banner`);
     assert.match(html, /<button[^>]*\bdata-consent-open\b[^>]*\baria-controls="consent-banner"[^>]*\baria-expanded="false"[^>]*\bhidden\b/u, `${path}: missing the cookie settings button`);
-    assert.match(html, /<script[^>]*type="module"[^>]*src="\/js\/consent-banner\.js"/u, `${path}: missing the consent banner module`);
+    assert.match(html, new RegExp(`<${htmlTag("script")}[^>]*type="module"[^>]*src="/js/consent-banner\\.js"`, "u"), `${path}: missing the consent banner module`);
     assert.match(html, /<p class="consent-banner-text">[^<]*<a href="[^"]*\/chinh-sach-bao-mat\/">/u, `${path}: the banner must link the privacy policy`);
   }
   assert.deepEqual([...seenAdmin].sort(), [...adminPages].sort(), "every locale's admin console is built");
@@ -1709,9 +1791,9 @@ const anchorTo = (href, attributes = "") => `<a ${attributes} href="${href}">x</
 test("verifier link: link nội bộ mang `from` bị báo dù che bằng entity, mã hóa phần trăm, host cũ hay link tương đối", () => {
   for (const href of [
     "/doi-chuan/x/?from=%2Fdoi-chuan%2F",
-    "/doi-chuan/x/?variant=1&amp;from=%2Fdoi-chuan%2F",
-    "/doi-chuan/x/?variant=1&#38;from=x",
-    "/doi-chuan/x/?variant=1&#x26;from=x",
+    "/doi-chuan/x/?v=1&amp;from=%2Fdoi-chuan%2F",
+    "/doi-chuan/x/?v=1&#38;from=x",
+    "/doi-chuan/x/?v=1&#x26;from=x",
     "/doi-chuan/x/?&#102;rom=x",
     "/doi-chuan/x/?&#x66;rom=x",
     "/doi-chuan/x/?&#X66;rom=x",
@@ -1732,7 +1814,7 @@ test("verifier link: link nội bộ mang `from` bị báo dù che bằng entity
     assert.deepEqual(reasonsOf(anchorTo(href)), ["from"], href);
   }
   // Báo cáo mang href đã giải mã entity: người đọc thấy đúng thứ trình duyệt sẽ mở.
-  assert.deepEqual(badLinks(anchorTo("/doi-chuan/x/?variant=1&amp;from=%2F")), [{ href: "/doi-chuan/x/?variant=1&from=%2F", reason: "from" }]);
+  assert.deepEqual(badLinks(anchorTo("/doi-chuan/x/?v=1&amp;from=%2F")), [{ href: "/doi-chuan/x/?v=1&from=%2F", reason: "from" }]);
   // Thẻ/thuộc tính viết hoa, nháy đơn, không nháy, xuống dòng và `>` trong giá trị có nháy vẫn là một link.
   for (const html of [
     "<A HREF='/doi-chuan/x/?from=1'>x</A>",
@@ -1754,7 +1836,7 @@ test("verifier link: link tới trang chi tiết có rel noreferrer bị báo v�
   for (const rel of ["noreferrer", "noopener noreferrer", "NOREFERRER", "external  noreferrer\tnoopener", "&#110;oreferrer"]) {
     for (const href of [
       "/doi-chuan/x/",
-      "/doi-khac/x/?variant=1",
+      "/doi-khac/x/?v=1",
       "/khai-hoang/x/",
       "/zh/doi-chuan/x/",
       "/ja/khai-hoang/x/?variant=v",
@@ -1781,6 +1863,30 @@ test("verifier link: link tới trang chi tiết có rel noreferrer bị báo v�
   }
 });
 
+test("verifier link: link tới trang chi tiết Đội chuẩn/Đội khác mang `variant` bị báo; Khai hoang và trang khác thì không", () => {
+  for (const href of [
+    "/doi-khac/x/?variant=v-1",
+    // Thiếu `/` cuối vẫn là cùng trang chi tiết.
+    "/doi-khac/x?variant=v-1",
+    "/doi-khac/x/?variant=",
+    "/zh/doi-khac/x/?variant=v-1#top",
+    "/ja/doi-chuan/x/?variant=1",
+    "https://www.tqccl.com/doi-khac/x/?&#118;ariant=v-1",
+  ]) {
+    assert.deepEqual(reasonsOf(anchorTo(href)), ["variant"], href);
+  }
+  for (const html of [
+    anchorTo("/khai-hoang/x/?variant=v"),
+    anchorTo("/ja/khai-hoang/x/?variant=v"),
+    anchorTo("/doi-khac/?variant=v-1"),
+    anchorTo("/doi-khac/x/y/?variant=v-1"),
+    anchorTo("/doi-khac/x/#variant=v-1"),
+    anchorTo("https://example.com/doi-khac/x/?variant=v-1"),
+  ]) {
+    assert.deepEqual(reasonsOf(html), [], html);
+  }
+});
+
 test("verifier link: không báo link ngoài, hash, `from=` lồng trong giá trị khác hay nằm ngoài thẻ <a> (JSON-LD, data-href, script, style, chú thích)", () => {
   for (const html of [
     anchorTo("https://example.com/?from=x"),
@@ -1791,9 +1897,9 @@ test("verifier link: không báo link ngoài, hash, `from=` lồng trong giá tr
     anchorTo("https://blog.tqccl.com/doi-chuan/x/?from=x"),
     anchorTo("#?from=x"),
     anchorTo("/doi-chuan/?q=a%3Ffrom%3Db"),
-    anchorTo("/doi-chuan/x/?variant=1#from=x"),
+    anchorTo("/doi-chuan/x/?v=1#from=x"),
     anchorTo("/doi-chuan/x/?fromage=1&xfrom=2&from_=3&amp;ffrom=4"),
-    anchorTo("/doi-chuan/x/?variant=a%20from%3Db"),
+    anchorTo("/doi-chuan/x/?v=a%20from%3Db"),
     anchorTo("mailto:a@b.vn?subject=from=1"),
     anchorTo("javascript:void(0)"),
     anchorTo("http://["),
@@ -1835,9 +1941,10 @@ test("dist verifier rejects an internal link that carries from or hides the refe
   const restore = async (file) => writeFile(join(fixture.distDir, file), original.get(file));
   for (const [file, link, pattern] of [
     ["doi-chuan/index.html", '<a href="/doi-chuan/x/?from=%2Fdoi-chuan%2F">x</a>', /clean-URL contract.*doi-chuan\/index\.html: from \/doi-chuan\/x\/\?from=/u],
-    ["zh/doi-chuan/index.html", '<a href="/zh/doi-chuan/x/?variant=1&amp;from=%2Fzh%2Fdoi-chuan%2F">x</a>', /zh\/doi-chuan\/index\.html: from \/zh\/doi-chuan\/x\/\?variant=1&from=/u],
+    ["zh/doi-chuan/index.html", '<a href="/zh/doi-chuan/x/?v=1&amp;from=%2Fzh%2Fdoi-chuan%2F">x</a>', /zh\/doi-chuan\/index\.html: from \/zh\/doi-chuan\/x\/\?v=1&from=/u],
     ["404.html", '<a href="https://tqccl.pages.dev/doi-khac/x/?&#102;rom=%2F">x</a>', /404\.html: from https:\/\/tqccl\.pages\.dev\/doi-khac\/x\/\?from=/u],
     ["doi-chuan/index.html", '<a href="/khai-hoang/x/" rel="noopener noreferrer">x</a>', /doi-chuan\/index\.html: noreferrer \/khai-hoang\/x\//u],
+    ["doi-chuan/index.html", '<a href="/doi-khac/x/?variant=v-1">x</a>', /doi-chuan\/index\.html: variant \/doi-khac\/x\/\?variant=v-1/u],
   ]) {
     await inject(file, link);
     await assert.rejects(fixture.verify(), pattern, `${file} ${link}`);
@@ -1847,6 +1954,46 @@ test("dist verifier rejects an internal link that carries from or hides the refe
   await inject("doi-chuan/index.html", '<a href="https://example.com/?from=x" rel="noopener noreferrer" target="_blank">x</a>');
   await fixture.verify();
   await restore("doi-chuan/index.html");
+  await fixture.verify();
+});
+
+test("dist verifier pins the Đội khác variant on the detail root and accepts only the narrow variant guard in its body", async (t) => {
+  const fixture = await lookupDistFixture(t);
+  await fixture.verify();
+  const file = join(fixture.distDir, "doi-khac", LEGACY_ROUTE_SEGMENT, "index.html");
+  const html = await readFile(file, "utf8");
+  const pin = `data-legacy-variant-id="${LEGACY_VARIANT_ID}"`;
+  const guard = `<script>${LEGACY_VARIANT_GUARD_SCRIPT}</script>`;
+  const oldGuard = "<script>if (new URLSearchParams(location.search).has('variant')) document.getElementById('team-detail-body').hidden = document.getElementById('team-detail-badges').hidden = true;</script>";
+  for (const [mutated, pattern] of [
+    // Mã phương án chỉ còn trong chú thích, không trên `#team-detail-root`.
+    [html.replace(` ${pin}`, "").replace("<article", `<!-- ${pin} --><article`), /lacks its validated pin.*data-legacy-variant-id/u],
+    // Guard cũ ẩn mọi `?variant=` (kể cả mã của chính trang) thay cho guard hẹp.
+    [html.replace(guard, oldGuard), /unexpected inline scripts/u],
+    // Guard hẹp còn nhưng có thêm script ẩn thân.
+    [html.replace(guard, `${guard}${oldGuard}`), /unexpected inline scripts/u],
+    // Thiếu guard: mã lạ sẽ hiện thân dựng sẵn như thể là biến thể được xin.
+    [html.replace(guard, ""), /unexpected inline scripts/u],
+    // Tên thuộc tính khác nhưng chứa chuỗi pin: `dataset.legacyVariantId` thành undefined, guard ẩn thân cả với mã của trang.
+    [html.replace(` ${pin}`, ` data-backup-${pin}`), /lacks its validated pin.*data-legacy-variant-id/u],
+    // Guard trong chú thích hoặc thành dữ liệu (`type` không phải JavaScript): không chạy.
+    [html.replace(guard, `<!-- ${guard} -->`), /unexpected inline scripts/u],
+    [html.replace(guard, `<script type="application/json">${LEGACY_VARIANT_GUARD_SCRIPT}</script>`), /unexpected inline scripts/u],
+    // Guard cũ dưới type lạ mà trình duyệt vẫn chạy (`text/ecmascript`), cạnh guard đúng: ẩn thân cả với mã của trang.
+    [html.replace(guard, `${guard}${oldGuard.replace("<script>", '<script type="text/ecmascript">')}`), /unexpected inline scripts/u],
+    // `nomodule` làm guard đúng không chạy ở trình duyệt hiện đại: mã lạ hiện thân dựng sẵn.
+    [html.replace(guard, `<script nomodule>${LEGACY_VARIANT_GUARD_SCRIPT}</script>`), /unexpected inline scripts/u],
+    // Tên thẻ không phân biệt hoa thường: guard cũ viết hoa cạnh guard đúng vẫn chạy và ẩn thân cả với mã của trang.
+    [html.replace(guard, `${guard}${oldGuard.replaceAll("<script>", "<SCRIPT>").replaceAll("</script>", "</SCRIPT>")}`), /unexpected inline scripts/u],
+    [html.replace(guard, `${guard}${oldGuard.replaceAll("<script>", "<ScRiPt>").replaceAll("</script>", "</sCrIpT>")}`), /unexpected inline scripts/u],
+    // Thẻ đóng khác hoa thường với thẻ mở: trình duyệt vẫn đóng phần tử và chạy script.
+    [html.replace(guard, `${guard}${oldGuard.replace("</script>", "</SCRIPT>")}`), /unexpected inline scripts/u],
+  ]) {
+    assert.notEqual(mutated, html);
+    await writeFile(file, mutated);
+    await assert.rejects(fixture.verify(), pattern);
+    await writeFile(file, html);
+  }
   await fixture.verify();
 });
 
@@ -2205,7 +2352,7 @@ test("bốn trang danh sách đội dựng sẵn đội mặc định: tướng 
       assert.equal((html.match(/<h1\b/gu) ?? []).length, 1, `${where}: đúng một h1 (không tính noscript)`);
       assert.doesNotMatch(html, /<noscript>[\s\S]*?JavaScript[\s\S]*?<\/noscript>/u, `${where}: không noscript yêu cầu JavaScript`);
       // Thân mục dựng sẵn: từ thẻ mở của mount tới script nạp app.js (script bảo vệ chống nháy là con đầu của mount nên không thể cắt ở `<script` đầu tiên).
-      const section = html.match(/<section\b[^>]*id="section-[a-z-]+"[\s\S]*?(?=<script\b[^>]*\bsrc="\/js\/app\.js")/u)?.[0] ?? "";
+      const section = html.match(new RegExp(`<section\\b[^>]*id="section-[a-z-]+"[\\s\\S]*?(?=<${htmlTag("script")}\\b[^>]*\\bsrc="/js/app\\.js")`, "u"))?.[0] ?? "";
       const text = visibleText(section);
       if (entry) {
         const href = `${locale === "zh" ? "/zh" : ""}${entry.routePath}`;

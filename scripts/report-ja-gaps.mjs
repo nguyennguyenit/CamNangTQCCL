@@ -5,7 +5,7 @@
 // Không bổ sung bản dịch, chỉ báo cáo.
 //
 //   node scripts/report-ja-gaps.mjs            ghi docs/ja-gaps.md
-//   node scripts/report-ja-gaps.mjs --check    báo lỗi (exit 1) nếu docs/ja-gaps.md không khớp dữ liệu hiện tại (`npm run verify` chạy lệnh này)
+//   node scripts/report-ja-gaps.mjs --check    báo lỗi (exit 1) nếu docs/ja-gaps.md không khớp dữ liệu hiện tại (`pnpm run verify` chạy lệnh này)
 //
 // Khi branch chưa bật `ja` trong `SITE_LOCALES`, script tự chạy lại trong tiến trình con có `scripts/preview-locale-hook.mjs`
 // (nạp `js/i18n.js` với `ja`), nên báo cáo trước và sau khi bật `/ja/` là một.

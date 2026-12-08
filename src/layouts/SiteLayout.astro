@@ -6,6 +6,8 @@ import { buildDateVi } from '../lib/build-date';
 import SealMark from '../components/SealMark.astro';
 import BrandName from '../components/BrandName.astro';
 import ThemeToggle from '../components/ThemeToggle.astro';
+import DonateLinks from '../components/DonateLinks.astro';
+import { DONATE_LINKS } from '../lib/donate-links';
 import {
   COMMUNITY_LINKS,
   STATS_HREF,
@@ -207,13 +209,29 @@ const SECTION_NOSCRIPT_MESSAGE = t(
 const OG_IMAGE_PATH = '/og-image.png';
 const COMMUNITY_SECTION_LABEL = pick(locale, 'Cộng đồng', '社区', 'コミュニティ');
 const DONATE_LABEL = pick(locale, 'Ủng hộ tác giả', '支持作者', '作者を応援');
-const DONATE_LEAD = pick(
+/** Có trang ủng hộ ngoài site (src/lib/donate-links.ts) thì câu dẫn nhắc cả link; bản zh/ja đặt link trước mã QR vì VietQR chỉ dùng được với ngân hàng Việt Nam. */
+const HAS_DONATE_LINKS = DONATE_LINKS.length > 0;
+const DONATE_LINKS_FIRST = HAS_DONATE_LINKS && locale !== 'vi';
+const DONATE_LEAD = HAS_DONATE_LINKS
+  ? pick(
+      locale,
+      'Cẩm nang miễn phí cho mọi người chơi. Nếu thấy hữu ích, bạn có thể ủng hộ tác giả qua mã QR hoặc các trang bên dưới — cảm ơn bạn rất nhiều!',
+      '本手册对所有玩家免费开放。如果觉得有帮助，欢迎通过下方的链接或二维码支持作者——非常感谢！',
+      'この手帳はすべてのプレイヤーに無料で公開しています。役に立ったと感じたら、下のリンクや QR コードから作者を応援していただけると嬉しいです。ありがとうございます！',
+    )
+  : pick(
+      locale,
+      'Cẩm nang miễn phí cho mọi người chơi. Nếu thấy hữu ích, bạn có thể ủng hộ tác giả qua mã QR dưới đây — cảm ơn bạn rất nhiều!',
+      '本手册对所有玩家免费开放。如果觉得有帮助，欢迎扫描下方二维码支持作者——非常感谢！',
+      'この手帳はすべてのプレイヤーに無料で公開しています。役に立ったと感じたら、下の QR コードから作者を応援していただけると嬉しいです。ありがとうございます！',
+    );
+/** Mã là VietQR (ngân hàng/ví Việt Nam): bản zh/ja nói rõ để người đọc ở nước ngoài không quét bằng app nước mình. */
+const DONATE_NOTE = pick(
   locale,
-  'Cẩm nang miễn phí cho mọi người chơi. Nếu thấy hữu ích, bạn có thể ủng hộ tác giả qua mã QR dưới đây — cảm ơn bạn rất nhiều!',
-  '本手册对所有玩家免费开放。如果觉得有帮助，欢迎扫描下方二维码支持作者——非常感谢！',
-  'この手帳はすべてのプレイヤーに無料で公開しています。役に立ったと感じたら、下の QR コードから作者を応援していただけると嬉しいです。ありがとうございます！',
+  'Quét mã bằng ứng dụng thanh toán trên điện thoại.',
+  '此二维码为越南 VietQR，请使用越南的银行或电子钱包应用扫码。',
+  'この QR コードはベトナムの VietQR です。ベトナムの銀行アプリまたは電子ウォレットで読み取ってください。',
 );
-const DONATE_NOTE = pick(locale, 'Quét mã bằng ứng dụng thanh toán trên điện thoại.', '请使用手机上的支付应用扫码。', 'スマートフォンの決済アプリで QR コードを読み取ってください。');
 const DONATE_QR_ALT = pick(locale, 'Mã QR ủng hộ tác giả Cẩm Nang TQCCL', '支持《三国志战略版攻略手册》作者的收款二维码', '『三國志 真戦 攻略手帳』の作者を応援する QR コード');
 const DONATE_CLOSE_LABEL = pick(locale, 'Đóng', '关闭', '閉じる');
 const DONATE_QR_PATH = '/donate-qr.png';
@@ -338,13 +356,15 @@ type Entry = {label: string; href: string; description?: string; id?: string; cu
 type MenuSection = {title?: string; titleHref?: string; titleCurrent?: boolean; titleBadge?: boolean; entries: Entry[]; twoColumn?: boolean; layout?: 'tiles' | 'chips' | 'rows' | 'links'};
 /** `split`: panel 2 cột — nhóm đầu chiếm cột trái, các nhóm sau xếp chồng ở cột phải (menu Game). */
 type Menu = {key: string; label: string; width: number; beta?: boolean; split?: boolean; active?: boolean; sections: MenuSection[]};
-/** `external` = mở tab mới (http/https); `offsite` = đi khỏi site (http/https/mailto) nên cần chỉ báo ↗. */
+/** Link ngoài giữ nguyên; đường dẫn trong site (CSKH → `/lien-he/`) theo ngôn ngữ trang. */
+const siteLinkHref = (group: SiteLink): string => (group.external ? group.href : href(group.href));
+/** `external` = mở tab mới (http/https); `offsite` = đi khỏi site nên cần chỉ báo ↗. */
 const external = (group: SiteLink): Entry => ({
   label: localizedLinkLabel(group, locale),
-  href: group.href,
+  href: siteLinkHref(group),
   description: localizedLinkDescription(group, locale),
   external: group.external,
-  offsite: group.external || group.href.startsWith('mailto:'),
+  offsite: group.external,
 });
 /** Menu Game: link chính thức (kèm mô tả) bên trái; cộng đồng và tải game là dòng gọn chỉ có nhãn bên phải. */
 const withoutDescription = (entry: Entry): Entry => ({...entry, description: undefined});
@@ -732,7 +752,7 @@ const lookupJaPinValue = tacticDisplayJson ? pick(locale, null, null, await look
         <div id="footer-game-links" class="footer-game-links">
           <ul class="footer-game-list">
             {OFFICIAL_LINKS.map((entry) => (
-              <li><a class="footer-link" href={entry.href} target={entry.external ? '_blank' : null} rel={entry.external ? EXTERNAL_REL : null}>{localizedLinkLabel(entry, locale)}<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"></path><path d="M20 4l-9 9"></path></svg>{entry.external ? <span class="visually-hidden">{NEW_TAB_LABEL}</span> : null}</a></li>
+              <li><a class="footer-link" href={siteLinkHref(entry)} target={entry.external ? '_blank' : null} rel={entry.external ? EXTERNAL_REL : null}>{localizedLinkLabel(entry, locale)}{entry.external ? <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"></path><path d="M20 4l-9 9"></path></svg> : null}{entry.external ? <span class="visually-hidden">{NEW_TAB_LABEL}</span> : null}</a></li>
             ))}
             <li><a class="footer-link" href={href(DOWNLOAD_HREF)}>{DOWNLOAD_TITLE}</a></li>
           </ul>
@@ -758,6 +778,7 @@ const lookupJaPinValue = tacticDisplayJson ? pick(locale, null, null, await look
         <span class="seal seal-donate" aria-hidden="true"><SealMark /></span>
         <h2 id="donate-dialog-title" class="donate-dialog-title">{DONATE_LABEL}</h2>
         <p class="donate-dialog-lead">{DONATE_LEAD}</p>
+        {DONATE_LINKS_FIRST && <DonateLinks locale={locale} newTabLabel={NEW_TAB_LABEL} />}
         <figure class="donate-dialog-payment">
           <img class="donate-dialog-qr" src={DONATE_QR_PATH} alt={DONATE_QR_ALT} loading="lazy" decoding="async" />
           <figcaption class="donate-dialog-recipient">
@@ -766,6 +787,7 @@ const lookupJaPinValue = tacticDisplayJson ? pick(locale, null, null, await look
           </figcaption>
         </figure>
         <p class="donate-dialog-note">{DONATE_NOTE}</p>
+        {!DONATE_LINKS_FIRST && <DonateLinks locale={locale} newTabLabel={NEW_TAB_LABEL} />}
       </div>
     </dialog>
 

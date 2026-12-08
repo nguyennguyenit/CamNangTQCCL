@@ -21,7 +21,7 @@ user to choose.
 
 ## CLI fallback (same handlers, same JSON)
 
-`cd mcp-worker && npm run cli -- <alias> --input '<json>'`
+`cd mcp-worker && pnpm run cli <alias> --input '<json>'`
 
 | Tool | Alias |
 | --- | --- |

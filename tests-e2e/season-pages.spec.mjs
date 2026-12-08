@@ -52,6 +52,22 @@ test('bộ lọc ?season= của /doi-chuan/ giữ nguyên: chọn mùa cũ hiệ
   await expect(section.locator('.reference-count')).toContainText(String(rows.length));
 });
 
+test('mùa hiện tại trả 200, ở lại đúng URL, canonical tự trỏ và khác hub', async ({ page }) => {
+  for (const path of ['/doi-chuan/pk-s27/', '/zh/doi-chuan/pk-s27/', '/ja/doi-chuan/pk-s27/']) {
+    const response = await page.goto(path);
+    expect(response?.status(), path).toBe(200);
+    await expect(page).toHaveURL(new RegExp(`${path.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')}$`, 'u'));
+    await expect(page.locator('h1')).toHaveCount(1);
+    await expect(page.locator('h1')).toContainText('PK-S27');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://tqccl.com${path}`);
+    await expect(page.locator('#section-team-chuan')).toHaveCount(0);
+  }
+  const list = await page.goto('/doi-chuan/');
+  expect(list?.status()).toBe(200);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://tqccl.com/doi-chuan/');
+  await expect(page.locator('[data-other-seasons] a[href="/doi-chuan/pk-s27/"]')).toHaveCount(1);
+});
+
 test('zh: trang mùa và khối "其他赛季" không lẫn chữ Việt', async ({ page }) => {
   const only = async (selector) => {
     const text = await page.locator(selector).evaluateAll((roots) => roots.map((node) => {
