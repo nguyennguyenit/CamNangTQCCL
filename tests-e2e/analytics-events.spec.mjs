@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { dataLayerEntries, PRODUCTION_ORIGIN, routeProductionHost, seedConsent } from './helpers/production-host.mjs';
 import { gotoBooted } from './helpers/boot.mjs';
+import { TURNSTILE_STUB, WORKER_ROUTE, analyzeFixture, editorCell, transparentPng } from './helpers/analyze-fixture.mjs';
+import { readFileSync } from 'node:fs';
+import { buildSeasonCandidates } from '../js/roster-season-candidates.js';
 import { DONATE_LINKS } from '../src/lib/donate-links.ts';
 
 /**
@@ -59,6 +62,67 @@ test('hộp thoại Góp ý và Ủng hộ mở thì báo feedback.open / feedba
   await expectNoPii(page);
 });
 
+test('Soi đội: scan_team báo submit khi Worker trả kết quả hợp lệ và confirm kèm mùa khi đối chiếu (#159)', async ({ page, context, baseURL }) => {
+  await page.route('https://challenges.cloudflare.com/**', (route) => route.fulfill({ contentType: 'application/javascript', body: TURNSTILE_STUB }));
+  await page.route('**/api/scan-stats', (route) => route.fulfill({ status: 201, json: { ok: true } }));
+  await openProductionHost(page, context, baseURL, '/soi-doi-tu-anh/');
+  const fixture = await analyzeFixture(page);
+  await page.route(WORKER_ROUTE, (route) => route.fulfill({ json: { screen: 'teamDetail', sides: [{ side: 'left', heroes: fixture.reads }] } }));
+  expect(await eventsNamed(page, 'scan_team')).toEqual([]);
+
+  const section = page.locator('#section-analyze');
+  await section.locator('input[type=file]').setInputFiles({ name: 'doi-hinh.png', mimeType: 'image/png', buffer: transparentPng });
+  await section.getByRole('button', { name: 'Soi đội', exact: true }).click();
+  await expect(section.locator('.ana-editor')).toBeVisible();
+  expect(await eventsNamed(page, 'scan_team')).toEqual([{ name: 'scan_team', params: { step: 'submit' } }]);
+
+  // Hai ô cần xác nhận (một tướng không chắc, một chiến pháp không rõ) rồi mới đối chiếu được.
+  const unsureCell = editorCell(section, fixture.unsureIndex, 0);
+  await unsureCell.getByRole('button', { name: fixture.labels[fixture.unsureIndex][0], exact: true }).click();
+  const unknownCell = editorCell(section, 0, 2);
+  await unknownCell.locator('input').fill(fixture.labels[0][2]);
+  await unknownCell.locator('input').press('Tab');
+  const compare = section.getByRole('button', { name: 'Đối chiếu', exact: true });
+  await expect(compare).toBeEnabled();
+  await compare.click();
+  await expect(section.locator('.ana-group-standard .ana-team-row').first()).toBeVisible();
+  expect(await eventsNamed(page, 'scan_team')).toEqual([
+    { name: 'scan_team', params: { step: 'submit' } },
+    { name: 'scan_team', params: { step: 'confirm', season: fixture.season } },
+  ]);
+  await expectNoPii(page);
+});
+
+test('Gợi ý đội: suggest_teams chỉ báo khi người dùng bấm Gợi ý, kèm mùa và số đội gợi ý (#159)', async ({ page, context, baseURL }) => {
+  // Kho đã xác nhận: đủ tướng và chiến pháp của một Đội chuẩn mùa mặc định, nên có ít nhất một đội gợi ý.
+  const read = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
+  const { generationId } = read('src/data/recommended-reference/current.json');
+  const { records } = read(`src/data/recommended-reference/${generationId}/index.json`);
+  const { defaultSourceSeasonId } = read(`src/data/recommended-reference/${generationId}/seasons.json`);
+  const season = buildSeasonCandidates(records, defaultSourceSeasonId, { heroesDict: read('data/heroes-dict.json'), tacticsDict: read('data/tactics.json') });
+  const team = season.teams.find((item) => item.heroes.length === 3 && item.heroes.every((hero) => !hero.name.includes('/')));
+  expect(team, 'cần một Đội chuẩn 3 tướng của mùa mặc định').toBeTruthy();
+  const heroes = team.heroes.map((hero) => hero.name);
+  const tactics = team.heroes.flatMap((hero) => hero.tactics.filter((tactic) => !tactic.unresolved).map((tactic) => tactic.name));
+  await context.addInitScript((state) => {
+    if (localStorage.getItem('tqccl.rosterRecommend.scanState.v1') === null) localStorage.setItem('tqccl.rosterRecommend.scanState.v1', JSON.stringify(state));
+  }, { ownedHeroes: heroes.map((name) => ({ name })), ownedTactics: tactics.map((name) => ({ name })), lockedTeams: [], confirmed: true, updatedAt: '2026-11-18T00:00:00.000Z' });
+  await openProductionHost(page, context, baseURL, '/goi-y-doi-tu-kho/');
+  const section = page.locator('#section-roster-recommend');
+  await expect(section.getByLabel('Mùa bạn đang chơi')).toBeEnabled();
+  expect(await eventsNamed(page, 'suggest_teams')).toEqual([]);
+
+  await section.getByRole('button', { name: 'Gợi ý 5 đội', exact: true }).click();
+  await expect(section.locator('#roster-list-title')).toBeVisible();
+  const events = await eventsNamed(page, 'suggest_teams');
+  expect(events).toHaveLength(1);
+  expect(events[0].params.season).toBe(await section.getByLabel('Mùa bạn đang chơi').inputValue());
+  expect(Number.isInteger(events[0].params.team_count)).toBe(true);
+  expect(events[0].params.team_count).toBeGreaterThanOrEqual(0);
+  expect(Object.keys(events[0].params).sort()).toEqual(['season', 'team_count']);
+  await expectNoPii(page);
+});
+
 test('bấm link trang ủng hộ ngoài site báo feedback.donate_link kèm nền tảng', async ({ page, context, baseURL }) => {
   test.skip(DONATE_LINKS.length === 0, 'Chưa khai báo link Ko-fi/Zypage trong src/lib/donate-links.ts');
   await openProductionHost(page, context, baseURL, '/tra-cuu/tuong/');
@@ -100,6 +164,22 @@ test('Tra cứu: search chỉ báo một lần sau khi ngừng gõ, select_conte
   await expectNoPii(page);
 });
 
+test('js/analytics.js bị trình chặn chặn: module lõi vẫn nạp, trang vẫn dùng được, không lỗi trang (#159)', async ({ page, context, baseURL }) => {
+  await routeProductionHost(context, baseURL);
+  await seedConsent(context, 'denied');
+  // Route khai sau thắng route của host sản xuất: giả trình chặn chặn đúng file đo lường.
+  await context.route('**/js/analytics.js', (route) => route.abort('blockedbyclient'));
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await gotoBooted(page, `${PRODUCTION_ORIGIN}/doi-chuan/`);
+  const section = page.locator('#section-team-chuan');
+  await expect(section.locator('.reference-team-card').first()).toBeVisible();
+  await section.locator('.view-btn-luoi').click();
+  await expect(page).toHaveURL(/[?&]view=luoi/u);
+  expect(await eventsNamed(page, 'filter_change')).toEqual([]);
+  expect(pageErrors).toEqual([]);
+});
+
 test('/doi-chuan/: filter_change chỉ báo khi người dùng đổi mùa, kiểu hiển thị, chip; không báo lúc tải trang', async ({ page, context, baseURL }) => {
   await openProductionHost(page, context, baseURL, '/doi-chuan/');
   const section = page.locator('#section-team-chuan');
@@ -123,11 +203,18 @@ test('/doi-chuan/: filter_change chỉ báo khi người dùng đổi mùa, ki�
   await expect(page).toHaveURL(new RegExp(`[?&]season=${other}`, 'u'));
   expect((await eventsNamed(page, 'filter_change')).at(-1)).toEqual({ name: 'filter_change', params: { filter: 'season', filter_value: other } });
 
-  // Chip facet (không tính chip lọc theo kho).
-  await section.locator('.fchip:not(.roster-chip)').first().click();
+  // Chip facet (không tính chip lọc theo kho): bật rồi tắt cùng chip báo `action` add rồi remove (#159).
+  const chip = section.locator('.fchip:not(.roster-chip)').first();
+  const focusKey = await chip.getAttribute('data-focus-key');
+  await chip.click();
   const facet = (await eventsNamed(page, 'filter_change')).at(-1);
   expect(facet.params.filter).toBe('facet');
   expect(facet.params.filter_value).toMatch(/^(faction|unit|tier|subcategory|source):.+/u);
+  expect(facet.params.action).toBe('add');
   expect(await eventsNamed(page, 'filter_change')).toHaveLength(3);
+  await section.locator(`.fchip[data-focus-key="${focusKey}"]`).click();
+  const off = (await eventsNamed(page, 'filter_change')).at(-1);
+  expect(off.params).toEqual({ ...facet.params, action: 'remove' });
+  expect(await eventsNamed(page, 'filter_change')).toHaveLength(4);
   await expectNoPii(page);
 });
