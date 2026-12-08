@@ -1,5 +1,9 @@
 # Project Changelog
 
+## 2026-12-04 (Nhật ký quản trị: pageSize từ worker, #148)
+
+- Changed: `GET /api/admin/audit` trả `pageSize` (đúng `PAGE_SIZE` của `community-worker`). Khu Nhật ký hiện "mỗi lần tải N mục" theo field đó; worker cũ chưa trả field thì nhãn không kèm số. Không còn câu chép tay "20 mục" ở client. Deploy worker làm riêng.
+
 ## 2026-12-03 (Ủng hộ tác giả: thêm Ko-fi và Zypage cho người đọc ở nước ngoài)
 
 - Added: hộp thoại "Ủng hộ tác giả" ở footer có thêm link tới trang Ko-fi (PayPal, thẻ quốc tế) và Zypage (VietQR, MoMo, PayPal), mở tab mới. Link khai báo ở [`src/lib/donate-links.ts`](../src/lib/donate-links.ts); link trống hoặc sai host (`ko-fi.com`, `zypage.com`) thì mục đó không hiện, và khi chưa có link nào thì hộp thoại giữ nguyên như cũ (chỉ QR). Bản vi đặt link sau mã VietQR, bản zh/ja đặt trước vì khoảng một nửa lượt nhấp đến từ Nhật, Đài Loan, Hong Kong (lý do chọn nền tảng: `plans/reports/261203-2120-research-ung-ho-tu-nuoc-ngoai.md`).
