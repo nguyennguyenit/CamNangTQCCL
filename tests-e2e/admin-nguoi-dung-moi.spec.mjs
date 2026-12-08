@@ -88,7 +88,8 @@ test.describe("nhật ký theo múi giờ Asia/Saigon", () => {
     ]);
     // Đầu nhóm là tiêu đề h3 gắn nhãn cho danh sách của nhóm.
     await expect(panel.getByRole("list", { name: "Hôm qua · 10 thg 11, 2026" }).getByRole("listitem")).toHaveCount(1);
-    await expect(panel.getByRole("status").filter({ hasText: "mới nhất lên trước" })).toContainText("Tất cả hành động");
+    // Mock không gửi pageSize (worker cũ): nhãn không bịa số 20.
+    await expect(panel.getByRole("status").filter({ hasText: "mới nhất lên trước" })).toHaveText("Tất cả hành động · mới nhất lên trước · mỗi lần tải");
 
     // Dòng khoá: icon + nhãn, đối tượng mono, thời hạn, lý do, người làm (tên · vai trò · email che), deploy chưa rõ.
     const ban = panel.locator(".adm-audit").filter({ hasText: "Khoá tài khoản" });
@@ -120,8 +121,22 @@ test.describe("nhật ký theo múi giờ Asia/Saigon", () => {
     // Đổi bộ lọc: tải lại từ đầu (không cursor), dòng tóm tắt theo hành động đã chọn.
     await panel.getByLabel("Hành động").selectOption("user.ban");
     await expect.poll(() => queries.at(-1)).toEqual({ action: "user.ban" });
-    await expect(panel.getByRole("status").filter({ hasText: "mới nhất lên trước" })).toContainText("Khoá tài khoản");
+    await expect(panel.getByRole("status").filter({ hasText: "mới nhất lên trước" })).toHaveText("Khoá tài khoản · mới nhất lên trước · mỗi lần tải");
   });
+});
+
+test("nhãn mỗi lần tải lấy pageSize của response", async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  await mockCommunityApi(page, { user: ADMIN });
+  await page.route((url) => url.pathname === "/api/admin/audit", (route) => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ items: PAGE_1, nextCursor: null, pageSize: 7 }),
+  }));
+  await page.goto("/quan-tri/#nhat-ky");
+  const panel = page.getByRole("region", { name: "Nhật ký", exact: true });
+  await expect(panel.locator(".adm-audit").first()).toBeVisible();
+  await expect(panel.getByRole("status").filter({ hasText: "mới nhất lên trước" })).toHaveText("Tất cả hành động · mới nhất lên trước · mỗi lần tải 7 mục");
 });
 
 test.describe("nhật ký theo múi giờ UTC", () => {

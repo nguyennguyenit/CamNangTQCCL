@@ -65,6 +65,9 @@
 /mien-tru-trach-nhiem/*
   Cache-Control: public, max-age=0, must-revalidate
 
+/lien-he/*
+  Cache-Control: public, max-age=0, must-revalidate
+
 /bai-viet/*
   Cache-Control: public, max-age=0, must-revalidate
 

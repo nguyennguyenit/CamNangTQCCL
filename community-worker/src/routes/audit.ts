@@ -58,5 +58,6 @@ audit.get("/api/admin/audit", async (c) => {
     .bind(...binds, PAGE_SIZE + 1)
     .all<AuditRow>();
   const { rows, nextCursor } = paginate(results, PAGE_SIZE);
-  return c.json({ items: rows.map(toAuditItem), nextCursor });
+  // pageSize: client hiện "mỗi lần tải N mục" theo đúng giới hạn này, không chép tay. Worker cũ chưa trả field thì client bỏ số.
+  return c.json({ items: rows.map(toAuditItem), nextCursor, pageSize: PAGE_SIZE });
 });

@@ -504,7 +504,7 @@ UI_LITERAL_OBLIGATIONS = (
     ("ui:official-links/tu-cach-tro-ve", "label", "Tra xem tư cách trở về", "src/lib/official-links.ts", "OFFICIAL_LINKS", "static", "authored-vi"),
     ("ui:official-links/tu-cach-tro-ve", "description", "Dành cho người chơi quay lại", "src/lib/official-links.ts", "OFFICIAL_LINKS", "static", "authored-vi"),
     ("ui:official-links/cskh", "label", "Chăm sóc khách hàng", "src/lib/official-links.ts", "OFFICIAL_LINKS", "static", "authored-vi"),
-    ("ui:official-links/cskh", "description", "s3g.service@thienthuonghoa.com", "src/lib/official-links.ts", "OFFICIAL_LINKS", "static", "authored-vi"),
+    ("ui:official-links/cskh", "description", "Cách liên hệ CSKH nhà phát hành", "src/lib/official-links.ts", "OFFICIAL_LINKS", "static", "authored-vi"),
     ("ui:official-links/fanpage-facebook", "label", "Fanpage Facebook", "src/lib/official-links.ts", "OFFICIAL_LINKS", "static", "authored-vi"),
     ("ui:official-links/nhom-facebook", "label", "Nhóm Facebook", "src/lib/official-links.ts", "OFFICIAL_LINKS", "static", "authored-vi"),
     ("ui:official-links/youtube", "label", "YouTube", "src/lib/official-links.ts", "OFFICIAL_LINKS", "static", "authored-vi"),
