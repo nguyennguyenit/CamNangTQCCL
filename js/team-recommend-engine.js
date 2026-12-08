@@ -179,6 +179,9 @@ export function normalizeTeamCandidate(
     return seasonContext ? { ...slot, slotId: `slot:${key}:${index}` } : slot;
   });
   const redCopyScore = redStarBonus(heroSlots, redByHero);
+  const slots = tacticSlots(team, heroSlots, tacticIdOf, minTacticsPerHero);
+  // Ô không kiểm được (tên chưa đối chiếu, hoặc ô nguồn chưa đọc được): đội càng nhiều ô này càng xếp sau.
+  const unresolvedCount = slots.filter((slot) => slot.unresolved).length;
   return {
     team,
     ...(seasonContext ? { candidateKey: key, configId: team.configId, seasonContext } : {}),
@@ -186,22 +189,27 @@ export function normalizeTeamCandidate(
     tierRankings: [...rankings],
     heroSlots,
     requiredHeroes: heroSlots.map((slot) => slot.alternatives[0].displayName),
-    tacticSlots: tacticSlots(team, heroSlots, tacticIdOf, minTacticsPerHero),
+    tacticSlots: slots,
     redCopyScore,
-    rankingTuple: [TIER_RANK.get(tier) ?? Number.MAX_SAFE_INTEGER, -redCopyScore, String(key || "")],
+    unresolvedCount,
+    rankingTuple: [TIER_RANK.get(tier) ?? Number.MAX_SAFE_INTEGER, unresolvedCount, -redCopyScore, String(key || "")],
   };
 }
 
 /**
- * "Nhiều hột" (`redStars`) xếp số hột đỏ trước bậc; "Meta" giữ bậc trước, hột chỉ để phân định.
+ * "Nhiều hột" (`redStars`) xếp đội ít ô chưa kiểm được trước, rồi số hột đỏ, rồi bậc: đội thiếu ô (ví dụ đội YouTube
+ * chưa đọc được chiến pháp) cần ít món hơn nên không được chiếm chỗ của đội đủ chiến pháp. "Meta" giữ bậc trước, rồi
+ * số ô chưa kiểm được; hột chỉ để phân định.
  * Bản đã thay (`substituted`, món bù do người dùng chọn) xếp sau đội cùng bậc không bị thay.
+ * fullBox Nhiều hột còn tối đa số đội đủ chiến pháp trước số đội (xem `portfolioIsBetter` trong `searchPortfolio`).
  */
 function compareCandidates(a, b, mode) {
   const tier = (TIER_RANK.get(a.tier) ?? Number.MAX_SAFE_INTEGER) - (TIER_RANK.get(b.tier) ?? Number.MAX_SAFE_INTEGER);
+  const unresolved = a.unresolvedCount - b.unresolvedCount;
   const substituted = Number(a.substituted === true) - Number(b.substituted === true);
   const red = b.redCopyScore - a.redCopyScore;
   return (
-    (mode === "redStars" ? red || tier || substituted : tier || substituted || red) ||
+    (mode === "redStars" ? unresolved || red || tier || substituted : tier || unresolved || substituted || red) ||
     (a.seasonContext ? compareSeasonIds(a.candidateKey, b.candidateKey) : String(a.team.id || "").localeCompare(String(b.team.id || "")))
   );
 }
@@ -420,8 +428,10 @@ function makeEntry(candidate, heroUse, tacticUse, experimentalUntiered) {
     originalTier: candidate.tier,
     experimentalUntiered: experimentalUntiered === true && candidate.tier === "",
     source: "team",
-    // Bản đã thay xếp sau đội cùng bậc không bị thay (phần tử 1 của tuple).
-    rankingTuple: [tierRank, substitutions.length > 0 ? 1 : 0, ...rest],
+    redCopyScore: candidate.redCopyScore,
+    unresolvedCount: candidate.unresolvedCount,
+    // Cùng thứ tự với `compareCandidates` (Meta): bậc, số ô chưa kiểm được, bản đã thay, hột, khóa đội.
+    rankingTuple: [tierRank, candidate.unresolvedCount, substitutions.length > 0 ? 1 : 0, ...rest.slice(1)],
   };
 }
 
@@ -566,17 +576,19 @@ function searchPortfolio(
   const topCount = metaObjective ? candidates.filter((candidate) => TOP_TIERS.has(candidate.tier)).length : 0;
   const limited = candidates.slice(0, Math.max(poolLimit, topCount));
   // Cận trên cho mục tiêu meta, tính từ vị trí `index` trở đi: số đội T0/T0.5, số đội T0, điểm nguồn lớn nhất,
-  // hột lớn nhất của một đội còn lại.
+  // hột lớn nhất của một đội còn lại; cho fullBox Nhiều hột: số đội đủ chiến pháp còn lại.
   const topFrom = new Array(limited.length + 1).fill(0);
   const t0From = new Array(limited.length + 1).fill(0);
   const scoreMaxFrom = new Array(limited.length + 1).fill(0);
   const redMaxFrom = new Array(limited.length + 1).fill(0);
+  const completeFrom = new Array(limited.length + 1).fill(0);
   for (let index = limited.length - 1; index >= 0; index--) {
     const candidate = limited[index];
     topFrom[index] = topFrom[index + 1] + Number(TOP_TIERS.has(candidate.tier));
     t0From[index] = t0From[index + 1] + Number(candidate.tier === "T0");
     scoreMaxFrom[index] = Math.max(scoreMaxFrom[index + 1], Number.isFinite(candidate.team?.score) ? candidate.team.score : 0);
     redMaxFrom[index] = Math.max(redMaxFrom[index + 1], candidate.redCopyScore || 0);
+    completeFrom[index] = completeFrom[index + 1] + Number(isComplete(candidate));
   }
 
   function compareTuple(left, right) {
@@ -596,13 +608,21 @@ function searchPortfolio(
     // Meta: chỉ nhận danh sách hơn hẳn theo khóa; hòa thì giữ danh sách tìm thấy trước (ưu tiên đội xếp trên,
     // đầu tiên là kết quả tham lam), nên kết quả xác định.
     if (metaObjective) return compareMetaKeys(metaKey(portfolio), metaKey(currentBest)) > 0;
+    if (mode === "redStars") {
+      // Nhiều hột: số đội đủ chiến pháp (không còn ô chưa kiểm được) thắng trước cả số đội, nên đội thiếu ô không bao
+      // giờ đẩy đội đủ ra, kể cả khi đổi một lấy nhiều.
+      const complete = completeCount(portfolio) - completeCount(currentBest);
+      if (complete !== 0) return complete > 0;
+    }
     if (portfolio.length !== currentBest.length) {
       return portfolio.length > currentBest.length;
     }
     if (mode === "redStars") {
-      // rankingTuple[2] = -redCopyScore của đội (xem normalizeTeamCandidate/makeEntry); đội khóa không tính.
-      const redTotal = (entries) => entries.reduce((sum, entry) => sum - (entry.locked ? 0 : entry.rankingTuple[2]), 0);
-      const difference = redTotal(portfolio) - redTotal(currentBest);
+      // Đội khóa không tính. Ít ô chưa kiểm được hơn thắng trước khi so hột.
+      const total = (entries, field) => entries.reduce((sum, entry) => sum + (entry.locked ? 0 : entry[field] || 0), 0);
+      const unresolved = total(currentBest, "unresolvedCount") - total(portfolio, "unresolvedCount");
+      if (unresolved !== 0) return unresolved > 0;
+      const difference = total(portfolio, "redCopyScore") - total(currentBest, "redCopyScore");
       if (difference !== 0) return difference > 0;
     }
     const tuples = portfolio
@@ -634,6 +654,19 @@ function searchPortfolio(
     return compareMetaKeys(bound, bestKey) <= 0;
   }
 
+  /**
+   * Cắt nhánh fullBox (không phải meta): mọi cách đi tiếp đều thua nghiệm tốt nhất. Nhiều hột so số đội đủ chiến pháp
+   * trước số đội (xem `portfolioIsBetter`), nên chỉ cắt khi cận số đội đủ không vượt và cận số đội không tới được.
+   */
+  function fullBoxBoundNotAboveBest(index, portfolio) {
+    const remaining = limited.length - index;
+    if (mode !== "redStars") return portfolio.length + remaining < best.length;
+    const slots = Math.min(Math.max(0, maxTeams - portfolio.length), remaining);
+    const completeBound = completeCount(portfolio) + Math.min(slots, completeFrom[index]);
+    const bestComplete = completeCount(best);
+    return completeBound < bestComplete || (completeBound === bestComplete && portfolio.length + slots < best.length);
+  }
+
   function visit(index, portfolio, usedHeroes, usedTactics) {
     if (capped) return;
     // `searched` đếm số nút đã duyệt thật, nên không vượt `nodeLimit`.
@@ -649,7 +682,7 @@ function searchPortfolio(
       }
       return;
     }
-    if (portfolio.length + limited.length - index < best.length && !metaObjective) return;
+    if (!metaObjective && fullBoxBoundNotAboveBest(index, portfolio)) return;
     if (metaObjective && metaBoundNotAboveBest(index, portfolio)) return;
 
     const alreadySelected = limited[index].seasonContext && portfolio.some((entry) => entry.team.id === limited[index].team.id);
@@ -692,6 +725,11 @@ function searchPortfolio(
   return { portfolio: best.slice(0, maxTeams), searched, capped, poolTruncated: outside.length > 0 };
 }
 
+/** Đội đủ chiến pháp: không còn ô chưa kiểm được. Đội khóa không tính (giống nhau ở mọi danh sách cùng seed). */
+const isComplete = (entry) => !entry.locked && (entry.unresolvedCount || 0) === 0;
+
+const completeCount = (portfolio) => portfolio.reduce((count, entry) => count + Number(isComplete(entry)), 0);
+
 /**
  * Khóa mục tiêu meta của một danh sách đội, so theo thứ tự (lớn hơn là tốt hơn): số đội T0 + T0.5, số đội T0,
  * số đội, tổng điểm nguồn (`team.score`, chỉ đội chưa thay món), tổng hột đỏ. Đội đã khóa không có bậc nên chỉ
@@ -708,8 +746,7 @@ function metaKey(portfolio) {
     if (entry.tier === "T0") t0++;
     const modified = entry.variantUnrated === true || (entry.usedAlternatives || []).length > 0;
     if (!modified && Number.isFinite(entry.team?.score)) score += entry.team.score;
-    // rankingTuple[2] = -redCopyScore (xem normalizeTeamCandidate/makeEntry).
-    red -= entry.rankingTuple?.[2] ?? 0;
+    red += entry.redCopyScore || 0;
   }
   return [top, t0, portfolio.length, score, red];
 }

@@ -908,6 +908,8 @@ UI_LITERAL_OBLIGATIONS = (
     ("ui:roster/season-unavailable", "error", "Không tải được đội chuẩn theo mùa. Gợi ý tạm dùng đội cũ để tham khảo.", "js/roster-recommend-ui.js", "initRosterRecommend", "error", "authored-vi"),
     ("ui:roster/legacy-badge", "label", "Tham khảo – đội cũ", "js/roster-recommend-ui.js", "renderRecommendation", "data", "authored-vi"),
     ("ui:roster/legacy-note", "note", "Mùa đang chọn chưa đủ đội xây được từ kho: đội cũ được thêm để tham khảo, xếp sau đội của mùa.", "js/roster-recommend-ui.js", "renderRecommendation", "success", "authored-vi"),
+    ("ui:roster/tactic-unread", "label", 'L("chưa đọc được từ nguồn", "来源未能识别", "出典から読み取れず")', "js/roster-recommend-ui.js", "unresolvedTacticLabel", "data", "authored-vi"),
+    ("ui:roster/tactic-unread-note", "note", "ô chiến pháp chưa đọc được từ nguồn.", "js/roster-recommend-ui.js", "unresolvedTacticsNote", "data", "authored-vi"),
     ("ui:roster/clear-override", "action", "Bỏ món thay", "js/roster-recommend-ui.js", "renderRecommendation", "success", "authored-vi"),
     ("ui:roster/idle-override", "note", "Món bù đã chọn cho ${team.name} chưa đưa đội vào danh sách.", "js/roster-recommend-ui.js", "renderRecommendation", "conflict", "authored-vi"),
     ("ui:roster/missing-heading", "heading", "Thiếu món", "js/roster-recommend-ui.js", "renderRecommendation", "conflict", "authored-vi"),
