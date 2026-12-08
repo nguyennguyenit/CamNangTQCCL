@@ -835,32 +835,50 @@ test("setConsent ghi hỏng (quota) nhưng đọc được: lựa chọn giữ t
   assert.equal(stale.win[CONSENT_STATE_PROPERTY], "denied");
 });
 
+/** Chạy `run(clock)` với `Date.now` giả chung cho mọi tab (như đồng hồ hệ điều hành); `clock.now` tiến tay. */
+function withClock(start, run) {
+  const realNow = Date.now;
+  const clock = { now: start };
+  Date.now = () => clock.now;
+  try {
+    return run(clock);
+  } finally {
+    Date.now = realNow;
+  }
+}
+
 test("so-rồi-xoá theo nội dung: lựa chọn tab khác ghi chen không bị xoá dù `at` lớn hơn `now` đã chụp", () => {
   const expired = JSON.stringify({ v: 1, choice: "granted", at: NOW - CONSENT_TTL_MS - 1 });
   const starts = [["bản ghi hết hạn", expired, null], ["khóa trống khi gtag đang granted", null, "granted"], ["dữ liệu hỏng khi gtag đang granted", "{hỏng", "granted"]];
   for (const [label, stored, applied] of starts) {
     for (const fresh of ["granted", "denied"]) {
-      // Tab kia ghi bằng đồng hồ của nó, sau khi tab này đã chụp `now`: `at` có thể bằng, lớn hơn 1 ms hay lớn hơn hẳn.
+      // Tab kia ghi bằng cùng đồng hồ, sau khi tab này đã chụp `now`: đồng hồ đã tiến tới `at` của bản ghi (bằng, hơn 1 ms
+      // hay hơn hẳn `now` đã chụp), nên bản ghi không ở tương lai so với lần đọc lại.
       for (const offset of [0, 1, 1000]) {
         const name = `${label}/${fresh}/at=now+${offset}`;
-        const page = fakeWindow("https://tqccl.com/tra-cuu/tuong/", { gtag: true, stored, applied, cookies: { _ga: "GA1.1.1.2" } });
-        const freshRaw = JSON.stringify({ v: 1, choice: fresh, at: NOW + offset });
-        const getItem = page.win.localStorage.getItem;
-        let reads = 0;
-        page.win.localStorage.getItem = (key) => {
-          const value = getItem(key);
-          if ((reads += 1) === 1) page.store.set(CONSENT_STORAGE_KEY, freshRaw);
-          return value;
-        };
-        const choice = getConsent(page.win, NOW);
-        assert.equal(page.store.get(CONSENT_STORAGE_KEY), freshRaw, `${name}: lựa chọn mới còn nguyên trong storage`);
-        assert.equal(choice, fresh, `${name}: theo lựa chọn mới`);
-        if (fresh === "granted") {
-          assert.deepEqual(page.calls, [], `${name}: không hạ gtag khi tab khác vừa đồng ý`);
-          assert.deepEqual([...page.jar.keys()], ["_ga"], `${name}: không xoá cookie`);
-        } else if (applied === "granted") {
-          assert.equal(page.win[CONSENT_STATE_PROPERTY], "denied", `${name}: tab khác từ chối thì gtag về denied`);
-        }
+        withClock(NOW, (clock) => {
+          const page = fakeWindow("https://tqccl.com/tra-cuu/tuong/", { gtag: true, stored, applied, cookies: { _ga: "GA1.1.1.2" } });
+          const freshRaw = JSON.stringify({ v: 1, choice: fresh, at: NOW + offset });
+          const getItem = page.win.localStorage.getItem;
+          let reads = 0;
+          page.win.localStorage.getItem = (key) => {
+            const value = getItem(key);
+            if ((reads += 1) === 1) {
+              clock.now = NOW + offset;
+              page.store.set(CONSENT_STORAGE_KEY, freshRaw);
+            }
+            return value;
+          };
+          const choice = getConsent(page.win, NOW);
+          assert.equal(page.store.get(CONSENT_STORAGE_KEY), freshRaw, `${name}: lựa chọn mới còn nguyên trong storage`);
+          assert.equal(choice, fresh, `${name}: theo lựa chọn mới`);
+          if (fresh === "granted") {
+            assert.deepEqual(page.calls, [], `${name}: không hạ gtag khi tab khác vừa đồng ý`);
+            assert.deepEqual([...page.jar.keys()], ["_ga"], `${name}: không xoá cookie`);
+          } else if (applied === "granted") {
+            assert.equal(page.win[CONSENT_STATE_PROPERTY], "denied", `${name}: tab khác từ chối thì gtag về denied`);
+          }
+        });
       }
     }
   }
@@ -871,6 +889,40 @@ test("so-rồi-xoá theo nội dung: lựa chọn tab khác ghi chen không bị
   assert.equal(getConsent(page.win, NOW), null);
   assert.equal(page.store.has(CONSENT_STORAGE_KEY), false);
   assert.equal(page.win[CONSENT_STATE_PROPERTY], "denied");
+});
+
+test("bản ghi `at` = đồng hồ + 1 ms là chưa đồng ý ở cả lần đọc đầu lẫn lần đọc lại (không dung sai)", () => {
+  const search = (page) => page.calls.filter(([kind, name]) => kind === "event" && name === "search");
+  for (const applied of [null, "granted"]) {
+    for (const ahead of [1, 1000]) {
+      withClock(NOW, (clock) => {
+        const name = `gtag=${applied}/at=+${ahead} ms`;
+        // Lần đọc đầu: bản ghi đã nằm sẵn.
+        const first = fakeWindow("https://tqccl.com/tra-cuu/tuong/", { gtag: true, applied, stored: JSON.stringify({ v: 1, choice: "granted", at: NOW + ahead }) });
+        assert.equal(getConsent(first.win), null, `${name}: lần đọc đầu`);
+        withWindow(first.win, () => track("search", { search_term: "kiếm" }));
+        assert.deepEqual(search(first), [], `${name}: lần đọc đầu không gửi search`);
+
+        // Lần đọc lại: bản ghi hết hạn bị tab khác thay bằng bản ghi tương lai ngay sau lần đọc đầu.
+        const raced = fakeWindow("https://tqccl.com/tra-cuu/tuong/", { gtag: true, applied, stored: JSON.stringify({ v: 1, choice: "granted", at: NOW - CONSENT_TTL_MS - 1 }) });
+        const getItem = raced.win.localStorage.getItem;
+        let reads = 0;
+        raced.win.localStorage.getItem = (key) => {
+          const value = getItem(key);
+          if ((reads += 1) === 1) {
+            clock.now += 1;
+            raced.store.set(CONSENT_STORAGE_KEY, JSON.stringify({ v: 1, choice: "granted", at: clock.now + ahead }));
+          }
+          return value;
+        };
+        withWindow(raced.win, () => track("search", { search_term: "kiếm" }));
+        assert.ok(reads >= 2, `${name}: đã đọc lại sau ghi chen`);
+        assert.deepEqual(search(raced), [], `${name}: lần đọc lại không gửi search`);
+        assert.equal(getConsent(raced.win), null, `${name}: lần đọc lại vẫn chưa đồng ý`);
+        assert.notEqual(raced.win[CONSENT_STATE_PROPERTY], "granted", `${name}: gtag không giữ granted`);
+      });
+    }
+  }
 });
 
 test("setConsent ghi hỏng (quota) khi storage còn bản ghi cũ còn hạn: lựa chọn vừa bấm thắng bản ghi cũ", () => {
@@ -942,7 +994,7 @@ function probeWindow(shared) {
 test("B03 (#205 vòng 2): bản ghi granted có `at` ở tương lai ghi chen giữa hai lần đọc không mở khoá search", () => {
   const now = Date.now();
   const rec = (choice, at) => JSON.stringify({ v: 1, choice, at });
-  for (const ahead of [40 * CONSENT_TTL_MS, 60_000, 5_000]) {
+  for (const ahead of [40 * CONSENT_TTL_MS, 60_000, 5_000, 1000, 1]) withClock(now, () => {
     const shared = { raw: rec("granted", now - CONSENT_TTL_MS - 1) };
     const tab = probeWindow(shared);
     const future = rec("granted", now + ahead);
@@ -956,7 +1008,7 @@ test("B03 (#205 vòng 2): bản ghi granted có `at` ở tương lai ghi chen gi
     assert.deepEqual(tab.searches(), [], `at +${ahead} ms: không gửi chữ tự do`);
     assert.equal(tab.win[CONSENT_STATE_PROPERTY], "denied", `at +${ahead} ms: gtag bị hạ về denied`);
     assert.equal(getConsent(tab.win), null, `at +${ahead} ms: vẫn chưa đồng ý ở lần đọc sau`);
-  }
+  });
 });
 
 test("B04 (#205 vòng 2): tab khác ghi denied giữa lúc gỡ bản ghi cũ và ghi lại khi quota lỗi thì denied thắng", () => {

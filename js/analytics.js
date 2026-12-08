@@ -80,32 +80,25 @@ export function parseStoredConsent(raw, now, ttlMs, version) {
 }
 
 /**
- * Bản ghi tab khác ghi chen trong lúc `getConsent` đang đọc lại được phép có `at` lớn hơn đồng hồ của lần đọc tối đa chừng
- * này: hai tab cùng đồng hồ hệ điều hành nhưng mốc `Date.now()` mỗi tab có thể bị làm tròn (giảm độ phân giải đồng hồ để
- * chống dò vân tay) và `now` người gọi chụp có thể cũ hơn lúc đọc lại. Vượt mức này là lệch đồng hồ: không hợp lệ.
- */
-const CONSENT_RACE_TOLERANCE_MS = 1000;
-
-/**
- * Phân loại một giá trị storage, chỉ bằng nội dung bản ghi (không so `at` giữa các tab để xếp thứ tự):
- *   - `'granted'` / `'denied'`: đúng phiên bản, đúng choice, `at` hữu hạn, không vượt `latestAt` và chưa quá hạn so với `now`;
+ * Phân loại một giá trị storage, chỉ bằng nội dung bản ghi và đồng hồ của lần đọc (không so `at` giữa các tab để xếp thứ
+ * tự). Lần đọc đầu và mọi lần đọc lại dùng cùng quy tắc này, không có dung sai:
+ *   - `'granted'` / `'denied'`: đúng phiên bản, đúng choice, `at` hữu hạn, không lớn hơn `readAt` và chưa quá hạn;
  *   - `'expired'`: đúng định dạng nhưng quá hạn (cần dọn và thu hồi);
- *   - `'invalid'`: hỏng, sai phiên bản, sai choice, `at` không hữu hạn hoặc ở tương lai (vượt `latestAt`);
+ *   - `'invalid'`: hỏng, sai phiên bản, sai choice, `at` không hữu hạn hoặc ở tương lai (dù chỉ 1 ms) so với `readAt`;
  *   - `'absent'`: không có khóa.
- * Với `latestAt === now` kết quả hợp lệ trùng `parseStoredConsent` (bản ES5 nhúng trong script <head>).
+ * Kết quả hợp lệ trùng `parseStoredConsent(raw, readAt, …)` (bản ES5 nhúng trong script <head>).
  * @param {string | null} raw
- * @param {number} now
- * @param {number} latestAt mốc `at` lớn nhất còn chấp nhận
+ * @param {number} readAt đồng hồ của tab này ngay sau lần đọc
  * @returns {'granted' | 'denied' | 'expired' | 'invalid' | 'absent'}
  */
-function classifyStoredConsent(raw, now, latestAt) {
+function classifyStoredConsent(raw, readAt) {
   if (raw === null) return 'absent';
   try {
     const value = JSON.parse(String(raw));
     if (!value || value.v !== CONSENT_VERSION || typeof value.at !== 'number' || !Number.isFinite(value.at)) return 'invalid';
     if (value.choice !== 'granted' && value.choice !== 'denied') return 'invalid';
-    if (value.at > latestAt) return 'invalid';
-    return now - value.at > CONSENT_TTL_MS ? 'expired' : value.choice;
+    if (value.at > readAt) return 'invalid';
+    return readAt - value.at > CONSENT_TTL_MS ? 'expired' : value.choice;
   } catch {
     return 'invalid';
   }
@@ -248,9 +241,10 @@ export function revokeAnalyticsConsent(win = pageWindow(), observedRaw = undefin
  *      `revokeAnalyticsConsent(win, raw)` (so-rồi-xoá theo nội dung: chỉ xoá nếu storage vẫn là `raw`). Không chờ sự kiện
  *      `storage`: `removeItem` không bắn sự kiện đó trên tab đang xoá, và ở tab khác nó có thể tới sau `track`.
  * Mốc `at` không bao giờ được so với chính nó hay dùng để xếp thứ tự giữa các tab: nó chỉ phải không vượt đồng hồ của
- * tab này đọc NGAY SAU lần đọc storage (`now` người gọi chụp có thể cũ hơn lúc đọc). Storage đổi giữa lúc đọc và lúc thu
- * hồi (so-rồi-xoá trả `false`): tab khác vừa ghi, đọc lại và quyết định trên giá trị mới, với dung sai
- * `CONSENT_RACE_TOLERANCE_MS`; `at` ở tương lai hơn mức đó vẫn là không hợp lệ.
+ * tab này đọc NGAY SAU lần đọc storage (`now` người gọi chụp có thể cũ hơn lúc đọc; bản ghi tab khác vừa ghi có `at` theo
+ * cùng đồng hồ hệ điều hành nên không vượt mốc đó). Lớn hơn dù 1 ms là ở tương lai: chưa đồng ý, ở mọi lần đọc.
+ * Storage đổi giữa lúc đọc và lúc thu hồi (so-rồi-xoá trả `false`): tab khác vừa ghi, đọc lại và quyết định trên giá trị
+ * mới theo đúng quy tắc trên.
  * Storage đổi liên tục qua mọi lần đọc: không xoá gì của tab khác, hạ gtag về từ chối và trả `null` (fail-closed).
  * Storage bị chặn thì không có gì để đối chiếu: giữ lựa chọn đã áp cho lần xem này.
  * @param {any} [win]
@@ -265,8 +259,7 @@ export function getConsent(win = pageWindow(), now = Date.now()) {
       if (unpersisted.raw === raw) return unpersisted.choice;
       unpersistedChoices.delete(win);
     }
-    const latestAt = Math.max(now, Date.now()) + (attempt > 0 ? CONSENT_RACE_TOLERANCE_MS : 0);
-    const state = classifyStoredConsent(raw, now, latestAt);
+    const state = classifyStoredConsent(raw, Math.max(now, Date.now()));
     if (state === 'granted' || state === 'denied') return adoptStoredChoice(state, win);
     if (state !== 'expired' && appliedConsent(win) !== 'granted') return null;
     if (revokeAnalyticsConsent(win, raw)) return null;

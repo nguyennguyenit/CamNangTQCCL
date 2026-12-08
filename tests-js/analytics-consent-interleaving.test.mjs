@@ -5,11 +5,13 @@ import { CONSENT_STATE_PROPERTY, CONSENT_STORAGE_KEY, CONSENT_TTL_MS, appliedCon
 // Kiểm thử kiểu interleaving cho việc hợp nhất consent giữa storage, hai tab và lựa chọn chưa lưu được.
 // Tab A chạy setConsent (tuỳ chọn) → getConsent → track('search'); tab B chen 0–2 thao tác vào trước BẤT KỲ thao tác storage
 // nào của A, hoặc giữa các lần gọi (khi đó sự kiện `storage` của B kịp tới A, như giữa hai task của trình duyệt). Mọi tab dùng
-// chung một đồng hồ giả (Date.now), tăng 1 ms sau mỗi thao tác storage.
+// chung một đồng hồ giả (Date.now), chạy hai chế độ: tăng 1 ms sau mỗi thao tác storage, hoặc đứng yên (bản ghi lệch tương
+// lai 1 ms vẫn còn ở tương lai lúc A đọc).
 //
-// Oracle chỉ dùng thứ tự thật của các thao tác ghi (số thứ tự trong log), không dùng `at`:
-//   - Sự kiện ghi: mỗi setItem/removeItem của B, mỗi lần thu hồi (removeItem) của A, và lựa chọn của A. Giá trị của sự kiện là
-//     'granted'/'denied' với bản ghi hợp lệ lúc ghi; xoá, hết hạn, `at` tương lai, lệch đồng hồ đều là null (chưa đồng ý).
+// Oracle chỉ dùng thứ tự thật của các thao tác ghi (số thứ tự trong log) để xếp thứ tự, không dùng `at`:
+//   - Sự kiện ghi: mỗi setItem/removeItem đổi storage của B, mỗi lần thu hồi (removeItem) của A, và lựa chọn của A. Giá trị
+//     của sự kiện ở điểm r là 'granted'/'denied' khi bản ghi hợp lệ theo đồng hồ ở r; xoá, hết hạn, `at` ở tương lai so với
+//     đồng hồ ở r (dù chỉ 1 ms) đều là null (chưa đồng ý).
 //   - Lựa chọn của A ghi được thì nằm đúng ở lần setItem thành công. Không ghi được thì vị trí của nó là bất kỳ điểm nào từ lúc A
 //     gỡ được bản ghi cũ (không gỡ được: lần đọc đầu tiên của lần ghi) tới lần đọc cuối của lần ghi.
 //   - V(r): tập giá trị "sự kiện ghi cuối cùng trước điểm r" qua mọi vị trí có thể của lựa chọn A. Một lần đọc linearize ở một
@@ -43,8 +45,16 @@ const INITIAL = {
   expired: () => rec("granted", NOW - CONSENT_TTL_MS - 1),
   future: () => rec("granted", NOW + 40 * CONSENT_TTL_MS),
 };
-/** Thao tác của tab B; `granted`/`denied` đi qua setConsent thật, còn lại ghi thẳng storage. */
-const B_ACTIONS = ["granted", "denied", "remove", "expired", "future", "skewed"];
+/**
+ * Thao tác của tab B; `granted`/`denied` đi qua setConsent thật, còn lại ghi thẳng storage (kèm số `n` riêng để không
+ * chuỗi nào lặp lại khi đồng hồ đứng yên). `skew1ms`/`skew1s`: bản ghi granted lệch tương lai 1 ms / 1 s so với đồng hồ
+ * chung lúc ghi. Đồng hồ chạy: `skew1ms` sau một bước đã không còn ở tương lai nên không xét; đồng hồ đứng yên: chỉ xét
+ * các thao tác mà đồng hồ có ý nghĩa (hết hạn/tương lai xa đã có ở chế độ chạy).
+ */
+const B_ACTIONS = {
+  1: ["granted", "denied", "remove", "expired", "future", "skew1s"],
+  0: ["granted", "denied", "remove", "skew1ms", "skew1s"],
+};
 /** Kịch bản lỗi khi A ghi: setItem lần 1/lần 2 có ném quota không, removeItem (gỡ bản ghi cũ) có ném không. */
 const QUOTA = [
   { name: "ghi được", fail: [false, false], noRemove: false },
@@ -54,19 +64,18 @@ const QUOTA = [
   { name: "quota cả hai lần, không gỡ được", fail: [true, true], noRemove: true },
 ];
 
-function scenario({ initial, applied, choice, quota, plan }) {
+function scenario({ initial, applied, choice, quota, plan, tick }) {
   let clock = NOW;
   const store = new Map();
   const first = INITIAL[initial]();
   if (first !== null) store.set(CONSENT_STORAGE_KEY, first);
-  const initialValue = valueOf(first, NOW);
 
-  /** @type {{seq: number, kind: string, value?: string | null}[]} */
+  /** @type {{seq: number, kind: string, raw?: string | null, clock: number}[]} */
   const log = [];
   let seq = 0;
-  const note = (kind, value) => {
-    log.push({ seq: seq++, kind, value });
-    clock += 1;
+  const note = (kind, raw) => {
+    log.push({ seq: seq++, kind, raw, clock });
+    clock += tick;
   };
 
   // Sự kiện `storage` B gây ra chờ tới ranh giới task kế tiếp của A.
@@ -118,7 +127,7 @@ function scenario({ initial, applied, choice, quota, plan }) {
           throw Object.assign(new Error("quota"), { name: "QuotaExceededError" });
         }
         store.set(key, value);
-        note("A-set-ok", choice);
+        note("A-set-ok", value);
       },
       removeItem(key) {
         inject(aOps++);
@@ -145,7 +154,7 @@ function scenario({ initial, applied, choice, quota, plan }) {
       setItem(key, value) {
         const changed = store.get(key) !== value;
         store.set(key, value);
-        note(changed ? "event" : "B-noop", valueOf(value, clock));
+        note(changed ? "event" : "B-noop", value);
         if (changed) queuedForA.push({ key });
       },
       removeItem(key) {
@@ -156,12 +165,15 @@ function scenario({ initial, applied, choice, quota, plan }) {
       },
     },
   };
+  let nonce = 0;
+  const raw = (at) => JSON.stringify({ v: 1, choice: "granted", at, n: (nonce += 1) });
   function runB(action) {
     if (action === "granted" || action === "denied") setConsent(action, tabB);
     else if (action === "remove") tabB.localStorage.removeItem(CONSENT_STORAGE_KEY);
-    else if (action === "expired") tabB.localStorage.setItem(CONSENT_STORAGE_KEY, rec("granted", clock - CONSENT_TTL_MS - 60_000));
-    else if (action === "future") tabB.localStorage.setItem(CONSENT_STORAGE_KEY, rec("granted", clock + 40 * CONSENT_TTL_MS));
-    else tabB.localStorage.setItem(CONSENT_STORAGE_KEY, rec("granted", clock + 5_000));
+    else if (action === "expired") tabB.localStorage.setItem(CONSENT_STORAGE_KEY, raw(clock - CONSENT_TTL_MS - 60_000));
+    else if (action === "future") tabB.localStorage.setItem(CONSENT_STORAGE_KEY, raw(clock + 40 * CONSENT_TTL_MS));
+    else if (action === "skew1ms") tabB.localStorage.setItem(CONSENT_STORAGE_KEY, raw(clock + 1));
+    else tabB.localStorage.setItem(CONSENT_STORAGE_KEY, raw(clock + 1000));
   }
 
   const span = (fn) => {
@@ -223,22 +235,24 @@ function scenario({ initial, applied, choice, quota, plan }) {
     const lastFail = setLog.filter((entry) => entry.kind === "A-set-fail").at(-1);
     const finalRead = setLog.find((entry) => entry.kind === "A-set-get" && entry.seq > lastFail.seq);
     range = [(removed ?? firstRead).seq, finalRead.seq];
-    emptyPin = finalRead.value === null;
+    emptyPin = finalRead.raw === null;
   }
   const writes = log.filter((entry) => entry.kind === "event" || entry.kind === "A-set-ok");
   const lastBefore = (r, after = -Infinity) => {
     const hit = writes.filter((entry) => entry.seq <= r && entry.seq > after).at(-1);
     return hit;
   };
+  // Giá trị ở điểm r tính theo đồng hồ ở r: bản ghi lệch tương lai chỉ có giá trị khi đồng hồ đã thật sự tới `at` của nó.
+  const valueAt = (raw, r) => valueOf(raw, log[r].clock);
   const valuesAt = (r) => {
     const latest = lastBefore(r);
-    const plain = latest ? latest.value : initialValue;
+    const plain = valueAt(latest ? latest.raw : first, r);
     if (!range) return new Set([plain]);
     const out = new Set();
     if (r < range[1]) out.add(plain);
     for (let p = range[0]; p <= Math.min(range[1], r); p += 1) {
       const later = lastBefore(r, p);
-      out.add(later ? later.value : choice);
+      out.add(later ? valueAt(later.raw, r) : choice);
     }
     return out;
   };
@@ -269,20 +283,20 @@ function check(run, label) {
   if (run.choiceB === "granted") assert.equal(run.finalB, "granted", `${label}: tab B thấy granted khi storage không có granted hợp lệ`);
 }
 
-test("interleaving hai tab: mọi thứ tự ghi/xoá/hết hạn/`at` tương lai, kể cả quota ở từng bước, đều linearizable và fail-closed", (t) => {
+test("interleaving hai tab: mọi thứ tự ghi/xoá/hết hạn/`at` tương lai hay lệch ≤1 s, kể cả quota ở từng bước, đều linearizable và fail-closed", (t) => {
   const ops = [null, ...["granted", "denied"].flatMap((choice) => QUOTA.map((quota) => ({ choice, quota })))];
   let runs = 0;
-  for (const initial of Object.keys(INITIAL)) {
+  for (const tick of [1, 0]) for (const initial of Object.keys(INITIAL)) {
     for (const applied of [null, "granted"]) {
       for (const op of ops) {
-        const setup = { initial, applied, choice: op?.choice ?? null, quota: op?.quota ?? QUOTA[0] };
-        const name = `${initial}/gtag=${applied}/${op ? `bấm ${op.choice}, ${op.quota.name}` : "không bấm"}`;
+        const setup = { initial, applied, choice: op?.choice ?? null, quota: op?.quota ?? QUOTA[0], tick };
+        const name = `đồng hồ +${tick}/${initial}/gtag=${applied}/${op ? `bấm ${op.choice}, ${op.quota.name}` : "không bấm"}`;
         const quiet = scenario({ ...setup, plan: [] });
         check(quiet, name);
         runs += 1;
         // Chừa thêm chỗ: thao tác chen của B có thể làm A đọc/thu hồi thêm vài lần.
         const slots = [...Array.from({ length: quiet.aOps + 4 }, (_, i) => i), "pre-get", "pre-track"];
-        const steps = slots.flatMap((slot) => B_ACTIONS.map((action) => ({ slot, action })));
+        const steps = slots.flatMap((slot) => B_ACTIONS[tick].map((action) => ({ slot, action })));
         for (let i = 0; i < steps.length; i += 1) {
           const single = scenario({ ...setup, plan: [steps[i]] });
           if (!single.skipped) {
