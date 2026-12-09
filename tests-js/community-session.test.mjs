@@ -11,9 +11,11 @@ globalThis.localStorage = {
   removeItem: (key) => store.delete(key),
 };
 globalThis.document = new EventTarget();
-// Domain chính có gtag: `track()` của js/analytics.js gửi `gtag('event', …)`; test đếm sự kiện `login`.
+// Domain chính có gtag: `track()` của js/analytics.js gửi `gtag('event', …)`; test đếm sự kiện `login`. Như trình duyệt,
+// `window.localStorage` là chính `localStorage` toàn cục (đọc được, chưa có lựa chọn đồng ý): js/analytics.js đọc storage
+// qua `window` và coi storage không đọc được là không gửi gì.
 const gtagCalls = [];
-globalThis.window = { location: { hostname: "tqccl.com", pathname: "/" }, gtag: (...args) => gtagCalls.push(args) };
+globalThis.window = { location: { hostname: "tqccl.com", pathname: "/" }, localStorage: globalThis.localStorage, gtag: (...args) => gtagCalls.push(args) };
 const logins = () => gtagCalls.filter((call) => call[0] === "event" && call[1] === "login");
 const events = [];
 document.addEventListener("community:session", (event) => events.push(event.detail.user?.id ?? null));
