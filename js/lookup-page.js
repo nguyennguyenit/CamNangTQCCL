@@ -14,7 +14,7 @@ import { activatePortraits } from "./hero-portrait.js";
 import { createHeroSummaryLoader } from "./hero-summaries.js";
 import { createTacticSummaryLoader } from "./tactic-summaries.js";
 import { isNativeNavigationClick } from "./team-detail-navigation.js";
-import { track } from "./analytics.js";
+import { track } from "./event-relay.js";
 import { createSearchTracker } from "./lookup-search-tracking.js";
 import { createProfileRenderer } from "./lookup-profile.js";
 import { isMasterGroup, masterDefaultId, masterDetailTree, masterFilterMatches, masterFiltersFromQuery, masterTargetFor } from "./lookup-master.js";

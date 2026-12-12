@@ -1,6 +1,6 @@
 // Đo ô tìm của Tra cứu (sự kiện GA4 `search`): không gửi theo từng phím, chỉ gửi khi người dùng ngừng gõ.
 
-import { track } from './analytics.js';
+import { track } from './event-relay.js';
 
 /** Ngừng gõ tối thiểu bao lâu thì mới tính là một lượt tìm. */
 export const SEARCH_DEBOUNCE_MS = 1000;

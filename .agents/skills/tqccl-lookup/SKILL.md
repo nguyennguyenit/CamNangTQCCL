@@ -34,7 +34,7 @@ and error recovery: [tool routing](references/tool-routing.md).
 
 ## Without MCP
 
-1. No MCP tools but a repo checkout: run the same JSON through the CLI, `cd mcp-worker && npm run cli -- <alias> --input '<json>'` (aliases `playbook`, `search`, `entity`, `find-teams`, `team`). Same handler, same fields.
+1. No MCP tools but a repo checkout: run the same JSON through the CLI, `cd mcp-worker && pnpm run cli <alias> --input '<json>'` (aliases `playbook`, `search`, `entity`, `find-teams`, `team`). Same handler, same fields.
 2. Neither available: state that limit, give the site link (`https://tqccl.com/tra-cuu/`) and stop. Never fabricate or imitate tool output (`no-fake-results`).
 
 ## Handoff

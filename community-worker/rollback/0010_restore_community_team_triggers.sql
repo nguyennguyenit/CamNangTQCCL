@@ -1,6 +1,6 @@
 -- Roll-forward sau rollback/0009: dựng lại 3 trigger evidence (chép từ migrations/0008_community_teams.sql) rồi đếm lại
 -- evidence_count cho mọi đội (chiến báo ghi trong lúc trigger vắng mặt). KHÔNG nằm trong migrations/; chạy tay:
---   npx wrangler d1 execute tqccl-community --remote --file rollback/0010_restore_community_team_triggers.sql
+--   pnpm exec wrangler d1 execute tqccl-community --remote --file rollback/0010_restore_community_team_triggers.sql
 
 create trigger battle_reports_team_evidence_ins after insert on battle_reports
 when NEW.page_key like '/doi-cong-dong/%'

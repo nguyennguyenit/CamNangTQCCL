@@ -3,7 +3,7 @@
 // theo mã trạng thái, giống cách js/analyze.js chặn văn bản upstream.
 
 import { L, LOCALE_INTL, LOCALE_LABEL, currentLocale, formatDate, isSiteLocale, localePath } from './i18n.js';
-import { track } from './analytics.js';
+import { track } from './event-relay.js';
 import { el, icon, svgNode } from './render.js';
 
 /** Khoá localStorage ghi "có thể đang đăng nhập": trang thường chỉ hỏi `/api/me` khi có dấu này. */

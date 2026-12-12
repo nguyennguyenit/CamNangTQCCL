@@ -8,6 +8,7 @@ import { llmsDocuments } from "../src/lib/llms-documents.ts";
 import { websiteDisplayPublicationSnapshot } from "../src/lib/root-static-artifacts.ts";
 import { recommendedPublicationSnapshot } from "../src/lib/recommended-reference-artifacts.ts";
 import { teamDetailCatalog } from "../src/lib/team-detail-routes.ts";
+import { LEGACY_VARIANT_GUARD_SCRIPT } from "../src/lib/legacy-variant-guard.ts";
 import { seasonPageCatalog, seasonRedirectRules } from "../src/lib/season-pages.ts";
 import { lookupDetailRoutes } from "../src/lib/lookup-detail-routes.ts";
 import { lookupBuildCorpus } from "../src/lib/lookup-pages.ts";
@@ -136,8 +137,27 @@ export function verifyLanguageSwitcher(html, htmlPath, locale) {
   }
 }
 
+/**
+ * Tên thẻ HTML thành lớp `[sS]…`. Trình duyệt không phân biệt hoa thường tên thẻ: `<SCRIPT>` là cùng phần tử `<script>`.
+ * Chỉ tên thẻ đổi; giá trị thuộc tính (id, href, type) giữ nguyên độ phân biệt hoa thường.
+ */
+export const htmlTag = (name) => name.replace(/[A-Za-z]/gu, (letter) => `[${letter.toLowerCase()}${letter.toUpperCase()}]`);
+const SCRIPT_TAG = htmlTag("script");
+
+/**
+ * Mọi phần tử có thẻ đóng. Nhóm 1 là chuỗi thuộc tính, nhóm 2 là thân. Tên thẻ không phân biệt hoa thường,
+ * kể cả thẻ đóng khác hoa thường với thẻ mở (`<script>…</SCRIPT>`).
+ */
+export function htmlElements(html, tagName) {
+  const tag = htmlTag(tagName);
+  return [...html.matchAll(new RegExp(`<${tag}\\b((?:"[^"]*"|'[^']*'|[^'">])*)>([^]*?)<\\/${tag}>`, "gu"))];
+}
+
+/** Bỏ thân `<script>` (mọi kiểu viết hoa) trước khi xét chữ người đọc thấy. */
+const stripScripts = (html) => html.replace(new RegExp(`<${SCRIPT_TAG}\\b[^]*?<\\/${SCRIPT_TAG}>`, "gu"), "");
+
 // Phần HTML không có link người đọc bấm được: chú thích, thân `<script>` (gồm JSON-LD), `<style>` và chữ thuần của
-// `<textarea>`/`<title>` (RCDATA: chữ `<a …>` trong đó không phải thẻ).
+// `<textarea>`/`<title>` (RCDATA: chữ `<a …>` trong đó không phải thẻ). Cờ `i` vì tên thẻ không phân biệt hoa thường.
 const NON_LINK_CONTENT = /<!--[^]*?-->|<(script|style|textarea|title)(?=[\s/>])(?:"[^"]*"|'[^']*'|[^'">])*>[^]*?<\/\1\s*>/giu;
 // Một thuộc tính `tên[=giá trị]` của thẻ; giá trị có nháy kép, nháy đơn hoặc không nháy (giá trị không nháy được chứa `=`,
 // như `href=/x/?v=1&from=x`: trình duyệt chỉ cắt ở khoảng trắng hoặc `>`).
@@ -159,22 +179,38 @@ function decodeCharacterReferences(value) {
   });
 }
 
+/** Chú thích HTML (trình duyệt không dựng gì bên trong). */
+const HTML_COMMENT = /<!--[^]*?-->/gu;
+
+/** Thuộc tính của một thẻ mở (`<tên …>`), tên viết thường, giá trị đã giải mã entity; thuộc tính lặp lại thì cái đầu thắng như trình duyệt. */
+function tagAttributes(tag) {
+  const values = new Map();
+  for (const [, name, quoted, single, bare] of tag.replace(/^<[^\s/>]+/u, "").replace(/\/?>$/u, "").matchAll(ATTRIBUTE)) {
+    if (!values.has(name.toLowerCase())) values.set(name.toLowerCase(), decodeCharacterReferences(quoted ?? single ?? bare ?? ""));
+  }
+  return values;
+}
+
 /** Origin của link nội bộ: host của `site` và các host cũ chuyển hẳn về nó (cùng bản build), http hoặc https, cổng mặc định. */
 const INTERNAL_ORIGINS = new Set([new URL(astroConfig.site).hostname, ...LEGACY_HOSTS].flatMap((host) => [`https://${host}`, `http://${host}`]));
 const REL_NOREFERRER = /(?:^|\s)noreferrer(?:\s|$)/iu;
 /** Trang chi tiết đội (cùng hình dạng với trang mùa Đội chuẩn): `/<họ>/<segment>/` sau khi bỏ tiền tố locale. */
 const TEAM_DETAIL_PATH = /^\/(?:doi-chuan|doi-khac|khai-hoang)\/[^/]+\/$/u;
+/** Trang chi tiết không có biến thể theo URL: Đội chuẩn (một cấu hình một trang) và Đội khác (một đội gốc một phương án). */
+const SINGLE_VARIANT_DETAIL_PATH = /^\/(?:doi-chuan|doi-khac)\/[^/]+\/$/u;
 
 /**
  * Link nội bộ vi phạm hợp đồng URL sạch của trang HTML ở `pageUrl`, mỗi vi phạm một mục `{href, reason}` (`href` đã giải mã
  * entity, đúng thứ trình duyệt mở): `from` — query `from` (trạng thái điều hướng không được nằm trong link nội bộ: mỗi giá trị
- * là một URL không canonical); `noreferrer` — link tới trang chi tiết có `rel` chứa `noreferrer` (trang chi tiết đọc referrer
+ * là một URL không canonical); `variant` — query `variant` trên link tới trang chi tiết Đội chuẩn/Đội khác (trang đó chỉ có
+ * một nội dung, nên `variant` chỉ tạo URL trùng; Khai hoang vẫn được mang `variant` của cấu hình không mặc định);
+ * `noreferrer` — link tới trang chi tiết có `rel` chứa `noreferrer` (trang chi tiết đọc referrer
  * để dựng nút Quay lại). Phân tích bằng URL thay vì regex trên cả HTML: bỏ chú thích, thân `<script>`/`<style>`, lấy `href`
  * của từng `<a>`, giải mã entity (tên, thập phân, thập lục phân), `new URL(href, pageUrl)`. Nội bộ là origin của `site` và các
  * host cũ của cầu chuyển domain; link ngoài, hash, `from=` nằm trong giá trị khác, JSON-LD hay `data-href` không bị tính.
  * @param {string} html
  * @param {string | URL} pageUrl URL tuyệt đối của trang chứa HTML (để ghép link tương đối)
- * @returns {{href: string, reason: "from" | "noreferrer"}[]}
+ * @returns {{href: string, reason: "from" | "variant" | "noreferrer"}[]}
  */
 export function internalLinksWithReturnQuery(html, pageUrl) {
   const violations = [];
@@ -194,7 +230,10 @@ export function internalLinksWithReturnQuery(html, pageUrl) {
     }
     if (!INTERNAL_ORIGINS.has(url.origin)) continue;
     if (url.searchParams.has("from")) violations.push({ href, reason: "from" });
-    if (TEAM_DETAIL_PATH.test(stripLocale(url.pathname)) && REL_NOREFERRER.test(values.get("rel") ?? "")) violations.push({ href, reason: "noreferrer" });
+    // `/doi-khac/<handle>` thiếu `/` cuối vẫn tới cùng trang (máy chủ chuyển hướng), nên xét như có `/`.
+    const detailPath = stripLocale(url.pathname).replace(/([^/])$/u, "$1/");
+    if (SINGLE_VARIANT_DETAIL_PATH.test(detailPath) && url.searchParams.has("variant")) violations.push({ href, reason: "variant" });
+    if (TEAM_DETAIL_PATH.test(detailPath) && REL_NOREFERRER.test(values.get("rel") ?? "")) violations.push({ href, reason: "noreferrer" });
   }
   return violations;
 }
@@ -216,7 +255,7 @@ async function verifyCleanInternalLinks(distPath, htmlFiles, site) {
   }
   if (problems.length) {
     throw new Error(
-      `dist carries ${problems.length} internal link(s) that break the clean-URL contract (no \`from\` query, no rel=noreferrer toward a detail page); first: ${problems.sort().slice(0, 5).join("; ")}`,
+      `dist carries ${problems.length} internal link(s) that break the clean-URL contract (no \`from\` query, no \`variant\` toward a Đội chuẩn/Đội khác detail page, no rel=noreferrer toward a detail page); first: ${problems.sort().slice(0, 5).join("; ")}`,
     );
   }
 }
@@ -280,7 +319,7 @@ const BLOG_POST_FILE = new RegExp(`^(?:(${LOCALE_DIR_PATTERN})\\/)?bai-viet\\/([
 
 /** Mọi khối JSON-LD của trang; khối không parse được là lỗi build. */
 function jsonLdBlocks(html, path) {
-  return [...html.matchAll(/<script type="application\/ld\+json">([^<]*)<\/script>/gu)].map(([, body]) => {
+  return [...html.matchAll(new RegExp(`<${SCRIPT_TAG} type="application\\/ld\\+json">([^<]*)<\\/${SCRIPT_TAG}>`, "gu"))].map(([, body]) => {
     try {
       return JSON.parse(body);
     } catch {
@@ -464,7 +503,7 @@ async function verifyLlmsOutputs(distPath, llms) {
 /** Chỉ mục hash nguồn của "Đội của tôi" (`kind:key` → 16 hex): đúng bộ khóa của catalog, khóa đã sắp, và (dist thật) đúng từng byte so với bộ sinh. */
 const MY_TEAMS_INDEX_KEY = /^(?:recommended|legacy|khaihoang):[A-Za-z0-9][A-Za-z0-9._~-]*$/u;
 const MY_TEAMS_CONTENT_HASH = /^[0-9a-f]{16}$/u;
-const MY_TEAMS_PAYLOAD = /<script type="application\/json" id="team-save-payload">([^<]*)<\/script>/u;
+const MY_TEAMS_PAYLOAD = new RegExp(`<${SCRIPT_TAG} type="application\\/json" id="team-save-payload">([^<]*)<\\/${SCRIPT_TAG}>`, "u");
 
 /** Khóa chỉ mục của mọi đội lưu được theo catalog đã ghim và Khai hoang nguồn: nguồn sự thật cho cả chỉ mục lẫn payload trang. */
 function myTeamsExpectedKeys(catalog, khaiHoangSource) {
@@ -729,15 +768,15 @@ export async function verifyAstroDist({
       for (const marker of prerenderedMarkers) {
         if (!page.includes(marker)) throw new Error(`Team section page lacks its prerendered default content (${marker}): ${htmlPath}`);
       }
-      if ((page.match(/<h1\b/gu) ?? []).length !== 1) throw new Error(`Team section page must carry exactly one h1: ${htmlPath}`);
+      if ((page.match(new RegExp(`<${htmlTag("h1")}\\b`, "gu")) ?? []).length !== 1) throw new Error(`Team section page must carry exactly one h1: ${htmlPath}`);
       // Script bảo vệ chống nháy (`ssrStaleGuardScript`) phải là con ĐẦU của mount: nằm sau mount thì phần HTML đã stream về hiện ở trạng
-      // thái mặc định (sai mùa/bộ lọc) cho tới khi cả danh sách về và script chạy.
-      const guard = new RegExp(`<section\\b[^>]*\\bid="section-${pageSection[1]}"[^>]*><script>([^]*?)</script>`, "u").exec(page);
+      // thái mặc định (sai mùa/bộ lọc) cho tới khi cả danh sách về và script chạy. Tên thẻ không phân biệt hoa thường.
+      const guard = new RegExp(`<section\\b[^>]*\\bid="section-${pageSection[1]}"[^>]*><${SCRIPT_TAG}>([^]*?)<\\/${SCRIPT_TAG}>`, "u").exec(page);
       if (!guard?.[1].includes("dataset.ssrStale")) {
         throw new Error(`Team section page stale guard must be the first child of its mount: ${htmlPath}`);
       }
       // Chữ người đọc thấy: bỏ chú thích HTML và script (chú thích của footer nhắc JavaScript cho nút hộp thoại).
-      if (WAITING_OR_JS_REQUIRED.test(page.replace(/<!--[^]*?-->/gu, "").replace(/<script\b[^]*?<\/script>/gu, ""))) {
+      if (WAITING_OR_JS_REQUIRED.test(stripScripts(page.replace(/<!--[^]*?-->/gu, "")))) {
         throw new Error(`Team section page must not carry waiting or JavaScript-required text: ${htmlPath}`);
       }
       // Trình duyệt chỉ nhận lại DOM dựng sẵn khi nó dựng từ đúng publication đã pin trên trang.
@@ -745,19 +784,19 @@ export async function verifyAstroDist({
         throw new Error(`Team section page prerendered content is not tied to the website display publication: ${htmlPath}`);
       }
     }
-    const registryMatch = page.match(/id="team-route-handles"[^>]*>([^<]+)<\/script>/);
+    const registryMatch = page.match(new RegExp(`id="team-route-handles"[^>]*>([^<]+)<\\/${SCRIPT_TAG}>`));
     if (!registryMatch) throw new Error(`Section page lacks the team route handle registry: ${htmlPath}`);
     if (JSON.stringify(JSON.parse(registryMatch[1])) !== JSON.stringify(expectedRegistry)) {
       throw new Error(`Section page team route handle registry differs from the catalog: ${htmlPath}`);
     }
     // Ngoại lệ slug Tra cứu (quy tắc: slug = hậu tố mã) mà trình duyệt dùng dựng link trùng với HTML dựng sẵn.
     if (lookupItems) {
-      const exceptions = page.match(/id="lookup-route-handles"[^>]*>([^<]+)<\/script>/)?.[1];
+      const exceptions = page.match(new RegExp(`id="lookup-route-handles"[^>]*>([^<]+)<\\/${SCRIPT_TAG}>`))?.[1];
       if (!exceptions || JSON.stringify(JSON.parse(exceptions)) !== JSON.stringify(lookupItems.exceptions)) {
         throw new Error(`Section page lookup route exceptions differ from the ledger: ${htmlPath}`);
       }
     }
-    const embedded = page.match(/id="recommended-publication"[^>]*>([^<]+)<\/script>/);
+    const embedded = page.match(new RegExp(`id="recommended-publication"[^>]*>([^<]+)<\\/${SCRIPT_TAG}>`));
     if (!embedded) throw new Error(`Section page lacks the Recommended publication pin: ${htmlPath}`);
     const embeddedPin = JSON.parse(embedded[1]);
     if (
@@ -766,12 +805,12 @@ export async function verifyAstroDist({
       || embeddedPin.manifestSha256 !== recommended.pin.manifestSha256
     ) throw new Error(`Section page Recommended pin differs from emitted generation: ${htmlPath}`);
     if (website) {
-      const embeddedWebsite = page.match(/id="website-display-publication"[^>]*>([^<]+)<\/script>/);
+      const embeddedWebsite = page.match(new RegExp(`id="website-display-publication"[^>]*>([^<]+)<\\/${SCRIPT_TAG}>`));
       if (!embeddedWebsite || JSON.stringify(JSON.parse(embeddedWebsite[1])) !== JSON.stringify(website.pin)) {
         throw new Error(`Section page lacks the website display publication pin: ${htmlPath}`);
       }
     }
-    const seasonMarker = page.match(/id="season-artifact-hashes"[^>]*>([^<]+)<\/script>/);
+    const seasonMarker = page.match(new RegExp(`id="season-artifact-hashes"[^>]*>([^<]+)<\\/${SCRIPT_TAG}>`));
     if (season && !seasonMarker) throw new Error(`Season section page lacks its season artifact hashes: ${htmlPath}`);
     if (season && !page.includes('id="season-controls"')) throw new Error(`Season section page lacks its season controls mount: ${htmlPath}`);
     if (!season && seasonMarker) throw new Error(`Section page must not carry season artifact hashes: ${htmlPath}`);
@@ -831,7 +870,7 @@ export async function verifyAstroDist({
           if (seen[kind].has(key)) throw new Error(`Lookup item pages share a ${kind}: ${htmlPath} and ${seen[kind].get(key)}`);
           seen[kind].set(key, htmlPath);
         }
-        if ((page.match(/<h1\b/gu) ?? []).length !== 1) throw new Error(`Lookup item page must carry exactly one h1: ${htmlPath}`);
+        if ((page.match(new RegExp(`<${htmlTag("h1")}\\b`, "gu")) ?? []).length !== 1) throw new Error(`Lookup item page must carry exactly one h1: ${htmlPath}`);
         // Link dựng sẵn lúc build, script riêng không đọc bảng route nào: bảng ≈4.9 KB × 1772 trang không được nhúng.
         for (const table of ['id="team-route-handles"', 'id="lookup-route-handles"']) {
           if (page.includes(table)) throw new Error(`Lookup item page must not embed the route table (${table}): ${htmlPath}`);
@@ -846,7 +885,7 @@ export async function verifyAstroDist({
         if (!page.includes(`class="detail-link detail-back-link" href="${groupHref}"`)) {
           throw new Error(`Lookup item page lacks its link back to the group page: ${htmlPath}`);
         }
-        if (WAITING_OR_JS_REQUIRED.test(page.replace(/<!--[^]*?-->/gu, "").replace(/<script\b[^]*?<\/script>/gu, ""))) {
+        if (WAITING_OR_JS_REQUIRED.test(stripScripts(page.replace(/<!--[^]*?-->/gu, "")))) {
           throw new Error(`Lookup item page must not carry waiting or JavaScript-required text: ${htmlPath}`);
         }
       }
@@ -888,11 +927,15 @@ export async function verifyAstroDist({
       entry: "/js/team-detail.js",
       pins: [
         `data-legacy-team-id="${entry.legacyTeamId}"`,
+        // Phương án duy nhất của trang: script inline chỉ ẩn thân dựng sẵn khi URL cũ xin `variant` khác mã này.
+        `data-legacy-variant-id="${entry.variantIds[0]}"`,
         `data-legacy-teams-sha256="${catalog.legacyTeamsSha256}"`,
         `data-generation-id="${catalog.generationId}"`,
         `data-manifest-sha256="${catalog.manifestSha256}"`,
       ],
       save: { kind: "legacy", items: myTeamsKeys.legacy.get(entry.legacyTeamId) },
+      // Script inline duy nhất của thân trang: chỉ ẩn thân dựng sẵn khi `variant` khác phương án của trang.
+      inlineScripts: [LEGACY_VARIANT_GUARD_SCRIPT],
     })),
     ...catalog.khaiHoang.map((entry) => ({
       path: entry.htmlPath,
@@ -917,22 +960,39 @@ export async function verifyAstroDist({
     detailHeads[kind].set(value, path);
   };
   for (let start = 0; start < pages.length; start += 64) {
-    const loaded = await Promise.all(pages.slice(start, start + 64).map(async ({ path, routePath, locale, entry, pins, save }) => {
+    const loaded = await Promise.all(pages.slice(start, start + 64).map(async ({ path, routePath, locale, entry, pins, save, inlineScripts }) => {
       const page = await readPage(path);
       claimHead("<title>", page.match(/<title>([^<]*)<\/title>/u)?.[1] ?? null, path);
       claimHead("meta description", page.match(/<meta\b(?=[^>]*\bname=["']description["'])[^>]*\bcontent="([^"]*)"/u)?.[1] ?? null, path);
-      return { path, routePath, locale, entry, pins, save, page };
+      return { path, routePath, locale, entry, pins, save, inlineScripts, page };
     }));
-    for (const { path, routePath, locale, entry, pins, save, page } of loaded) {
+    for (const { path, routePath, locale, entry, pins, save, inlineScripts, page } of loaded) {
       verifyLocalePair(page, path, locale, routePath, site);
+      // Pin là đúng thuộc tính (tên + giá trị) của thẻ mở `#team-detail-root` mà script và JS của trang đọc (`dataset`), không phải
+      // chuỗi con: tên khác (`data-backup-data-legacy-variant-id`) hay pin trong chú thích đều không tính.
+      const visible = page.replace(HTML_COMMENT, "");
+      const articleTag = htmlTag("article");
+      const rootTag = visible.match(new RegExp(`<${articleTag}\\b((?:"[^"]*"|'[^']*'|[^'">])*)>`, "gu"))?.find((tag) => tagAttributes(tag).get("id") === "team-detail-root") ?? "";
+      const rootAttributes = tagAttributes(rootTag);
       for (const pin of pins) {
-        if (!page.includes(pin)) throw new Error(`Team detail page lacks its validated pin: ${path} (${pin})`);
+        const [, name, value] = pin.match(/^([^=]+)="(.*)"$/u);
+        if (rootAttributes.get(name) !== value) throw new Error(`Team detail page lacks its validated pin: ${path} (${pin})`);
+      }
+      // Thân trang Đội khác có hợp đồng tĩnh: MỌI phần tử `<script>` trong article (sau khi bỏ chú thích, bất kể `type`/thuộc tính
+      // và hoa thường của tên thẻ — trình duyệt chạy cả `<SCRIPT>`) đúng bằng danh sách nguồn, mỗi cái không thuộc tính.
+      // Không lọc theo `type`: trình duyệt chạy cả type lạ như `text/ecmascript`, còn `nomodule`/`type` khác làm guard đúng không chạy.
+      if (inlineScripts) {
+        const visibleArticle = visible.slice(visible.indexOf(rootTag)).match(new RegExp(`^[^]*?<\\/${articleTag}>`, "u"))?.[0] ?? "";
+        const articleScripts = htmlElements(visibleArticle, "script").map((match) => match[0]);
+        if (JSON.stringify(articleScripts) !== JSON.stringify(inlineScripts.map((script) => `<script>${script}</script>`))) {
+          throw new Error(`Team detail page carries unexpected inline scripts in its body: ${path}`);
+        }
       }
       if (!page.includes(`src="${entry}"`)) {
         throw new Error(`Team detail page does not load its own entry: ${path} (${entry})`);
       }
       if (website) {
-        const pageWebsite = page.match(/id="website-display-publication"[^>]*>([^<]+)<\/script>/);
+        const pageWebsite = page.match(new RegExp(`id="website-display-publication"[^>]*>([^<]+)<\\/${SCRIPT_TAG}>`));
         if (!pageWebsite || JSON.stringify(JSON.parse(pageWebsite[1])) !== JSON.stringify(website.pin)) {
           throw new Error(`Team detail page lacks the website display publication pin: ${path}`);
         }
@@ -942,9 +1002,9 @@ export async function verifyAstroDist({
       const hasPayload = verifyTeamSavePayload(page, path, save, myTeamsIndex);
       if (website && !hasPayload) throw new Error(`Team detail page lacks its save payload: ${path}`);
       // Thân dựng sẵn lúc build: có nội dung ngay trong HTML, không trạng thái chờ và không đòi JavaScript.
-      const article = page.match(/<article\b[^>]*\bid="team-detail-root"[^]*?<\/article>/u)?.[0] ?? "";
-      const body = article.match(/<div\b[^>]*\bid="team-detail-body"[^>]*>/u)?.[0] ?? "";
-      if (!body.includes("data-prerendered") || /\bhidden\b/u.test(body) || !/<h2\b/u.test(article)) {
+      const article = page.match(new RegExp(`<${articleTag}\\b[^>]*\\bid="team-detail-root"[^]*?<\\/${articleTag}>`, "u"))?.[0] ?? "";
+      const body = article.match(new RegExp(`<${htmlTag("div")}\\b[^>]*\\bid="team-detail-body"[^>]*>`, "u"))?.[0] ?? "";
+      if (!body.includes("data-prerendered") || /\bhidden\b/u.test(body) || !new RegExp(`<${htmlTag("h2")}\\b`, "u").test(article)) {
         throw new Error(`Team detail page lacks its prerendered body: ${path}`);
       }
       if (article.includes('id="team-detail-status"') || WAITING_OR_JS_REQUIRED.test(article)) {
@@ -966,7 +1026,7 @@ export async function verifyAstroDist({
       if (!page.includes(`<link rel="canonical" href="${canonical}">`)) throw new Error(`Season page lacks its own canonical URL: ${htmlPath}`);
       claimHead("<title>", page.match(/<title>([^<]*)<\/title>/u)?.[1] ?? null, htmlPath);
       claimHead("meta description", page.match(/<meta\b(?=[^>]*\bname=["']description["'])[^>]*\bcontent="([^"]*)"/u)?.[1] ?? null, htmlPath);
-      if ((page.match(/<h1\b/gu) ?? []).length !== 1) throw new Error(`Season page must carry exactly one h1: ${htmlPath}`);
+      if ((page.match(new RegExp(`<${htmlTag("h1")}\\b`, "gu")) ?? []).length !== 1) throw new Error(`Season page must carry exactly one h1: ${htmlPath}`);
       if (!page.includes(season.displayCode)) throw new Error(`Season page lacks its season code (${season.displayCode}): ${htmlPath}`);
       const cards = (page.match(/data-reference-key="/gu) ?? []).length;
       if (cards !== season.count) throw new Error(`Season page must prerender every team (${cards}/${season.count}): ${htmlPath}`);
@@ -974,7 +1034,7 @@ export async function verifyAstroDist({
       if (page.includes('id="community-root"') || page.includes("community-page.js") || page.includes('src="/js/app.js"')) {
         throw new Error(`Season page must not carry the community section or boot an application: ${htmlPath}`);
       }
-      if (WAITING_OR_JS_REQUIRED.test(page.replace(/<!--[^]*?-->/gu, "").replace(/<script\b[^]*?<\/script>/gu, ""))) {
+      if (WAITING_OR_JS_REQUIRED.test(stripScripts(page.replace(/<!--[^]*?-->/gu, "")))) {
         throw new Error(`Season page must not carry waiting or JavaScript-required text: ${htmlPath}`);
       }
       if (website && !page.includes(`data-ssr-source="${website.pin.sha256}"`)) {

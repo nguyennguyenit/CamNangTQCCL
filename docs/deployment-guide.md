@@ -6,7 +6,7 @@ Deploy tách hai surface: static site trên Cloudflare Pages và Vision proxy tr
 
 ## Prerequisite
 
-- Node `24.20.0` theo `.node-version`, npm và Chromium cho Astro build/E2E.
+- Node `24.20.0` theo `.node-version`, pnpm `12.15.0` (theo `packageManager`) và Chromium cho Astro build/E2E.
 - Python 3 cho pipeline và test dữ liệu.
 - Cloudflare account, Wrangler login, Pages project, Worker và Turnstile widget.
 - API key của ít nhất một nhà cung cấp AI OpenAI-compatible đọc được ảnh (vd DeepSeek platform.deepseek.com, số dư trả trước; hoặc OpenCode Zen), nhập ở tab **AI** của `/quan-tri/` rồi gán vào chuỗi của từng tính năng — không đặt trong env.
@@ -16,36 +16,36 @@ Deploy tách hai surface: static site trên Cloudflare Pages và Vision proxy tr
 ## Preview và test local
 
 ```bash
-npm ci
-npm run dev
+pnpm install --frozen-lockfile
+pnpm run dev
 ```
 
 Mở URL Astro in ra terminal, không dùng `file://`. Kiểm tra artifact deploy:
 
 ```bash
-npm run build
-npm run preview
+pnpm run build
+pnpm run preview
 ```
 
 Full verification tại repository root:
 
 ```bash
-npm run check
-npm run build
-npm run test:dist
-npm run verify
-npm run test:e2e
-npm run test:node
+pnpm run check
+pnpm run build
+pnpm run test:dist
+pnpm run verify
+pnpm run test:e2e
+pnpm run test:node
 python3 -m unittest discover -s tests
-(cd worker && npm ci && npm test && npm run typecheck)
+(cd worker && pnpm install --frozen-lockfile && pnpm test && pnpm run typecheck)
 ```
 
-Cài Chromium một lần bằng `npx playwright install chromium`. Test Node/E2E cũng kiểm tra local HTTP preview, routed HTTPS, private-path exclusion và mixed-content mà không gọi live third-party.
+Cài Chromium một lần bằng `pnpm exec playwright install chromium`. Test Node/E2E cũng kiểm tra local HTTP preview, routed HTTPS, private-path exclusion và mixed-content mà không gọi live third-party.
 
-Contract route chi tiết, `404.html`, `robots.txt`, `sitemap.xml`, `_headers` và `_redirects` thuộc `npm run test:dist` (`tests-js/astro-dist-contract.test.mjs`, `tests-js/seo-dist-contract.test.mjs` cho link path/JSON-LD/llms/bất biến zh-gaps và `tests-js/pages-headers-contract.test.mjs`) cùng `npm run verify` (gồm `node scripts/report-zh-gaps.mjs --check`: `docs/zh-gaps.md` phải khớp dữ liệu Tra cứu). Hành vi trình duyệt của route và 404 kiểm bằng:
+Contract route chi tiết, `404.html`, `robots.txt`, `sitemap.xml`, `_headers` và `_redirects` thuộc `pnpm run test:dist` (`tests-js/astro-dist-contract.test.mjs`, `tests-js/seo-dist-contract.test.mjs` cho link path/JSON-LD/llms/bất biến zh-gaps và `tests-js/pages-headers-contract.test.mjs`) cùng `pnpm run verify` (gồm `node scripts/report-zh-gaps.mjs --check`: `docs/zh-gaps.md` phải khớp dữ liệu Tra cứu). Hành vi trình duyệt của route và 404 kiểm bằng:
 
 ```bash
-npx playwright test tests-e2e/team-detail-pages.spec.mjs
+pnpm exec playwright test tests-e2e/team-detail-pages.spec.mjs
 ```
 
 Các lệnh này chạy trên preview local; chúng không chứng minh response của Pages.
@@ -91,14 +91,14 @@ Build contract:
 
 ```text
 Root directory: repository root
-Build command: npm run build
+Build command: pnpm run build
 Build output: dist
 Node: 24.20.0
 ```
 
 Astro dùng static output, không adapter. Pages Function duy nhất là [`functions/api/[[path]].ts`](../functions/api/[[path]].ts): proxy same-origin `/api/*` sang `community-worker` (service binding `COMMUNITY`, không có thì `COMMUNITY_API_ORIGIN`) để cookie phiên là first-party; `.github/workflows/pages-deploy.yml` chạy `wrangler pages deploy dist` ở repository root nên đóng gói kèm `functions/`. Mọi trang HTML (kể cả trang chi tiết đội) vẫn là file tĩnh trong `dist/`; `functions/` không nằm trong `dist/`. `dist/` phải chỉ chứa `index.html` (Landing), `404.html`, `sitemap.xml`, `robots.txt`, đúng bộ tám trang mục (`<mục>/index.html`), 7 trang nhóm Tra cứu, đúng bộ trang chi tiết đội sinh từ catalog, đúng bộ trang riêng Tra cứu sinh từ ledger slug, bộ llms của `llmsDocuments()` (chỉ bản Việt), output blog, trang đội cộng đồng, bản `/zh/` và `/ja/` của các trang HTML (trừ `404.html`), manifest-approved `js/`, `css/`, `fonts/`, `data/`, `_headers` và `_redirects`. Shared verifier dẫn xuất allowlist từ chính các inventory đó, đối chiếu raw bytes với source và từ chối `pipeline/`, `worker/`, tests, plans, symlink, secret-like hoặc file lạ. Với dữ liệu ngày 2026-11-18, build ra 8698 trang HTML (gồm 2949 trang riêng Tra cứu = 983 mục × vi/zh/ja), sitemap 8685 URL và 37 file `/llms/…`; con số đổi theo dữ liệu, không phải hằng số để kiểm tay. Sau mỗi lần promote Tra cứu phải dựng lại `data/lookup-ja.json` (`python3 -m pipeline.build_lookup_ja --write`, rồi `--check`), nếu không build dừng vì lệch `lookupGenerationId` ([ja-lookup-data.md](ja-lookup-data.md)).
 
-Publication hiển thị là một snapshot fail-closed: `data/website-display.json` pin source JSON, generation Recommended và generation/hash Lookup đã review. `npm run build` kiểm publication hiện hành trước Astro; `npm run verify` kiểm lại publication và exact `dist/`. Không publish candidate site nếu Lookup công khai chưa được promote đúng candidate.
+Publication hiển thị là một snapshot fail-closed: `data/website-display.json` pin source JSON, generation Recommended và generation/hash Lookup đã review. `pnpm run build` kiểm publication hiện hành trước Astro; `pnpm run verify` kiểm lại publication và exact `dist/`. Không publish candidate site nếu Lookup công khai chưa được promote đúng candidate.
 
 Blog là HTML tĩnh sinh lúc build từ community API: `src/lib/blog-posts.ts` gọi `GET ${COMMUNITY_API_ORIGIN}/api/posts` một lần cho cả lần build. Biến môi trường build `COMMUNITY_API_ORIGIN` (origin http(s) của `community-worker`, khai ở Pages → Settings → Environment variables cho Production và Preview) **không khai** → blog rỗng (trang danh sách trạng thái rỗng, feed rỗng); **đã khai** mà API lỗi, trả không phải JSON hoặc payload sai hợp đồng (slug/lang/status/ngày ISO, trùng `(lang, slug)`/`(lang, translationKey)`) → build dừng, không deploy nửa vời. Output blog: `bai-viet/index.html`, `zh/bai-viet/index.html`, `bai-viet/<slug>/index.html` (bài vi), `zh/bai-viet/<slug>/index.html` (bài zh), `rss.xml`, `zh/rss.xml`, `llms.txt`; sitemap thêm hai trang danh sách và mọi bài kèm `<lastmod>`. Tập bài do API quyết định nên `scripts/verify-astro-dist.mjs` đọc lại bài từ chính `dist/` và bắt buộc blog tự nhất quán: mỗi bài có JSON-LD `BlogPosting` đúng URL/ngôn ngữ/ngày và canonical đúng, trang danh sách (JSON-LD `CollectionPage`) và RSS liệt kê đúng tập bài cùng ngôn ngữ, `llms.txt` nhắc đủ URL, sitemap khớp byte kể cả `lastmod`.
 
@@ -106,22 +106,24 @@ Trang đội cộng đồng cũng sinh lúc build từ cùng origin: [`src/lib/c
 
 Xuất bản/gỡ bài, duyệt/xoá đội, khoá/mở khoá/xoá tài khoản gửi dispatch `site-publish` để build lại; workflow còn chạy theo lịch hằng ngày. Điểm gửi, kết quả và thứ tự triển khai Worker trước `main`: [Community Worker](community-worker.md#build-lại-site-khi-nội-dung-công-khai-đổi).
 
-Trang mùa Đội chuẩn `/doi-chuan/<mã mùa>/` (và `/zh/…`) sinh từ [`src/lib/season-pages.ts`](../src/lib/season-pages.ts) cùng registry mùa (`seasons.json`) của generation đã pin: mỗi mùa cũ có đội một trang, mùa hiện tại (`defaultSourceSeasonId`) và mùa 0 đội không có trang. Khi mùa mặc định đổi, trang cũ của mùa mới hiện tại biến mất nên `public/_redirects` có 301 `/doi-chuan/<slug>/ → /doi-chuan/` (vi + zh) do `python3 -m pipeline.lookup_route_handles --write` sinh và `--check` giữ khớp; `npm run verify` kiểm lại luật này trong `dist/_redirects`. Sau khi publish generation Recommended mới hoặc đổi mùa mặc định, chạy `--write` rồi commit `public/_redirects`.
+Trang mùa Đội chuẩn `/doi-chuan/<mã mùa>/` (và `/zh/…`) sinh từ [`src/lib/season-pages.ts`](../src/lib/season-pages.ts) cùng registry mùa (`seasons.json`) của generation đã pin: mỗi mùa cũ có đội một trang, mùa hiện tại (`defaultSourceSeasonId`) và mùa 0 đội không có trang. Khi mùa mặc định đổi, trang cũ của mùa mới hiện tại biến mất nên `public/_redirects` có 301 `/doi-chuan/<slug>/ → /doi-chuan/` (vi + zh) do `python3 -m pipeline.lookup_route_handles --write` sinh và `--check` giữ khớp; `pnpm run verify` kiểm lại luật này trong `dist/_redirects`. Sau khi publish generation Recommended mới hoặc đổi mùa mặc định, chạy `--write` rồi commit `public/_redirects`.
 
-Trang chi tiết đội là route tĩnh sinh sẵn: `/doi-chuan/<mùa>-<handle>/` cho mỗi bản ghi Recommended, `/doi-khac/<handle>/` cho mỗi đội gốc trong `data/teams.json` có phương án admitted + đủ dữ liệu (đội gốc còn lại ở `hiddenLegacy`: không dựng trang, trả 404, handle vẫn giữ trong ledger để quay lại đúng URL khi đủ dữ liệu), và `/khai-hoang/<handle>/` cho mỗi đội Khai hoang trong publication đã xác minh. [`src/lib/team-detail-routes.ts`](../src/lib/team-detail-routes.ts) là inventory dùng chung cho build và verifier, đọc handle đóng băng trong `pipeline/team-route-handles.json` (ledger v3, publication Recommended v1) và **fail** nếu ledger lệch generation/hash/key-set, handle không routable hoặc route trùng; `dist/` không được thừa/thiếu trang. Hai khoá top-level `recommendedSeasons` (mùa của mỗi hàng đang công bố) và `retiredRecommended` (segment đã ngừng công bố → `sourceConfigId` từng giữ nó) chỉ dành cho pipeline, inventory bỏ qua. Handle gán một lần; khi publication sinh successor chạy `python3 -m pipeline.team_route_handles --rebind` (chỉ đọc ledger và generation đang chọn, không cần generation cũ): hàng còn lại cùng mùa giữ handle; hàng nguồn đã gỡ rời ledger, URL của nó trả 404 và segment thành tombstone vĩnh viễn; hàng đổi mùa bỏ segment cũ như hàng gỡ rồi nhận handle như hàng mới; hàng mới (kể cả id quay lại) nhận handle suy từ tên, trùng segment đang sống hoặc tombstone thì thêm hậu tố từ `sourceConfigId`, vẫn trùng thì `-2`, `-3`…; tombstone không bao giờ được cấp lại, kể cả cho id từng giữ nó. Rebind không sinh lại handle. `data/teams.json` đổi thì `--rebind` dừng; sau khi review, `--rebind --append-legacy` giữ nguyên mọi handle legacy đã công bố (id legacy biến mất làm lệnh dừng) và cấp handle cho đội gốc mới theo thứ tự trong file: slug tên/biệt danh, trùng handle đang sống thì thêm slug ASCII của id đội, vẫn trùng thì `-2`, `-3`…; sau đó `python3 -m pipeline.team_route_handles --check` trước `npm run build`. Không có SPA fallback/redirect: `404.html` top-level giữ `not-found-title`, không boot `app.js` hoặc detail entry; URL cũ `/teams/...` hay bất kỳ handle ngoài catalog phải trả 404 tĩnh thay vì root shell.
+Trang chi tiết đội là route tĩnh sinh sẵn: `/doi-chuan/<mùa>-<handle>/` cho mỗi bản ghi Recommended, `/doi-khac/<handle>/` cho mỗi đội gốc trong `data/teams.json` có phương án admitted + đủ dữ liệu (đội gốc còn lại ở `hiddenLegacy`: không dựng trang, trả 404, handle vẫn giữ trong ledger để quay lại đúng URL khi đủ dữ liệu), và `/khai-hoang/<handle>/` cho mỗi đội Khai hoang trong publication đã xác minh. [`src/lib/team-detail-routes.ts`](../src/lib/team-detail-routes.ts) là inventory dùng chung cho build và verifier, đọc handle đóng băng trong `pipeline/team-route-handles.json` (ledger v3, publication Recommended v1) và **fail** nếu ledger lệch generation/hash/key-set, handle không routable hoặc route trùng; `dist/` không được thừa/thiếu trang. Hai khoá top-level `recommendedSeasons` (mùa của mỗi hàng đang công bố) và `retiredRecommended` (segment đã ngừng công bố → `sourceConfigId` từng giữ nó) chỉ dành cho pipeline, inventory bỏ qua. Handle gán một lần; khi publication sinh successor chạy `python3 -m pipeline.team_route_handles --rebind` (chỉ đọc ledger và generation đang chọn, không cần generation cũ): hàng còn lại cùng mùa giữ handle; hàng nguồn đã gỡ rời ledger, URL của nó trả 404 và segment thành tombstone vĩnh viễn; hàng đổi mùa bỏ segment cũ như hàng gỡ rồi nhận handle như hàng mới; hàng mới (kể cả id quay lại) nhận handle suy từ tên, trùng segment đang sống hoặc tombstone thì thêm hậu tố từ `sourceConfigId`, vẫn trùng thì `-2`, `-3`…; tombstone không bao giờ được cấp lại, kể cả cho id từng giữ nó. Rebind không sinh lại handle. `data/teams.json` đổi thì `--rebind` dừng; sau khi review, `--rebind --append-legacy` giữ nguyên mọi handle legacy đã công bố (id legacy biến mất làm lệnh dừng) và cấp handle cho đội gốc mới theo thứ tự trong file: slug tên/biệt danh, trùng handle đang sống thì thêm slug ASCII của id đội, vẫn trùng thì `-2`, `-3`…; sau đó `python3 -m pipeline.team_route_handles --check` trước `pnpm run build`. Không có SPA fallback/redirect: `404.html` top-level giữ `not-found-title`, không boot `app.js` hoặc detail entry; URL cũ `/teams/...` hay bất kỳ handle ngoài catalog phải trả 404 tĩnh thay vì root shell.
 
-Trang riêng Tra cứu `/tra-cuu/<nhóm>/<slug>/` (và `/zh/…`) sinh từ [`src/lib/lookup-detail-routes.ts`](../src/lib/lookup-detail-routes.ts), đọc slug đóng băng trong `pipeline/lookup-route-handles.json`. Ledger pin `generationId` của `data/lookup-manifest.json` và hash `data/books-dict.json`; build **fail** nếu pin lệch, tập mã khác corpus hoặc ledger bị sửa tay. Vì vậy mỗi khi generation Tra cứu đổi (sau `promote_unified_lookup`) hoặc `books-dict.json` đổi, chạy trước `npm run build`:
+Trang riêng Tra cứu `/tra-cuu/<nhóm>/<slug>/` (và `/zh/…`) sinh từ [`src/lib/lookup-detail-routes.ts`](../src/lib/lookup-detail-routes.ts), đọc slug đóng băng trong `pipeline/lookup-route-handles.json`. Ledger pin `generationId` của `data/lookup-manifest.json` và hash `data/books-dict.json`; build **fail** nếu pin lệch, tập mã khác corpus hoặc ledger bị sửa tay. Vì vậy mỗi khi generation Tra cứu đổi (sau `promote_unified_lookup`) hoặc `books-dict.json` đổi, chạy trước `pnpm run build`:
 
 ```bash
 python3 -m pipeline.build_books_dict                # chỉ khi sửa pipeline/books-han-viet-map.json (id binh thư viết tay, đổi tên Việt thì tên cũ vào `aliases`)
 python3 -m pipeline.lookup_route_handles --write   # giữ mọi slug đã cấp, cấp slug cho mã mới, chuyển mã đã rời corpus sang retired, làm mới pin, sinh lại public/_redirects
 python3 -m pipeline.lookup_route_handles --check
-node scripts/report-zh-gaps.mjs                     # sinh lại docs/zh-gaps.md (báo cáo zh thiếu chữ); `npm run verify` chạy `--check` và đỏ khi file lệch dữ liệu
+node scripts/report-zh-gaps.mjs                     # sinh lại docs/zh-gaps.md (báo cáo zh thiếu chữ); `pnpm run verify` chạy `--check` và đỏ khi file lệch dữ liệu
 ```
 
 `--write` từ chối ledger đã bị sửa tay; không sửa slug bằng tay để "đẹp" URL vì URL đã công bố. Mã không còn trong corpus không có trang, slug của nó vẫn bị giữ để không bao giờ trỏ sang mục khác. Chiến pháp đã gộp (mã cũ nằm trong `lookup.formerIds` của mã giữ, `data/tactics.json`) có redirect `301` từ URL cũ sang trang mã giữ, cùng locale (`/tra-cuu/…` và `/zh/tra-cuu/…`, URL có `/` cuối); `public/_redirects` do `--write` sinh từ ledger và `--check` báo lỗi khi file lệch, không sửa tay. Mã bỏ hẳn (không mã giữ nào liệt kê) vẫn trả 404 tĩnh. Nếu mã đã gỡ quay lại corpus, `--write` bỏ rule của nó; trình duyệt đã cache 301 vẫn chuyển hướng cho tới khi cache hết. Bộ llms (`/llms.txt`, `/llms/*.txt`, `/llms-full.txt`) sinh lại theo dữ liệu ở mỗi build, không có bước riêng.
 
 `public/_headers` đặt `Cache-Control: public, max-age=0, must-revalidate` cho mọi shell, trang mục, trang chi tiết, bản `/zh/`, blog/RSS, bộ llms, JS/CSS/font/data và ảnh tĩnh; danh sách luật chỉ nằm trong chính file đó và được `tests-js/pages-headers-contract.test.mjs` kiểm phủ đủ output đã publish. Riêng rule `/*` đặt `Referrer-Policy: strict-origin-when-cross-origin` cho mọi route: trang chi tiết đội đọc `document.referrer` cùng origin để dựng nút Quay lại (Cmd/Ctrl/middle-click, tab mới, link `?detail=` cũ), nên chính sách phải nằm trong repo chứ không chỉ ở zone Cloudflare (production đã trả cùng giá trị; sau promotion kiểm `Referrer-Policy` cùng lúc với `Cache-Control`).
+
+Rule `/*` cũng đặt `Strict-Transport-Security: max-age=86400` (HSTS bước 1, #193): một ngày, **chưa** `includeSubDomains`, **chưa** `preload`, redirect 301 http → https giữ nguyên. Pages Function `/api/*` không nhận `_headers`, nhưng trình duyệt nhớ HSTS theo host từ bất kỳ response HTTPS nào nên không cần thêm ở đó. Không bật HSTS ở dashboard zone cùng lúc (hai nguồn sẽ lệch nhau). Sau promotion kiểm `curl -sSI https://tqccl.com/ | grep -i strict-transport-security` cùng lúc với `Cache-Control`, quan sát một tuần (không có than phiền truy cập HTTP hợp lệ, chứng chỉ ổn) rồi mới nâng `max-age` bằng một PR riêng; `includeSubDomains` và đăng ký preload chỉ làm khi chủ dự án gật riêng. Gỡ HSTS: xoá dòng trong `_headers`, trình duyệt quên sau tối đa `max-age` đã gửi.
 
 Local test chỉ xác nhận syntax, coverage của mọi shell/trang mục/trang chi tiết/raw asset (gồm `fonts/`) đã publish và exact copy vào `dist/_headers`; phải quan sát header response thật trên Pages preview trước promotion. Pages parse `_headers` như deployment control, không phục vụ file này như static asset.
 
@@ -133,7 +135,7 @@ Trước deploy:
 - ghi base commit, scoped-source digest và `dist/` digest;
 - xác nhận `js/config.js` trỏ đúng Worker URL và Turnstile public site key;
 - chạy local HTTP/routed-HTTPS exposure probe và full gate;
-- xác nhận `.github/workflows/mcp-gate.yml` là workflow CI duy nhất và full `npm run check:repository` credential-free đã đạt (workflow chạy trên pull request và hằng tuần trên `main`, không chạy khi push; với commit đẩy thẳng `main`, tự chạy `npm run check:repository` local); workflow này không deploy. Push lên `main` chạm đầu vào site thì `pages-deploy.yml` tự deploy production, nên release cần ủy quyền riêng phải đi qua nhánh/PR chứ không push thẳng `main` trước khi được duyệt;
+- xác nhận `.github/workflows/mcp-gate.yml` là workflow CI duy nhất và full `pnpm run check:repository` credential-free đã đạt (workflow chạy trên pull request và hằng tuần trên `main`, không chạy khi push; với commit đẩy thẳng `main`, tự chạy `pnpm run check:repository` local); workflow này không deploy. Push lên `main` chạm đầu vào site thì `pages-deploy.yml` tự deploy production, nên release cần ủy quyền riêng phải đi qua nhánh/PR chứ không push thẳng `main` trước khi được duyệt;
 - xác nhận `worker/wrangler.toml` `ALLOWED_ORIGINS` chứa đủ ba origin exact của site (`https://tqccl.com`, `https://www.tqccl.com`, `https://tqccl.pages.dev`).
 
 ### Preview, promotion và canary
@@ -184,11 +186,11 @@ Research MCP có release boundary riêng với Vision Worker. Local verification
 
 ```bash
 cd mcp-worker
-npm ci
-npm run --silent build:worker-assets > /secure/artifact/worker-release-evidence.json
-npm run verify:worker-assets -- /secure/artifact/worker-release-evidence.json
-npm run check
-npm run check:repository
+pnpm install --frozen-lockfile
+pnpm run --silent build:worker-assets > /secure/artifact/worker-release-evidence.json
+pnpm run verify:worker-assets /secure/artifact/worker-release-evidence.json
+pnpm run check
+pnpm run check:repository
 ```
 
 Production dùng `ASSETS` private binding với `run_worker_first: true`; bundle gồm manifest và sáu JSON, đi cùng code trong một Worker version. Workflow `mcp-release.yml` release tự động mỗi khi push lên `main` chạm đầu vào Worker (không có người duyệt; gate phạm vi Worker rồi canary/promote), còn manual dispatch từ `main` với checkbox production và full SHA 40 ký tự khớp `HEAD`, `GITHUB_SHA` lẫn current `origin/main` dùng cho bootstrap, rehearsal rollback hay release lại. Chi tiết paths và gate ở [Research MCP server](mcp-research-server.md#production-release). Candidate được thêm ở `0%`, kiểm qua Version Override và exact runtime version header trước khi trở thành version duy nhất ở `100%`.
@@ -207,16 +209,16 @@ Thứ tự, command, rotation và incident runbook đầy đủ ở [Research MC
 
 ```bash
 cd worker
-npm install
-npx wrangler login
-npx wrangler kv namespace create RL
+pnpm install
+pnpm exec wrangler login
+pnpm exec wrangler kv namespace create RL
 ```
 
 Gắn namespace ID vào `[[kv_namespaces]]` trong `wrangler.toml`. Dev local:
 
 ```bash
 cp .dev.vars.example .dev.vars
-npm run dev
+pnpm run dev
 ```
 
 `.dev.vars` không được commit.
@@ -256,12 +258,12 @@ Kiểm sau deploy bằng Realtime/DebugView: `page_view` đầu mang `page_locat
 
 ```bash
 cd worker
-npx wrangler secret put TURNSTILE_SECRET
-openssl rand -base64 48 | npx wrangler secret put IP_HASH_SECRET
-npx wrangler secret put AI_CONFIG_SECRET   # CÙNG giá trị với community-worker
+pnpm exec wrangler secret put TURNSTILE_SECRET
+openssl rand -base64 48 | pnpm exec wrangler secret put IP_HASH_SECRET
+pnpm exec wrangler secret put AI_CONFIG_SECRET   # CÙNG giá trị với community-worker
 ```
 
-Cả ba secret phải có trước `npm run deploy`. `IP_HASH_SECRET` là khoá HMAC băm IP cho bộ đếm per-IP (giá trị ngẫu nhiên ≥ 32 byte); thiếu hoặc rỗng thì mọi `POST /analyze` trả `503` `Dịch vụ soi ảnh chưa được cấu hình` và công cụ đọc ảnh báo "Dịch vụ soi ảnh chưa sẵn sàng". Đổi secret chỉ làm bộ đếm per-IP bắt đầu lại (TTL 2 giờ), không cần migrate.
+Cả ba secret phải có trước `pnpm run deploy`. `IP_HASH_SECRET` là khoá HMAC băm IP cho bộ đếm per-IP (giá trị ngẫu nhiên ≥ 32 byte); thiếu hoặc rỗng thì mọi `POST /analyze` trả `503` `Dịch vụ soi ảnh chưa được cấu hình` và công cụ đọc ảnh báo "Dịch vụ soi ảnh chưa sẵn sàng". Đổi secret chỉ làm bộ đếm per-IP bắt đầu lại (TTL 2 giờ), không cần migrate.
 
 `AI_CONFIG_SECRET` là khoá (HKDF → AES-GCM) giải mã `ai:config`; phải trùng giá trị đặt cho `community-worker/`. Thiếu, sai giá trị, chưa có cấu hình hoặc nhóm của mode không có mắt xích chạy được → cũng `503` `Dịch vụ soi ảnh chưa được cấu hình`.
 
@@ -271,9 +273,9 @@ Không commit API key, Turnstile secret, token, `.dev.vars` hoặc credential Cl
 
 ```bash
 cd worker
-npm test
-npm run typecheck
-npm run deploy
+pnpm test
+pnpm run typecheck
+pnpm run deploy
 ```
 
 Endpoint/model/key/effort không nằm trong config: admin cấu hình ở tab **AI** của `/quan-tri/` — nhà cung cấp dùng chung (mẫu DeepSeek, OpenCode Zen hoặc tuỳ chỉnh, catalog model ở `shared/ai-models.ts` cộng model tự thêm) và chuỗi (nhà cung cấp, model, effort) + timeout/trần tổng riêng cho Soi đội, Gợi ý đội, Giải thích món bù, Chiến báo. Mỗi lượt thử mắt xích theo thứ tự, lỗi 401/402/403/429/5xx/mạng/timeout thì chuyển mắt xích kế; xem [worker/README.md](../worker/README.md#nhà-cung-cấp-ai).
@@ -286,8 +288,8 @@ Rollout do chủ dự án thực hiện (cần quyền Cloudflare); tài liệu 
 
 ### Thứ tự release
 
-1. `cd community-worker && npm run db:migrate:remote`. `0011_roster.sql` chỉ thêm bảng `roster_records` và ba index, không sửa bảng đang chạy; nếu `0008`–`0010` của Đội cộng đồng chưa áp, wrangler áp theo thứ tự tên file. Ghi bookmark trước khi migrate: `npx wrangler d1 time-travel info tqccl-community`.
-2. `cd community-worker && npm run deploy`. Kiểm: `GET https://tqccl.com/api/roster` không đăng nhập → `401`; đăng nhập rồi gọi → `200` với `records: []`.
+1. `cd community-worker && pnpm run db:migrate:remote`. `0011_roster.sql` chỉ thêm bảng `roster_records` và ba index, không sửa bảng đang chạy; nếu `0008`–`0010` của Đội cộng đồng chưa áp, wrangler áp theo thứ tự tên file. Ghi bookmark trước khi migrate: `pnpm exec wrangler d1 time-travel info tqccl-community`.
+2. `cd community-worker && pnpm run deploy`. Kiểm: `GET https://tqccl.com/api/roster` không đăng nhập → `401`; đăng nhập rồi gọi → `200` với `records: []`.
 3. Deploy Pages (push `main` tự chạy `pages-deploy.yml`; xem [Community Worker](community-worker.md#triển-khai-và-rollback-1)). Kiểm trên production:
    - `/goi-y-doi-tu-kho/`: khách chạy như cũ, không có request `/api/roster`; công cụ dùng được cả khi Worker AI chưa cấu hình (chỉ ẩn đọc ảnh và giải thích AI).
    - Đăng nhập: hỏi gộp kho local vào hộp `main` lần đầu, rồi đồng bộ; máy thứ hai thấy cùng kho.
@@ -296,7 +298,7 @@ Rollout do chủ dự án thực hiện (cần quyền Cloudflare); tài liệu 
 
 ### Giới hạn của bằng chứng local
 
-Test Worker chạy trên D1 giả (`node:sqlite` áp migration thật) và smoke/E2E dùng session Better Auth dựng sẵn, nên **không chứng minh được Google OAuth thật hay D1 production** (xem [community-worker.md](community-worker.md#kiểm-tra)). Việc kiểm bắt buộc sau rollout: **một lượt đăng nhập Google thật và một lượt lưu/đọc trên production** (thêm một món vào kho ở `/goi-y-doi-tu-kho/`, hoặc lưu một đội ở `/doi-cua-toi/`; tải lại và đọc từ thiết bị/trình duyệt thứ hai), rồi xác nhận bằng `npx wrangler d1 execute tqccl-community --remote --command "select kind, count(*) from roster_records group by kind"`.
+Test Worker chạy trên D1 giả (`node:sqlite` áp migration thật) và smoke/E2E dùng session Better Auth dựng sẵn, nên **không chứng minh được Google OAuth thật hay D1 production** (xem [community-worker.md](community-worker.md#kiểm-tra)). Việc kiểm bắt buộc sau rollout: **một lượt đăng nhập Google thật và một lượt lưu/đọc trên production** (thêm một món vào kho ở `/goi-y-doi-tu-kho/`, hoặc lưu một đội ở `/doi-cua-toi/`; tải lại và đọc từ thiết bị/trình duyệt thứ hai), rồi xác nhận bằng `pnpm exec wrangler d1 execute tqccl-community --remote --command "select kind, count(*) from roster_records group by kind"`.
 
 ### Rollback
 
@@ -314,15 +316,15 @@ Thêm bảng D1 `api_tokens`, route `/api/tokens` (cookie) và `POST /api/recrui
 
 ### Thứ tự release
 
-1. Ghi bookmark: `cd community-worker && npx wrangler d1 time-travel info tqccl-community`.
-2. Kiểm `npx wrangler d1 migrations list tqccl-community --remote` chỉ còn `0014_api_tokens.sql` chờ áp (migration phá schema `0012_community_season_catalog.sql` phải áp xong theo runbook riêng: Worker tương thích chạy trước). Rồi `npm run db:migrate:remote`. `0014_api_tokens.sql` chỉ thêm bảng `api_tokens` + một index, không sửa bảng đang chạy.
-3. `npm run deploy`. Kiểm: `curl -i -X POST https://tqccl.com/api/recruit/pulls -H "Authorization: Bearer x" -H "Content-Type: application/json" -d "{}"` → `401 invalid_token` (không phải 403 `forbidden_origin` hay 404).
+1. Ghi bookmark: `cd community-worker && pnpm exec wrangler d1 time-travel info tqccl-community`.
+2. Kiểm `pnpm exec wrangler d1 migrations list tqccl-community --remote` chỉ còn `0014_api_tokens.sql` chờ áp (migration phá schema `0012_community_season_catalog.sql` phải áp xong theo runbook riêng: Worker tương thích chạy trước). Rồi `pnpm run db:migrate:remote`. `0014_api_tokens.sql` chỉ thêm bảng `api_tokens` + một index, không sửa bảng đang chạy.
+3. `pnpm run deploy`. Kiểm: `curl -i -X POST https://tqccl.com/api/recruit/pulls -H "Authorization: Bearer x" -H "Content-Type: application/json" -d "{}"` → `401 invalid_token` (không phải 403 `forbidden_origin` hay 404).
 4. Đăng nhập trên tqccl.com, tạo token bằng lệnh DevTools ở community-worker.md, gửi một lượt thử cho một tài khoản tracker rồi tải lại trang Theo dõi chiêu mộ: dòng mới hiện trong Nhật ký. Xoá dòng thử trên UI nếu không muốn giữ (gửi lại cùng `key` sẽ không ghi lại).
 
 ### Rollback
 
 - **Worker về version known-good**: `/api/tokens` và `/api/recruit/pulls` biến mất (404); event đã ghi vẫn là bản ghi `recruit_records` bình thường.
-- **D1**: để nguyên bảng `api_tokens` (Worker cũ không đọc). Muốn vô hiệu mọi token ngay mà không rollback: `npx wrangler d1 execute tqccl-community --remote --command "update api_tokens set revoked_at = unixepoch() * 1000 where revoked_at is null"`.
+- **D1**: để nguyên bảng `api_tokens` (Worker cũ không đọc). Muốn vô hiệu mọi token ngay mà không rollback: `pnpm exec wrangler d1 execute tqccl-community --remote --command "update api_tokens set revoked_at = unixepoch() * 1000 where revoked_at is null"`.
 
 ## Publish lại bản dịch hiển thị
 
@@ -340,7 +342,7 @@ python3 -m pipeline.site_localization check --root . --stage public
 # chuyển pipeline/team-route-handles.json sang generation vừa publish rồi kiểm:
 python3 -m pipeline.team_route_handles --rebind
 python3 -m pipeline.team_route_handles --check
-npm run build && npm run verify && npm run test:dist
+pnpm run build && pnpm run verify && pnpm run test:dist
 ```
 
 `inventory` chỉ **báo** số mới: policy phải được sửa (hash nguồn + `baseline.notes`) trước khi dựng candidate, nếu không `check` sẽ báo `reviewed source hash is stale` hoặc baseline lệch. Chỉ đổi hash nguồn (không thêm/dời/đổi chữ) thì vẫn phải publish lại và re-pin; đổi fingerprint của obligation lớp
@@ -382,7 +384,7 @@ Lưu ý: request không có `Origin` vẫn qua app guard; CORS không phải aut
 
 ### Worker
 
-Dùng Cloudflare dashboard rollback về version known-good hoặc checkout commit known-good rồi chạy full Worker gate và `npm run deploy`. Khi sự cố đang hoạt động, đặt `FEATURE_ENABLED="false"` và deploy để kill-switch trước khi điều tra.
+Dùng Cloudflare dashboard rollback về version known-good hoặc checkout commit known-good rồi chạy full Worker gate và `pnpm run deploy`. Khi sự cố đang hoạt động, đặt `FEATURE_ENABLED="false"` và deploy để kill-switch trước khi điều tra.
 
 ### Data
 
