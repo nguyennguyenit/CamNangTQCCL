@@ -21,7 +21,7 @@ function pathsOf(event) {
 test("community-worker gate: push lên main theo dõi đủ mọi đầu vào mà pull_request theo dõi (#105)", () => {
   const pr = pathsOf("pull_request");
   const push = pathsOf("push");
-  for (const path of ["community-worker/**", "js/recruit-tracker-store.js", "tsconfig.json", "package-lock.json", ".node-version"]) {
+  for (const path of ["community-worker/**", "js/recruit-tracker-store.js", "tsconfig.json", "pnpm-lock.yaml", ".node-version"]) {
     assert.ok(pr.includes(path), `pull_request.paths thiếu ${path}`);
   }
   assert.deepEqual(pr.filter((path) => !push.includes(path)), [], "push.paths thiếu đầu vào có ở pull_request.paths");
