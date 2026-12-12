@@ -20,6 +20,7 @@ import {
   type SiteLink,
 } from '../lib/official-links';
 import { POLICY_PAGES } from '../lib/policy-pages';
+import { consentCopy } from '../lib/consent-copy';
 import { SECTION_ICONS, type SectionIcon } from '../lib/section-icons';
 import { lookupGroupLinks, lookupJaPin, lookupRouteHandles, type LookupGroup } from '../lib/lookup-pages';
 import { tacticDisplayTable } from '../lib/tactic-display';
@@ -246,19 +247,9 @@ const FEEDBACK_TITLE_LABEL = t('Tiêu đề', '标题', 'タイトル');
 const FEEDBACK_BODY_LABEL = t('Nội dung', '内容', '内容');
 const FEEDBACK_EMAIL_LABEL = t('Email (tuỳ chọn, để trả lời)', '邮箱（选填，用于回复）', 'メールアドレス（任意、返信用）');
 const FEEDBACK_SUBMIT_LABEL = t('Gửi góp ý', '提交反馈', '送信する');
-// Thanh đồng ý phân tích (js/consent-banner.js) và nút "Cài đặt cookie" ở footer: nói rõ GA đếm gì, không quảng cáo, đồng ý
-// và từ chối khác nhau ở đâu (cookie, từ khoá tìm); chi tiết ở trang Chính sách bảo mật (nhãn và đường dẫn lấy từ POLICY_PAGES).
-const PRIVACY_PAGE = POLICY_PAGES.find((page) => page.path === '/chinh-sach-bao-mat/');
-if (!PRIVACY_PAGE) throw new Error('SiteLayout: POLICY_PAGES thiếu trang Chính sách bảo mật');
-const CONSENT_LABEL = t('Đồng ý cookie và phân tích', 'Cookie 与统计设置', 'Cookie と分析の設定');
-const CONSENT_TEXT = t(
-  'Cẩm Nang TQCCL dùng Google Analytics để đếm lượt xem trang và biết tính năng nào được dùng; không có quảng cáo. Nếu bạn đồng ý, Google lưu cookie đo lường và nhận cả từ khoá bạn tìm. Nếu từ chối hoặc chưa chọn, không có cookie hay mã nhận dạng lâu dài, nhưng lượt xem trang và tính năng bạn dùng (không kèm từ khoá tìm) vẫn được gửi dưới dạng tín hiệu không cookie.',
-  '本站使用 Google Analytics 统计页面浏览量和功能使用情况，不投放任何广告。选择同意后，Google 会保存统计用 Cookie，并接收你的搜索关键词。拒绝或尚未选择时，不使用 Cookie，也没有长期标识符，但页面浏览量和你使用的功能（不含搜索关键词）仍会以无 Cookie 信号的形式发送。',
-  '本サイトは、ページの閲覧数やどの機能が使われているかを把握するために Google アナリティクスを利用しており、広告は掲載しません。同意すると計測用の Cookie が保存され、検索キーワードも送信されます。拒否した場合や未選択の場合は、Cookie も長期的な識別子も使いませんが、ページの閲覧数と利用した機能（検索キーワードは含みません）は Cookie なしのシグナルとして引き続き送信されます。',
-);
-const CONSENT_DENY_LABEL = t('Từ chối', '拒绝', '拒否する');
-const CONSENT_ALLOW_LABEL = t('Đồng ý', '同意', '同意する');
-const CONSENT_SETTINGS_LABEL = t('Cài đặt cookie', 'Cookie 设置', 'Cookie 設定');
+// Thanh đồng ý phân tích (js/consent-banner.js) và nút "Cài đặt cookie" ở footer: chữ theo locale ở src/lib/consent-copy.ts
+// (404.html dùng lại để thay sang bản của tiền tố đường dẫn).
+const CONSENT = consentCopy(locale);
 
 // `:root` không đặt sẵn data-theme: script inline dưới đây quyết định trước khi stylesheet chạy.
 const pageSection = pageKind === 'section' ? activeSection : null;
@@ -512,12 +503,12 @@ const lookupJaPinValue = tacticDisplayJson ? pick(locale, null, null, await look
         qua vẫn là phần tử Tab đầu tiên và nhảy qua thanh); CSS cố định thanh ở đáy khung nhìn. `hidden` tới khi
         js/consent-banner.js xác nhận trang bật GA và chưa có lựa chọn; `tabindex="-1"` để nút footer đưa focus vào thanh. */}
     {analytics ? (
-      <div id="consent-banner" class="consent-banner" role="region" aria-label={CONSENT_LABEL} tabindex="-1" hidden>
+      <div id="consent-banner" class="consent-banner" role="region" aria-label={CONSENT.label} tabindex="-1" hidden>
         <div class="consent-banner-inner">
-          <p class="consent-banner-text">{CONSENT_TEXT} <a href={href(PRIVACY_PAGE.path)}>{inLocale(PRIVACY_PAGE.label)}</a></p>
+          <p class="consent-banner-text"><span data-consent-text>{CONSENT.text}</span> <a href={CONSENT.privacyHref} data-consent-privacy>{CONSENT.privacyLabel}</a></p>
           <div class="consent-banner-actions">
-            <button type="button" class="ana-btn" data-consent-choice="denied">{CONSENT_DENY_LABEL}</button>
-            <button type="button" class="ana-btn" data-consent-choice="granted">{CONSENT_ALLOW_LABEL}</button>
+            <button type="button" class="ana-btn" data-consent-choice="denied">{CONSENT.deny}</button>
+            <button type="button" class="ana-btn" data-consent-choice="granted">{CONSENT.allow}</button>
           </div>
         </div>
       </div>
@@ -723,7 +714,7 @@ const lookupJaPinValue = tacticDisplayJson ? pick(locale, null, null, await look
             {analytics ? (
               <button type="button" class="footer-action" data-consent-open aria-controls="consent-banner" aria-expanded="false" hidden>
                 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h9"></path><path d="M17 8h3"></path><circle cx="15" cy="8" r="2"></circle><path d="M4 16h3"></path><path d="M11 16h9"></path><circle cx="9" cy="16" r="2"></circle></svg>
-                {CONSENT_SETTINGS_LABEL}
+                <span data-consent-settings-label>{CONSENT.settings}</span>
               </button>
             ) : null}
           </div>

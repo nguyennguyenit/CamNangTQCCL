@@ -10,6 +10,8 @@ const redirectsPath = new URL("../public/_redirects", import.meta.url);
 const cachePolicy = "public, max-age=0, must-revalidate";
 /** Đích Quay lại của trang chi tiết đọc referrer cùng origin (Cmd/Ctrl/middle-click, tab mới); chính sách phải nằm trong repo chứ không chỉ ở Cloudflare. */
 const referrerPolicy = "strict-origin-when-cross-origin";
+/** HSTS bước 1 (#193): một ngày, chưa includeSubDomains, chưa preload. Nâng mức phải sửa cả hằng này và có quyết định riêng. */
+const strictTransportSecurity = "max-age=86400";
 /**
  * Tiền tố của mọi locale đã khai bảng ở `js/i18n.js`, kể cả locale chưa nối vào `SITE_LOCALES`: `_headers`,
  * `robots.txt` và `_redirects` là file tĩnh nên có luật cho locale sắp bật từ trước, đúng cả khi 2 hay 3 locale bật.
@@ -107,8 +109,12 @@ test("_headers has exact mutable-asset revalidation rules", async () => {
   const rules = parseHeaders(await readFile(headersPath, "utf8"));
   assert.deepEqual([...rules.keys()], expectedRules);
   for (const [rule, headers] of rules) {
-    // `/*` chỉ mang Referrer-Policy (không phải luật cache); mọi luật còn lại chỉ mang đúng chính sách cache.
-    assert.deepEqual(Object.fromEntries(headers), rule === "/*" ? { "referrer-policy": referrerPolicy } : { "cache-control": cachePolicy }, rule);
+    // `/*` chỉ mang Referrer-Policy và HSTS (không phải luật cache); mọi luật còn lại chỉ mang đúng chính sách cache.
+    assert.deepEqual(
+      Object.fromEntries(headers),
+      rule === "/*" ? { "referrer-policy": referrerPolicy, "strict-transport-security": strictTransportSecurity } : { "cache-control": cachePolicy },
+      rule,
+    );
   }
 });
 
@@ -122,6 +128,21 @@ test("_headers đặt Referrer-Policy cho mọi route để trang chi tiết qua
   }
   // Một nguồn duy nhất: không luật nào khác thêm hay ghi đè Referrer-Policy.
   assert.deepEqual([...rules].filter(([, headers]) => headers.has("referrer-policy")).map(([rule]) => rule), ["/*"]);
+});
+
+test("_headers bật HSTS bước 1 cho mọi route: max-age 1 ngày, chưa includeSubDomains, chưa preload (#193)", async () => {
+  const rules = parseHeaders(await readFile(headersPath, "utf8"));
+  const value = rules.get("/*")?.get("strict-transport-security");
+  assert.equal(value, strictTransportSecurity);
+  const directives = value.split(";").map((part) => part.trim().toLowerCase());
+  assert.ok(!directives.includes("includesubdomains"), "chưa includeSubDomains");
+  assert.ok(!directives.includes("preload"), "chưa preload");
+  assert.ok(Number(directives.find((part) => part.startsWith("max-age="))?.slice(8)) <= 86400, "không nhảy thẳng lên max-age dài");
+  for (const path of ["/", "/doi-chuan/", "/tra-cuu/tuong/luu-bi/", "/rss.xml", "/js/app.js", ...LOCALE_PREFIXES.map((prefix) => `${prefix}/`)]) {
+    assert.equal(headerFor(rules, path, "strict-transport-security"), strictTransportSecurity, path);
+  }
+  // Một nguồn duy nhất: không luật nào khác thêm hay ghi đè HSTS.
+  assert.deepEqual([...rules].filter(([, headers]) => headers.has("strict-transport-security")).map(([rule]) => rule), ["/*"]);
 });
 
 test("_headers covers every published shell and mutable raw asset", async () => {

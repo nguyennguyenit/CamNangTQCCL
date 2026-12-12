@@ -34,7 +34,7 @@ describe("evergreen Worker Static Assets docs", () => {
     expect(guide).toContain("ba tháng");
     expect(guide).toContain("prior `100%` + candidate `0%`");
     expect(guide).toContain("Version Override");
-    expect(guide).toContain("npm run build:worker-assets");
-    expect(guide).toContain("npm run release:worker");
+    expect(guide).toContain("pnpm run build:worker-assets");
+    expect(guide).toContain("pnpm run release:worker");
   });
 });

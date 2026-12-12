@@ -1,5 +1,5 @@
 // Tệp được sinh bởi scripts/generate-workflow-build.ts. Không sửa thủ công.
-export const WORKFLOW_BUILD_ID = "build:sha256b64:NdcUhbEOcslDu7_XI6694PRioAp4BgLG4N4JHFRP1fw" as const;
+export const WORKFLOW_BUILD_ID = "build:sha256b64:ceRekkUz67iWGrmh1ptDk-innl_R2BE8LXAQNRZ8c-Y" as const;
 export const WORKFLOW_SEMANTIC_FILES = [
   "js/analyze-map.js",
   "js/filters.js",
@@ -57,8 +57,8 @@ export const WORKFLOW_SEMANTIC_FILES = [
 ] as const;
 export const WORKFLOW_BUILD_INPUTS = [
   ".node-version",
-  "mcp-worker/package-lock.json",
   "mcp-worker/package.json",
+  "mcp-worker/pnpm-lock.yaml",
   "mcp-worker/scripts/generate-workflow-build.ts",
   "mcp-worker/tsconfig.build.json",
   "mcp-worker/tsconfig.json",
