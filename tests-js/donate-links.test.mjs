@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DONATE_LINKS, activeDonateLinks, donateLinkMethods } from "../src/lib/donate-links.ts";
+import { DONATE_LINKS, activeDonateLinks, donateLinkAttributes, donateLinkMethods } from "../src/lib/donate-links.ts";
+import { EXTERNAL_REL } from "../src/lib/official-links.ts";
 
 const methods = ["vi", "zh", "ja"];
 
@@ -55,4 +56,22 @@ test("donateLinkMethods chọn chữ theo ngôn ngữ trang", () => {
   assert.equal(donateLinkMethods(link, "vi"), "thẻ");
   assert.equal(donateLinkMethods(link, "zh"), "信用卡");
   assert.equal(donateLinkMethods(link, "ja"), "カード");
+});
+
+test("activeDonateLinks bỏ URL có userinfo hoặc cổng khác mặc định; cổng 443 viết tường minh được chuẩn hoá (#201)", () => {
+  const links = [
+    { id: "kofi", name: "Ko-fi", href: "https://evil@ko-fi.com/abc", methods },
+    { id: "kofi", name: "Ko-fi", href: "https://user:pass@ko-fi.com/abc", methods },
+    { id: "kofi", name: "Ko-fi", href: "https://:pass@ko-fi.com/abc", methods },
+    { id: "kofi", name: "Ko-fi", href: "https://ko-fi.com:8443/abc", methods },
+    { id: "zypage", name: "Zypage", href: "https://zypage.com:80/abc", methods },
+    { id: "kofi", name: "Ko-fi", href: "https://ko-fi.com:443/abc", methods },
+  ];
+  assert.deepEqual(activeDonateLinks(links).map((link) => link.href), ["https://ko-fi.com/abc"]);
+});
+
+test("donateLinkAttributes: href đã chốt, mở tab mới, rel link ngoài, data-donate-link theo nền tảng", () => {
+  const [link] = activeDonateLinks([{ id: "zypage", name: "Zypage", href: "https://zypage.com/abc", methods }]);
+  assert.deepEqual(donateLinkAttributes(link), { href: "https://zypage.com/abc", target: "_blank", rel: EXTERNAL_REL, "data-donate-link": "zypage" });
+  assert.equal(EXTERNAL_REL, "noopener noreferrer");
 });

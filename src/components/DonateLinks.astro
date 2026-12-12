@@ -3,8 +3,7 @@
 // Layout đặt khối này trước mã VietQR ở bản zh/ja (người đọc ở nước ngoài) và sau mã ở bản vi; chỉ render khi có link.
 // js/donate.js ghi sự kiện GA `feedback.donate_link` theo `data-donate-link`.
 // `href` của mỗi thẻ là URL `activeDonateLinks` đã chốt, cùng URL trình duyệt sẽ mở.
-import { DONATE_LINKS, donateLinkMethods } from '../lib/donate-links';
-import { EXTERNAL_REL } from '../lib/official-links';
+import { DONATE_LINKS, donateLinkAttributes, donateLinkMethods } from '../lib/donate-links';
 import { pick } from '../../js/i18n.js';
 import type { SiteLocale } from '../lib/locale-routes';
 interface Props {
@@ -20,7 +19,7 @@ const title = pick(locale, 'Ủng hộ qua PayPal, thẻ hoặc ví khác', '通
     <ul class="donate-dialog-link-list">
       {DONATE_LINKS.map((link) => (
         <li>
-          <a class="donate-dialog-link" href={link.href} target="_blank" rel={EXTERNAL_REL} data-donate-link={link.id}>
+          <a class="donate-dialog-link" {...donateLinkAttributes(link)}>
             <span class="donate-dialog-link-name">{link.name}</span>
             <span class="donate-dialog-link-methods">{donateLinkMethods(link, locale)}</span>
             <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"></path><path d="M20 4l-9 9"></path></svg>

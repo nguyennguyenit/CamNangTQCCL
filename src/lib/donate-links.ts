@@ -7,6 +7,7 @@
  */
 import { pick } from '../../js/i18n.js';
 import type { SiteLocale } from './locale-routes';
+import { EXTERNAL_REL } from './official-links.ts';
 
 export type DonateProvider = 'kofi' | 'zypage';
 
@@ -49,6 +50,9 @@ function agreedDonateHref(href: string, host: string): string | null {
     return null;
   }
   if (parsed.hostname !== host || parsed.pathname.length <= 1) return null;
+  // Userinfo (`https://x@ko-fi.com/…`) và cổng khác mặc định (`https://ko-fi.com:8443/…`) không phải trang ủng hộ thật của
+  // nền tảng; cổng 443 viết tường minh được `URL` chuẩn hoá về rỗng nên vẫn nhận (#201).
+  if (parsed.username || parsed.password || parsed.port) return null;
   return parsed.href;
 }
 
@@ -60,6 +64,14 @@ export function activeDonateLinks(links: readonly DonateLink[]): DonateLink[] {
     if (href) active.push({ ...link, href });
   }
   return active;
+}
+
+/**
+ * Thuộc tính của thẻ `<a>` cho một link ủng hộ: nguồn duy nhất cho src/components/DonateLinks.astro và cho e2e dựng thẻ
+ * bằng link giả khi hai hằng link thật còn trống (`href` đã chốt, mở tab mới, `rel` link ngoài, `data-donate-link` cho GA).
+ */
+export function donateLinkAttributes(link: DonateLink) {
+  return { href: link.href, target: '_blank', rel: EXTERNAL_REL, 'data-donate-link': link.id } as const;
 }
 
 export const DONATE_LINKS: readonly DonateLink[] = Object.freeze(activeDonateLinks(ALL_DONATE_LINKS));
