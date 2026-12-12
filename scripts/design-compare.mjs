@@ -11,7 +11,7 @@
 //     `getComputedStyle` của phần tử thật trên trang rồi so với giá trị token của theme đang chạy.
 //     Lệch chưa khai trong `exceptions` của component ⇒ exit 1.
 //
-// `--base` mặc định là `http://127.0.0.1:4321` của `npm run preview` (phải build trước).
+// `--base` mặc định là `http://127.0.0.1:4321` của `pnpm run preview` (phải build trước).
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';

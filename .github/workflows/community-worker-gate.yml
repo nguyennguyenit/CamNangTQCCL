@@ -1,7 +1,7 @@
 # Gate của community-worker (Better Auth + D1): typecheck + vitest trên D1 giả chạy migration thật.
 # Production tắt kiểm schema lúc chạy của Better Auth (advanced.database.validateSchema: false), nên lệch
 # giữa migrations/ và schema Better Auth chỉ được bắt ở đây (test/auth-session.test.ts → explicitSchemaCheck).
-# Không deploy: Worker deploy tay bằng `npm run deploy` trong community-worker/.
+# Không deploy: Worker deploy tay bằng `pnpm run deploy` trong community-worker/.
 name: Community worker gate
 
 on:
@@ -17,7 +17,7 @@ on:
       - "js/i18n.js"
       # Root tsconfig (vitest transform shared/) + lockfile gốc được cài trong job.
       - "tsconfig.json"
-      - "package-lock.json"
+      - "pnpm-lock.yaml"
       - ".node-version"
       - ".github/workflows/community-worker-gate.yml"
   push:
@@ -50,16 +50,17 @@ jobs:
         working-directory: community-worker
     steps:
       - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
-          cache: npm
+          cache: pnpm
           cache-dependency-path: |
-            package-lock.json
-            community-worker/package-lock.json
+            pnpm-lock.yaml
+            community-worker/pnpm-lock.yaml
       # Root: vitest đọc tsconfig.json gốc (extends astro/tsconfigs/strict) khi transform shared/ và worker/src/.
-      - run: npm ci
+      - run: pnpm install --frozen-lockfile
         working-directory: .
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run typecheck
+      - run: pnpm test

@@ -355,7 +355,7 @@ describe("buildWorkerAssets", () => {
     );
     expect(packageJson.scripts["build:data-release"]).toBeUndefined();
     for (const workflow of workflows) {
-      expect(workflow).toContain("npm run --silent build:worker-assets");
+      expect(workflow).toContain("pnpm run --silent build:worker-assets");
       expect(workflow).not.toContain("build:data-release");
     }
   });

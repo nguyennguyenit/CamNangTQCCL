@@ -6,7 +6,7 @@ import { L, currentLocale } from './i18n.js';
 import { api, describeError, loadSession } from './community-api.js';
 import { initModalDialog } from './modal-dialog.js';
 import { renderTurnstileWidget, TURNSTILE_ERROR_MESSAGE } from './turnstile.js';
-import { track } from './analytics.js';
+import { track } from './event-relay.js';
 
 const PAGE_MAX_LENGTH = 300;
 

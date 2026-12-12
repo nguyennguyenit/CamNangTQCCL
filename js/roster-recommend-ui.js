@@ -21,7 +21,7 @@ import { analyzeTacticSubstitutes, applyTacticOverrides, buildSeasonCandidates, 
 import { buildRosterCoverage } from "./roster-coverage.js";
 import { createTacticIdResolver } from "./lookup-ids.js";
 import { buildConflictView } from "./roster-conflict-view.js";
-import { buildTacticRules } from "./team-recommend-engine.js";
+import { UNREAD_TACTIC_NAME, buildTacticRules } from "./team-recommend-engine.js";
 import { readRecommendedQuery, sourceTierLabel, tacticDisplayName } from "./recommended-reference-state.js";
 import { seasonNameText, seasonOptionText, seasonOptionTitle } from "./team-filter-section.js";
 import { L, contentLocaleIsVietnamese, currentLocale } from "./i18n.js";
@@ -33,7 +33,7 @@ import { createRosterIdResolver } from "./roster-id-resolve.js";
 import { DEFAULT_KINDS, createRosterSync } from "./roster-sync.js";
 import { addPicked, buildCatalog, createPicker, removePicked } from "./roster-picker.js";
 import { withJaInventoryNames } from "./locale-name-aliases.js";
-import { track } from "./analytics.js";
+import { track } from "./event-relay.js";
 import { addMissingItems, teamMissingItems, undoAddedItems } from "./roster-team-missing-items-bulk-add.js";
 import { createSaveButton } from "./my-teams-save-button.js";
 
@@ -137,6 +137,27 @@ const hasLocalInventory = (scan) =>
 const localOnlyList = (localOnly) => [...(localOnly?.heroes || []), ...(localOnly?.tactics || []), ...(localOnly?.lockedTeams || []), ...(localOnly?.overrides || [])];
 
 const recordLabel = (record) => record?.data?.name || record?.data?.teamName || record?.data?.tactic || record?.data?.seasonId || record?.id || "";
+
+/**
+ * Nhãn ô chiến pháp không kiểm được trên thẻ kết quả. Ô nguồn bỏ trống (`UNREAD_TACTIC_NAME`, ví dụ đội YouTube chưa đọc
+ * được chiến pháp) là "chưa đọc được từ nguồn"; ô có tên nhưng không có trong từ điển mới là "chưa đối chiếu".
+ */
+export const unresolvedTacticLabel = (value) => (value === UNREAD_TACTIC_NAME
+  ? L("chưa đọc được từ nguồn", "来源未能识别", "出典から読み取れず")
+  : L("chưa đối chiếu", "未核对", "未照合"));
+
+/** Ghi chú dưới thẻ đội còn ô chưa kiểm được: tên chưa đối chiếu liệt kê theo tên, ô chưa đọc được từ nguồn chỉ đếm số ô. */
+export function unresolvedTacticsNote(tactics, shown = (name) => name) {
+  const unmatched = tactics.filter((name) => name !== UNREAD_TACTIC_NAME);
+  const unread = tactics.length - unmatched.length;
+  return [
+    unmatched.length
+      ? L(`Chưa đối chiếu được chiến pháp: ${unmatched.join(", ")}.`, `尚未核对的战法：${unmatched.map(shown).join("、")}。`, `未照合の戦法：${unmatched.map(shown).join("、")}。`)
+      : "",
+    unread ? L(`Còn ${unread} ô chiến pháp chưa đọc được từ nguồn.`, `还有 ${unread} 个战法格来源未能识别。`, `出典から読み取れない戦法枠が${unread}件あります。`) : "",
+    L("Cần kiểm lại trước khi xây.", "组建前请先核对。", "編成前に確認してください。"),
+  ].filter(Boolean).join(L(" ", "", ""));
+}
 
 /** "vừa xong" / "2 phút trước" cho lần đọc ảnh gần nhất. */
 function relativeTime(iso, locale) {
@@ -1103,7 +1124,7 @@ export function initRosterRecommend({ teams, teamTier, heroesDict, tacticsDict, 
       ];
     return el("ul", { class: "roster-hero-rows" }, rows.map(([name, values, valueClass]) => el("li", {}, [
       el("span", { class: "roster-hero-name" }, name),
-      el("span", { class: valueClass || "roster-hero-tactics" }, values.length ? values.map((value) => (unresolved.has(value) ? `${(valueClass ? shown : tacticShown)(value)} (${L("chưa đối chiếu", "未核对", "未照合")})` : (valueClass ? shown : tacticShown)(value))).join(" · ") : "—"),
+      el("span", { class: valueClass || "roster-hero-tactics" }, values.length ? values.map((value) => (unresolved.has(value) ? `${(valueClass ? shown : tacticShown)(value)} (${unresolvedTacticLabel(value)})` : (valueClass ? shown : tacticShown)(value))).join(" · ") : "—"),
     ])));
   }
 
@@ -1172,10 +1193,7 @@ export function initRosterRecommend({ teams, teamTier, heroesDict, tacticsDict, 
           ]),
           heroRows(entry),
           (entry.unresolvedTactics || []).length
-            ? el("p", { class: "roster-empty roster-unresolved-note", dataset: { status: "unreconciled" } }, L(
-              `Chưa đối chiếu được chiến pháp: ${entry.unresolvedTactics.join(", ")}. Cần kiểm lại trước khi xây.`,
-              `尚未核对的战法：${entry.unresolvedTactics.map(shown).join("、")}。组建前请先核对。`, `未照合の戦法：${entry.unresolvedTactics.map(shown).join("、")}。編成前に確認してください。`,
-            ))
+            ? el("p", { class: "roster-empty roster-unresolved-note", dataset: { status: "unreconciled" } }, unresolvedTacticsNote(entry.unresolvedTactics, shown))
             : null,
           entry.variantUnrated
             ? el("p", { class: "roster-empty roster-variant-note" }, L(

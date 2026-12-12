@@ -4464,8 +4464,8 @@
   },
   "hero:chu-hang": {
    "name": "朱桓",
-   "nameOriginal": "朱恆",
-   "nameOriginalLang": "zh-Hant",
+   "nameOriginal": "朱桓",
+   "nameOriginalLang": "zh",
    "nameStatus": "derived",
    "texts": {
     "roleTag": "盾"
@@ -4889,7 +4889,7 @@
   },
   "hero:gia-cat-canh": {
    "name": "諸葛瑾",
-   "nameOriginal": "諸葛璟",
+   "nameOriginal": "諸葛瑾",
    "nameOriginalLang": "zh-Hant",
    "nameStatus": "derived",
    "texts": {
@@ -15018,12 +15018,12 @@
    ]
   }
  },
- "lookupGenerationId": "lookup:f9540053373385c8abe1a006b97db9a15dfe435f9141b439f2a2d7d93ccd1525",
+ "lookupGenerationId": "lookup:15c54cb2cbedf4ee9de21b3da083fdd85e48432ba31f1627c6a9324b0ead6b30",
  "notice": {
   "machineTranslated": true,
   "numbersEdition": "cn-mainland"
  },
- "payloadSha256": "cee1f098f956aae9adfae9fc4466dd41d0d4811895cf4962b0e1b72ad6df6077",
+ "payloadSha256": "6a631ccf015b69168e81ed0f59ee1c4aa52cbea68806174d864e6b5cc84f3420",
  "prefixedTactics": [
   {
    "baseId": "tactic:an-ui-quan-dan",
@@ -15124,7 +15124,7 @@
  "schemaVersion": 1,
  "sources": {
   "data/books-dict.json": "128cdfc1f2ef8b677b1c8f266e95975a32a31d5357755a1171971201f33cda72",
-  "data/heroes-dict.json": "e4f3271cc7037779a69df159dbcc4895ca7fa6780ad356046ff418b3b18bd25c",
+  "data/heroes-dict.json": "4c17bfa672adc2a4fd6e2fe5f0c0120ff377c1d8c18a4364bdaa6f68bcbb2b05",
   "data/ja-kanji-variants.json": "869b169b4bc5149614b4188ef41675d0c76dd0533a3f947ffcc6a79598eb3bf3",
   "data/lookup-catalog.json": "3fe43ec0803d6122505099c2b6042e3017cc968e1dbebc48a25fccf88bc9befd",
   "data/tactics.json": "72a2c22352d81eaa54f488440f80d5e4d8ffcbb7b7cbc515da42c0ea69ad13c2"

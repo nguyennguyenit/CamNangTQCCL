@@ -3,7 +3,7 @@
 //
 //   cd worker
 //   EVAL_ENDPOINT=https://api.deepseek.com/chat/completions EVAL_API_KEY=… EVAL_MODEL=deepseek-flash \
-//     npm run eval:vision -- [--effort off|high|…] [--runs 3] [--only battle-vi-1] [--save base] [--from base]
+//     pnpm run eval:vision [--effort off|high|…] [--runs 3] [--only battle-vi-1] [--save base] [--from base]
 //
 // --save <nhãn>: lưu output AI vào eval/.cache/<nhãn>/ để chấm lại (--from <nhãn>) mà không tốn token khi chỉ
 // sửa từ điển/bộ khớp. --effort mặc định EVAL_EFFORT hoặc "off". Model trong catalog (shared/ai-models.ts)

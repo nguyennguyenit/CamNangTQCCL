@@ -21,7 +21,7 @@ import {
   sureCell,
 } from "./analyze-map.js";
 import { createBookNameIndex, createTacticIdResolver } from "./lookup-ids.js";
-import { track } from "./analytics.js";
+import { track } from "./event-relay.js";
 import { createSaveButton } from "./my-teams-save-button.js";
 import {
   SEASON_QUERY_KEY,

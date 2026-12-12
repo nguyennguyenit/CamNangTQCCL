@@ -45,32 +45,32 @@ Build local ngày 2026-11-20 (dữ liệu hiện tại): 9112 trang HTML (mỗi 
 
 ## Chạy local
 
-Yêu cầu Node `24.20.0` (xem `.node-version`), npm và trình duyệt hiện đại:
+Yêu cầu Node `24.20.0` (xem `.node-version`), pnpm `12.15.0` (trường `packageManager` trong `package.json`; root và từng Worker có `pnpm-lock.yaml` riêng, mọi worktree dùng chung store toàn cục của pnpm) và trình duyệt hiện đại:
 
 ```bash
-npm ci
-npm run dev
+pnpm install --frozen-lockfile
+pnpm run dev
 ```
 
 Mở URL Astro in ra terminal. Để kiểm tra đúng artifact sẽ publish:
 
 ```bash
-npm run build
-npm run preview
+pnpm run build
+pnpm run preview
 ```
 
 ## Kiểm thử
 
 ```bash
-npm run check
-npm run build
-npm run test:dist
-npm run verify
-npm run test:e2e
-npm run test:node
+pnpm run check
+pnpm run build
+pnpm run test:dist
+pnpm run verify
+pnpm run test:e2e
+pnpm run test:node
 python3 -m unittest discover -s tests
-(cd worker && npm ci && npm test && npm run typecheck)
-(cd mcp-worker && npm ci && npm run test:coverage && npm run check:repository)
+(cd worker && pnpm install --frozen-lockfile && pnpm test && pnpm run typecheck)
+(cd mcp-worker && pnpm install --frozen-lockfile && pnpm run test:coverage && pnpm run check:repository)
 ```
 
 Soát thiết kế (token là nguồn duy nhất, ảnh artboard chỉ để người duyệt so bố cục):
@@ -78,10 +78,10 @@ Soát thiết kế (token là nguồn duy nhất, ảnh artboard chỉ để ng�
 ```bash
 node scripts/design-tokens.mjs --check
 node scripts/design-compare.mjs --tokens --phase 05 --theme dark
-node scripts/design-compare.mjs --phase 05 --theme dark   # cần npm run preview trước
+node scripts/design-compare.mjs --phase 05 --theme dark   # cần pnpm run preview trước
 ```
 
-Playwright cần Chromium cài một lần bằng `npx playwright install chromium`.
+Playwright cần Chromium cài một lần bằng `pnpm exec playwright install chromium`.
 
 ### Pre-push hook
 
@@ -91,9 +91,9 @@ CI (`.github/workflows/mcp-gate.yml`) chạy `check:repository` đầy đủ tr�
 git config core.hooksPath .githooks
 ```
 
-Khi `git push`, hook `.githooks/pre-push` từ chối working tree bẩn (các kiểm đọc file trên đĩa; dùng `git stash -u`), rồi dừng ở lỗi đầu tiên của: `check:local-secrets`, `check:workflow-build`, `check:knowledge-bundle`, `typecheck` trong `mcp-worker`; `npm test` và `typecheck` trong `community-worker`; `python3 -m unittest discover -s tests`. Cần `npm ci` trong `mcp-worker/` và `community-worker/` trước. Push xóa nhánh hoặc tag bỏ qua hook.
+Khi `git push`, hook `.githooks/pre-push` từ chối working tree bẩn (các kiểm đọc file trên đĩa; dùng `git stash -u`), rồi dừng ở lỗi đầu tiên của: `check:local-secrets`, `check:workflow-build`, `check:knowledge-bundle`, `typecheck` trong `mcp-worker`; `pnpm test` và `typecheck` trong `community-worker`; `python3 -m unittest discover -s tests`. Cần `pnpm install --frozen-lockfile` trong `mcp-worker/` và `community-worker/` trước. Push xóa nhánh hoặc tag bỏ qua hook.
 
-Push tới `main` chạy thêm `npm run build && npm run verify` (cùng cổng với `pages-deploy.yml`). Hook không chạy `npm run test:node` và e2e vì cần `dist/` mới và rất lâu; PR CI chạy đủ. `git push --no-verify` bỏ qua hook.
+Push tới `main` chạy thêm `pnpm run build && pnpm run verify` (cùng cổng với `pages-deploy.yml`). Hook không chạy `pnpm run test:node` và e2e vì cần `dist/` mới và rất lâu; PR CI chạy đủ. `git push --no-verify` bỏ qua hook.
 
 ## Rebuild dữ liệu
 
@@ -132,10 +132,10 @@ Sau khi promote generation Tra cứu mới (hoặc đổi `data/books-dict.json`
 ```bash
 python3 -m pipeline.lookup_route_handles --write
 python3 -m pipeline.lookup_route_handles --check
-node scripts/report-zh-gaps.mjs   # sinh lại docs/zh-gaps.md; npm run verify chạy --check
+node scripts/report-zh-gaps.mjs   # sinh lại docs/zh-gaps.md; pnpm run verify chạy --check
 python3 -m pipeline.build_lookup_ja --prune-orphans --write   # dựng lại data/lookup-ja.json, bỏ bản dịch Nhật mồ côi; build dừng khi file lệch generation Tra cứu
 python3 -m pipeline.build_lookup_ja --check
-node scripts/report-ja-gaps.mjs   # sinh lại docs/ja-gaps.md; npm run verify chạy --check
+node scripts/report-ja-gaps.mjs   # sinh lại docs/ja-gaps.md; pnpm run verify chạy --check
 ```
 
 Chữ nguồn vi/zh đổi thì bản dịch Nhật cũ thành mồ côi; `--prune-orphans` bỏ chúng để promote không bị chặn, chữ mới hiện là "chưa dịch" trong `docs/ja-gaps.md`. Dịch bù qua `--export-todo`/`--ingest` của `build_lookup_ja`; xem [dữ liệu tiếng Nhật cho Tra cứu](docs/ja-lookup-data.md), mục "Khi promote generation Tra cứu mới".
@@ -146,7 +146,7 @@ Chi tiết ở [deployment guide](docs/deployment-guide.md#static-pages).
 
 ## Deploy
 
-- Site production: domain chính `https://tqccl.com` (canonical, sitemap, robots). `https://www.tqccl.com` và `https://tqccl.pages.dev` phục vụ cùng bản build nhưng chuyển ngay về `https://tqccl.com`, mang theo dữ liệu localStorage (tracker, kho scan, theme, kiểu xem, lịch sử Soi đội) qua fragment URL — xem [deployment guide](docs/deployment-guide.md#chuyển-domain-chính-sang-tqcclcom). Contract cho lần release được ủy quyền tiếp theo: repository root, `npm run build`, output `dist/`; settings thật phải được kiểm tra trước promotion.
+- Site production: domain chính `https://tqccl.com` (canonical, sitemap, robots). `https://www.tqccl.com` và `https://tqccl.pages.dev` phục vụ cùng bản build nhưng chuyển ngay về `https://tqccl.com`, mang theo dữ liệu localStorage (tracker, kho scan, theme, kiểu xem, lịch sử Soi đội) qua fragment URL — xem [deployment guide](docs/deployment-guide.md#chuyển-domain-chính-sang-tqcclcom). Contract cho lần release được ủy quyền tiếp theo: repository root, `pnpm run build`, output `dist/`; settings thật phải được kiểm tra trước promotion.
 - `public/_headers` được Astro đưa vào `dist/_headers`; shared verifier yêu cầu byte parity và cache revalidation cho shell, trang chi tiết đội, `404.html`, JS/CSS/JSON.
 - Vision proxy: Worker tại `https://tqccl-vision-proxy.nguyennlt-ncc.workers.dev`, deploy riêng từ `worker/`.
 - Research MCP nằm trong `mcp-worker/`; code và data theo [manifest v1/v2/v3](docs/mcp-research-server.md) được đóng trong cùng Worker Static Assets version. Production release chưa được ghi nhận cho đến khi exact-version smoke, edge control và rollback rehearsal đạt với ủy quyền riêng.

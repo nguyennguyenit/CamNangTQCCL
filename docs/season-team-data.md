@@ -371,9 +371,9 @@ python3 -m pipeline.site_localization prune --root .
 git add -A src/data/recommended-reference
 python3 -m unittest tests.test_build_recommended_reference
 node scripts/report-ja-gaps.mjs   # mục "Tên mùa" đọc seasons.json của generation đang pin
-npm run build
-npm run verify
-npm run test:dist
+pnpm run build
+pnpm run verify
+pnpm run test:dist
 ```
 
 Candidate strict cũng dựng và pin Lookup từ cùng review inputs. Publish không thay
@@ -385,7 +385,7 @@ tại); repo chỉ track generation đang pin, generation cũ vẫn còn trong l
 
 Publication đã chọn cũng là inventory của route chi tiết đội; phần route tĩnh và
 trang 404 nằm ở [deployment guide](deployment-guide.md). Publish generation mới
-chạy `python3 -m pipeline.team_route_handles --rebind` trước `npm run build`;
+chạy `python3 -m pipeline.team_route_handles --rebind` trước `pnpm run build`;
 rebind chỉ đọc ledger và generation đang chọn, nên chạy trước hay sau `prune`
 đều được. Ledger v3 ghi mùa của mỗi hàng đang công bố (`recommendedSeasons`) và
 mọi segment `<mùa>-<handle>` đã ngừng công bố (`retiredRecommended`: segment →
@@ -469,7 +469,7 @@ danh tính nguồn đó là unresolved. Không đổi chiến pháp Nội chính
 Bằng chứng, giới hạn danh tính và kết quả kiểm tra nằm trong
 [brainstorm Việt hoá](../plans/reports/brainstorm-260914-0236-viet-hoa-toan-bo.md).
 
-Sau khi đổi generation trong lúc chạy `npm run dev`, khởi động lại dev server
+Sau khi đổi generation trong lúc chạy `pnpm run dev`, khởi động lại dev server
 để nạp publication mới; server đang chạy có thể vẫn giữ generation cũ.
 
 Quyền lưu và hiển thị cấu hình/điểm Recommended đã được người dùng xác nhận
