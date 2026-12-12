@@ -3,6 +3,7 @@
 // Nội dung mục do js/app.js dựng theo `<html lang>`; bốn mục đội còn được dựng sẵn ở trạng thái mặc định
 // (cùng builder với trình duyệt) để có nội dung khi chưa/không chạy JavaScript.
 import SiteLayout from '../../layouts/SiteLayout.astro';
+import AppModulePreload from '../AppModulePreload.astro';
 import { localePath, pick } from '../../../js/i18n.js';
 import { PRERENDERED_TEAM_SECTIONS, coexistQilueTableJson, teamSectionParts, type TeamSection } from '../../lib/team-ssr';
 import { ssrStaleGuardScript } from '../../lib/team-section-ssr.js';
@@ -126,5 +127,6 @@ const coexistQilueJson = section === 'coexist' ? await coexistQilueTableJson() :
     </nav>
   )}
 
+  <Fragment slot="head"><AppModulePreload /></Fragment>
   <script is:inline type="module" src="/js/app.js" slot="scripts"></script>
 </SiteLayout>

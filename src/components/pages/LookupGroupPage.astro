@@ -4,6 +4,7 @@
 // riêng của nó); khi có JavaScript chỉ trang đầu hiện, phần còn lại do "Xem thêm" mở. js/app.js nạp đúng payload của
 // nhóm rồi `js/lookup-page.js` gắn vào khung này (tìm kiếm, "Xem thêm", hồ sơ theo `?id=`).
 import SiteLayout from '../../layouts/SiteLayout.astro';
+import AppModulePreload from '../AppModulePreload.astro';
 import { localePath, pick } from '../../../js/i18n.js';
 import { LOOKUP_GROUP_UNITS } from '../../../js/unified-lookup.js';
 import { lookupGroupEntries, lookupGroupPage, type LookupGroup } from '../../lib/lookup-pages';
@@ -133,5 +134,6 @@ const structured = lookupGroupJsonLd({
     <div class="lookup-detail-mount"></div>
   </section>
 
+  <Fragment slot="head"><AppModulePreload /></Fragment>
   <script is:inline type="module" src="/js/app.js" slot="scripts"></script>
 </SiteLayout>
