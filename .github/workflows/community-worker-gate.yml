@@ -28,6 +28,10 @@ on:
       - "worker/src/**"
       - "js/recruit-tracker-store.js"
       - "js/i18n.js"
+      # Cùng tập đầu vào với pull_request: đổi root tsconfig/lockfile/Node bằng commit thẳng main vẫn chạy gate.
+      - "tsconfig.json"
+      - "pnpm-lock.yaml"
+      - ".node-version"
       - ".github/workflows/community-worker-gate.yml"
 
 permissions:
