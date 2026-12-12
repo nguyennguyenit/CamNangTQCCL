@@ -16715,6 +16715,7 @@ body[data-page-section="roster-recommend"] .layout {
 .adm-mail:hover { text-decoration: underline; }
 
 .adm-mail { color: var(--accent); font: var(--type-small); }
+.adm-mail-note { color: var(--muted); font: var(--type-small); font-style: italic; }
 
 .adm-shell .cm-badge,
 .adm-editor-state .cm-badge {
@@ -18837,6 +18838,59 @@ body[data-page-section="roster-recommend"] .layout {
   margin: 0;
   color: var(--muted);
   font: var(--type-small);
+}
+
+/* Trang ủng hộ ngoài site (src/components/DonateLinks.astro): mỗi link một hàng, tên nền tảng bên trái, cách trả tiền bên phải. */
+.donate-dialog-links {
+  display: grid;
+  gap: var(--space-8);
+  width: 100%;
+  max-width: 280px;
+}
+
+.donate-dialog-subtitle {
+  margin: 0;
+  color: var(--ink-2);
+  font: var(--type-small);
+}
+
+.donate-dialog-link-list {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.donate-dialog-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: var(--control-44);
+  padding-inline: var(--space-16);
+  border: var(--border-hair) solid var(--line);
+  border-radius: var(--radius-999);
+  color: var(--ink);
+  text-align: left;
+  text-decoration: none;
+  transition: background-color var(--motion-base) ease, border-color var(--motion-base) ease, color var(--motion-base) ease;
+}
+
+.donate-dialog-link:hover {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.donate-dialog-link-name {
+  font: var(--type-strong);
+}
+
+.donate-dialog-link-methods {
+  flex: 1;
+  min-width: 0;
+  font: var(--type-small);
+  opacity: 0.8;
 }
 
 /* ===== Thanh đồng ý phân tích (GA4 + Consent Mode v2; markup ở SiteLayout, hành vi ở js/consent-banner.js) =====

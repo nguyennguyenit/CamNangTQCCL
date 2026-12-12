@@ -49,6 +49,7 @@ export const PUBLIC_ARTIFACTS = Object.freeze([
   entry("js", "contact-email"),
   entry("js", "detail-actions"),
   entry("js", "donate"),
+  entry("js", "event-relay"),
   entry("js", "feedback"),
   entry("js", "feedback-kinds"),
   entry("js", "filters"),

@@ -19,7 +19,7 @@
 // Ra: `<out>/<artboard>.png` (artboard trái | localhost phải) + hai ảnh rời; in bảng để ghi lệch / xử lý.
 // Exit 1 khi một cặp lỗi (thiếu ảnh chuẩn, `ready` không xuất hiện…) hoặc trang ở bề rộng ≤ 390 tràn ngang
 // (`scrollWidth > clientWidth` của tài liệu); in 5 phần tử thò ra xa nhất để sửa.
-// `--base` mặc định là `npm run preview` (http://127.0.0.1:4321, phải build trước).
+// `--base` mặc định là `pnpm run preview` (http://127.0.0.1:4321, phải build trước).
 import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';

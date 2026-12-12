@@ -159,7 +159,7 @@ describe("production Worker release workflow", () => {
     const order = [
       "build:worker-assets",
       "verify:worker-assets",
-      "npm run check",
+      "pnpm run check",
       "test:worker",
       "deploy:dry-run",
       "verify-control-plane.ts --live",

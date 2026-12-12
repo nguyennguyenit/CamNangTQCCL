@@ -2,7 +2,7 @@
 // chế độ Thẻ / Thẻ gọn / Bảng). Trên điện thoại, vùng nhóm lọc thu gọn sau nút "Bộ lọc".
 
 import { el, t, iconTree, coexistGroupLabel, seasonCoexistGroup } from './render.js';
-import { track } from './analytics.js';
+import { track } from './event-relay.js';
 import { L, currentLocale } from './i18n.js';
 import { localSeasonName } from './ja-season-names.js';
 
@@ -146,7 +146,8 @@ import {
 } from './reference-shell-tree.js';
 
 // Đo lường (GA4 `filter_change`): chỉ gọi từ thao tác của người dùng trên điều khiển, không từ lần dựng đầu hay khôi phục URL.
-const trackFilter=(filter,value)=>track('filter_change',{filter,filter_value:String(value)});
+// Chip facet là nút bật/tắt: `action` (`add` | `remove`) phân biệt bật với tắt cùng một giá trị (#159).
+const trackFilter=(filter,value,extra={})=>track('filter_change',{filter,filter_value:String(value),...extra});
 /** `change` của cụm nút kho: `{kho}` hoặc `{xep}`; `null` (tắt) báo là `tat`. */
 const trackRosterChange=change=>{
   for (const key of ['kho','xep']) if (key in change) trackFilter(key,change[key] ?? 'tat');
@@ -420,8 +421,9 @@ export function createRecommendedSection({mount,family,onQuery,onReplaceQuery=on
     if (!entry) return;
     const [chosen]=entry;
     const selected=state.filters?.[key] || [];
-    trackFilter('facet',`${key}:${chosen}`);
-    onQuery({[key]:selected.includes(chosen)?selected.filter(item=>item!==chosen):[...selected,chosen]});
+    const removing=selected.includes(chosen);
+    trackFilter('facet',`${key}:${chosen}`,{action:removing?'remove':'add'});
+    onQuery({[key]:removing?selected.filter(item=>item!==chosen):[...selected,chosen]});
   });
   // Thanh công cụ: `click` cho nút kiểu hiển thị (`data-view`, chỉ nhận giá trị của `VIEW_OPTIONS`) và nút "Bộ lọc" của mobile, `input` cho ô tìm.
   toolbar.addEventListener('click',event=>{

@@ -5,6 +5,15 @@
 //   - Module này là phần chạy trong trang: `track()` gửi sự kiện tuỳ chỉnh; `getConsent()`/`setConsent()` đọc/ghi lựa chọn.
 // Trang không bật GA (host ngoài `ANALYTICS_CONFIG.hosts`, trang quản trị) thì `track`/`setConsent` là no-op. Import được
 // trong Node (test, build): không chạm window/document/localStorage ở top level, mọi hàm nhận cửa sổ tường minh.
+//
+// Hợp đồng đồng ý (fail-closed):
+//   - "granted" chỉ có hiệu lực khi đã nằm trong localStorage và đọc được; mỗi lần gửi đều đọc lại storage.
+//   - Storage không đọc được: coi như không có "granted" đã lưu, không gửi sự kiện nào.
+//   - "denied" không ghi được vẫn áp cho tab hiện tại (nhớ trong bộ nhớ tab tới khi storage đổi).
+// Giới hạn đã biết: storage còn bản ghi "granted" cũ mà cả `setItem` lẫn `removeItem` đều lỗi (đọc vẫn được) thì lời Từ
+// chối không lưu được. Tab hiện tại vẫn là "denied", nhưng lần tải lại trang (script <head>) và tab khác đọc lại "granted"
+// cũ; trong tab này, bấm Đồng ý (ghi vẫn lỗi) bỏ "denied" chưa lưu và theo bản ghi cũ đó. localStorage không có cách nào
+// khác để ghi nhận lời từ chối khi không ghi cũng không xoá được.
 
 import { ANALYTICS_CONFIG } from './config.js';
 import { stripLocale } from './i18n.js';
@@ -80,26 +89,54 @@ export function parseStoredConsent(raw, now, ttlMs, version) {
 }
 
 /**
- * Bản ghi đúng định dạng (phiên bản, choice, `at` hữu hạn) nhưng đã quá hạn. `at` ở tương lai không tính: đó không phải
- * lựa chọn hết hạn, chỉ là mốc không hợp lệ.
- * @param {string | null | undefined} raw
- * @param {number} now
- * @param {number} ttlMs
- * @param {number} version
+ * Phân loại một giá trị storage, chỉ bằng nội dung bản ghi và đồng hồ của lần đọc (không so `at` giữa các tab để xếp thứ
+ * tự). Lần đọc đầu và mọi lần đọc lại dùng cùng quy tắc này, không có dung sai:
+ *   - `'granted'` / `'denied'`: đúng phiên bản, đúng choice, `at` hữu hạn, không lớn hơn `readAt` và chưa quá hạn;
+ *   - `'expired'`: đúng định dạng nhưng quá hạn (cần dọn và thu hồi);
+ *   - `'invalid'`: hỏng, sai phiên bản, sai choice, `at` không hữu hạn hoặc ở tương lai (dù chỉ 1 ms) so với `readAt`;
+ *   - `'absent'`: không có khóa.
+ * Kết quả hợp lệ trùng `parseStoredConsent(raw, readAt, …)` (bản ES5 nhúng trong script <head>).
+ * @param {string | null} raw
+ * @param {number} readAt đồng hồ của tab này ngay sau lần đọc
+ * @returns {'granted' | 'denied' | 'expired' | 'invalid' | 'absent'}
  */
-function isExpiredStoredConsent(raw, now, ttlMs, version) {
+function classifyStoredConsent(raw, readAt) {
+  if (raw === null) return 'absent';
   try {
     const value = JSON.parse(String(raw));
-    if (!value || value.v !== version || typeof value.at !== 'number' || !Number.isFinite(value.at)) return false;
-    if (value.choice !== 'granted' && value.choice !== 'denied') return false;
-    return now - value.at > ttlMs;
+    if (!value || value.v !== CONSENT_VERSION || typeof value.at !== 'number' || !Number.isFinite(value.at)) return 'invalid';
+    if (value.choice !== 'granted' && value.choice !== 'denied') return 'invalid';
+    if (value.at > readAt) return 'invalid';
+    return readAt - value.at > CONSENT_TTL_MS ? 'expired' : value.choice;
   } catch {
-    return false;
+    return 'invalid';
   }
 }
 
 /** Cửa sổ đã thu hồi vì lựa chọn hết hạn hoặc bị xoá, cho tới khi có lựa chọn hợp lệ mới. */
 const revokedWindows = new WeakSet();
+/**
+ * Lựa chọn "denied" mà `setConsent` đã áp nhưng không ghi được vào storage (`setItem` ném, ví dụ `QuotaExceededError`),
+ * theo từng cửa sổ: `{choice: 'denied', raw}`, `raw` là giá trị storage đọc ngay sau lần ghi hỏng. Còn đúng `raw` thì
+ * "denied" thắng storage (storage có thể còn bản ghi "granted" cũ không gỡ được); storage đổi thì tab khác ghi sau, bỏ nó
+ * và theo storage. Khóa trống có thể quay lại đúng `null` (tab khác ghi rồi xoá) mà vẫn giữ "denied": luôn fail-closed.
+ * Không bao giờ giữ "granted" ở đây: "granted" chỉ có hiệu lực khi đã nằm trong storage (xem `setConsent`).
+ */
+const unpersistedChoices = new WeakMap();
+/** Giá trị đọc được khi storage chặn đọc: khác mọi giá trị thật (chuỗi hoặc `null`). */
+const STORAGE_UNREADABLE = Symbol('storage-unreadable');
+/** Số lần `getConsent` đọc lại khi storage bị tab khác đổi giữa chừng, trước khi thôi (trả `null`, hạ gtag, không xoá gì). */
+const CONSENT_READ_ATTEMPTS = 3;
+
+/** @param {any} win */
+function readStoredRaw(win) {
+  try {
+    return win.localStorage.getItem(CONSENT_STORAGE_KEY);
+  } catch {
+    return STORAGE_UNREADABLE;
+  }
+}
+
 /** Listener theo từng cửa sổ: `removeItem` không bắn `storage` trên chính tab vừa xoá, nên thu hồi phải báo thẳng. */
 const revocationListeners = new WeakMap();
 
@@ -134,12 +171,24 @@ export function appliedConsent(win = pageWindow()) {
  * Một đường thu hồi: hạ Consent Mode về `denied`, xoá cookie `_ga*`, gỡ khóa đã lưu và báo cho thanh đồng ý của chính
  * cửa sổ này. Gọi khi phát hiện hết hạn và khi storage không còn lựa chọn hợp lệ mà gtag vẫn đang `granted`. Lần sau
  * trên cùng cửa sổ chỉ xoá cookie, trừ khi gtag lại đang `granted`.
+ * Xoá khóa theo kiểu so-rồi-xoá THEO NỘI DUNG: khi người gọi đưa `observedRaw` (chuỗi storage lúc quyết định thu hồi),
+ * chỉ `removeItem` và thu hồi nếu storage vẫn giữ đúng chuỗi đó. Storage đã khác (tab khác vừa ghi lựa chọn mới hoặc xoá
+ * khóa) thì quyết định dựa trên dữ liệu cũ: không xoá, không thu hồi, trả `false` để người gọi đọc lại. Không xét giá trị
+ * mới hợp lệ hay không ở đây: bản ghi tab khác vừa ghi có `at` theo đồng hồ lúc ghi, có thể lớn hơn `now` người gọi đã chụp,
+ * và so theo thời gian sẽ coi nó là "tương lai" rồi xoá mất lựa chọn mới.
  * @param {any} [win]
+ * @param {string | null} [observedRaw] giá trị storage người gọi đã đọc; bỏ qua thì luôn xoá
+ * @returns {boolean} đã thu hồi (`false` khi storage đã đổi khác `observedRaw`)
  */
-export function revokeAnalyticsConsent(win = pageWindow()) {
-  if (!win) return;
+export function revokeAnalyticsConsent(win = pageWindow(), observedRaw = undefined) {
+  if (!win) return false;
+  if (observedRaw !== undefined) {
+    const current = readStoredRaw(win);
+    if (current !== STORAGE_UNREADABLE && current !== observedRaw) return false;
+  }
   const first = !revokedWindows.has(win) || appliedConsent(win) === 'granted';
   revokedWindows.add(win);
+  unpersistedChoices.delete(win);
   try {
     win.localStorage.removeItem(CONSENT_STORAGE_KEY);
   } catch {
@@ -147,11 +196,11 @@ export function revokeAnalyticsConsent(win = pageWindow()) {
   }
   if (!first) {
     deleteAnalyticsCookies(win);
-    return;
+    return true;
   }
   applyConsent('denied', win);
   const listeners = revocationListeners.get(win);
-  if (!listeners) return;
+  if (!listeners) return true;
   for (const listener of [...listeners]) {
     try {
       listener();
@@ -159,37 +208,71 @@ export function revokeAnalyticsConsent(win = pageWindow()) {
       // Một listener hỏng không được chặn việc thu hồi.
     }
   }
+  return true;
 }
 
 /**
- * Lựa chọn đồng ý đang có hiệu lực của trình duyệt này; `null` khi chưa chọn, đã hết hạn hoặc storage bị chặn.
- * Mỗi lần đọc cũng đối chiếu storage với `appliedConsent` (điều mà gtag đang giữ) và kéo gtag về từ chối khi storage không
- * còn lựa chọn "granted" hợp lệ:
- *   - bản ghi hết hạn, hoặc khóa đã mất / không hợp lệ trong khi gtag đang `granted` → `revokeAnalyticsConsent` (hạ quyền,
- *     xoá cookie, hiện lại thanh). Không chờ sự kiện `storage`: `removeItem` không bắn sự kiện đó trên tab đang xoá, và ở
- *     tab khác nó có thể tới sau `track` hoặc trước khi thanh đồng ý kịp đăng ký listener.
- *   - storage là "denied" (tab khác vừa từ chối) trong khi gtag đang `granted` → áp `denied` ngay.
- * Storage bị chặn thì không có gì để đối chiếu: giữ lựa chọn đã áp cho lần xem này.
+ * Lựa chọn đồng ý đang có hiệu lực của trình duyệt này; `null` khi chưa chọn, đã hết hạn, không hợp lệ, mơ hồ hoặc storage
+ * bị chặn. Mỗi lần gọi đọc lại storage (không tin cờ trong bộ nhớ) và mọi quyết định dựa trên đúng giá trị đọc được:
+ *   1. "denied" tab này chưa lưu được (xem `unpersistedChoices`) thắng khi storage vẫn đúng `raw` nó ghim;
+ *   2. storage hợp lệ (`classifyStoredConsent`) → theo storage; "denied" mà gtag đang `granted` thì áp `denied` ngay;
+ *   3. còn lại là chưa đồng ý. Bản ghi hết hạn, hoặc khóa mất / không hợp lệ trong khi gtag đang `granted` →
+ *      `revokeAnalyticsConsent(win, raw)` (so-rồi-xoá theo nội dung: chỉ xoá nếu storage vẫn là `raw`). Không chờ sự kiện
+ *      `storage`: `removeItem` không bắn sự kiện đó trên tab đang xoá, và ở tab khác nó có thể tới sau `track`.
+ * Mốc `at` không bao giờ được so với chính nó hay dùng để xếp thứ tự giữa các tab: nó chỉ phải không vượt đồng hồ của
+ * tab này đọc NGAY SAU lần đọc storage (`now` người gọi chụp có thể cũ hơn lúc đọc; bản ghi tab khác vừa ghi có `at` theo
+ * cùng đồng hồ hệ điều hành nên không vượt mốc đó). Lớn hơn dù 1 ms là ở tương lai: chưa đồng ý, ở mọi lần đọc.
+ * Storage đổi giữa lúc đọc và lúc thu hồi (so-rồi-xoá trả `false`): tab khác vừa ghi, đọc lại và quyết định trên giá trị
+ * mới theo đúng quy tắc trên.
+ * Storage đổi liên tục qua mọi lần đọc: không xoá gì của tab khác, hạ gtag về từ chối và trả `null` (fail-closed).
+ * Storage không đọc được (đọc ném lỗi, bị chặn): không có "granted" đã lưu nào đọc được, nên hạ gtag về từ chối và trả `null`;
+ * `track` còn bỏ mọi sự kiện trong trường hợp này (xem `readConsent`).
  * @param {any} [win]
  * @param {number} [now]
  */
 export function getConsent(win = pageWindow(), now = Date.now()) {
-  let raw;
-  try {
-    raw = win.localStorage.getItem(CONSENT_STORAGE_KEY);
-  } catch {
-    return null;
+  const choice = readConsent(win, now);
+  return choice === STORAGE_UNREADABLE ? null : choice;
+}
+
+/**
+ * Thân của `getConsent`, giữ riêng trường hợp storage không đọc được (`STORAGE_UNREADABLE`) để `track` chặn mọi sự kiện.
+ * @param {any} win
+ * @param {number} now
+ * @returns {'granted' | 'denied' | null | typeof STORAGE_UNREADABLE}
+ */
+function readConsent(win, now) {
+  for (let attempt = 0; attempt < CONSENT_READ_ATTEMPTS; attempt += 1) {
+    const raw = readStoredRaw(win);
+    if (raw === STORAGE_UNREADABLE) {
+      if (appliedConsent(win) === 'granted') applyConsent('denied', win);
+      return STORAGE_UNREADABLE;
+    }
+    const unpersisted = unpersistedChoices.get(win);
+    if (unpersisted) {
+      if (unpersisted.raw === raw) return unpersisted.choice;
+      unpersistedChoices.delete(win);
+    }
+    const state = classifyStoredConsent(raw, Math.max(now, Date.now()));
+    if (state === 'granted' || state === 'denied') return adoptStoredChoice(state, win);
+    if (state !== 'expired' && appliedConsent(win) !== 'granted') return null;
+    if (revokeAnalyticsConsent(win, raw)) return null;
   }
-  const choice = parseStoredConsent(raw, now, CONSENT_TTL_MS, CONSENT_VERSION);
-  if (choice === 'granted' || choice === 'denied') {
-    revokedWindows.delete(win);
-    if (choice === 'denied' && appliedConsent(win) === 'granted') applyConsent('denied', win);
-    return choice;
-  }
-  if (appliedConsent(win) === 'granted' || isExpiredStoredConsent(raw, now, CONSENT_TTL_MS, CONSENT_VERSION)) {
-    revokeAnalyticsConsent(win);
-  }
+  if (appliedConsent(win) === 'granted') applyConsent('denied', win);
   return null;
+}
+
+/**
+ * Storage có lựa chọn hợp lệ: bỏ dấu thu hồi và lựa chọn chưa lưu của tab này; storage là "denied" mà gtag đang
+ * `granted` thì áp `denied` ngay.
+ * @param {'granted' | 'denied'} choice
+ * @param {any} win
+ */
+function adoptStoredChoice(choice, win) {
+  revokedWindows.delete(win);
+  unpersistedChoices.delete(win);
+  if (choice === 'denied' && appliedConsent(win) === 'granted') applyConsent('denied', win);
+  return choice;
 }
 
 /** Mọi cookie của GA4 (`_ga`, `_ga_<id>`). */
@@ -221,22 +304,58 @@ export function deleteAnalyticsCookies(win = pageWindow()) {
 
 /**
  * Ghi lựa chọn đồng ý và báo Consent Mode (`analytics_storage` thôi; quảng cáo luôn từ chối). Rút lại đồng ý thì xoá luôn
- * cookie `_ga*`. Trang không bật GA thì không làm gì và trả `false`. Storage bị chặn vẫn áp lựa chọn cho lần xem này.
+ * cookie `_ga*`. Trang không bật GA thì không làm gì và trả `false`.
+ * Không ghi được vào storage (đầy hoặc bị chặn):
+ *   - "denied" vẫn áp và được nhớ (xem `unpersistedChoices`), trả `true`;
+ *   - "granted" KHÔNG có hiệu lực: "granted" chỉ tồn tại khi đã nằm trong storage, nên tab coi như chưa đồng ý (hoặc theo
+ *     lựa chọn hợp lệ storage đang giữ), đồng bộ gtag theo đó và trả `false` để thanh đồng ý ở lại.
  * @param {'granted' | 'denied'} choice
  * @param {any} [win]
  * @param {number} [now]
- * @returns {boolean} đã áp dụng lựa chọn
+ * @returns {boolean} lựa chọn vừa bấm đã có hiệu lực
  */
 export function setConsent(choice, win = pageWindow(), now = Date.now()) {
   if ((choice !== 'granted' && choice !== 'denied') || !isAnalyticsEnabled(win)) return false;
   revokedWindows.delete(win);
-  try {
-    win.localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify({ v: CONSENT_VERSION, choice, at: now }));
-  } catch {
-    // Không ghi được (storage chặn/đầy): lựa chọn chỉ có hiệu lực tới khi đóng trang.
+  unpersistedChoices.delete(win);
+  if (writeStoredChoice(win, JSON.stringify({ v: CONSENT_VERSION, choice, at: now }))) {
+    applyConsent(choice, win);
+    return true;
   }
-  applyConsent(choice, win);
-  return true;
+  if (choice === 'denied') {
+    const raw = readStoredRaw(win);
+    if (raw !== STORAGE_UNREADABLE) unpersistedChoices.set(win, { choice, raw });
+    applyConsent('denied', win);
+    return true;
+  }
+  // "granted" không lưu được: chưa đồng ý. Theo đúng storage như mọi tab khác đang thấy và đồng bộ gtag theo nó.
+  const stored = getConsent(win, Math.max(now, Date.now()));
+  if (stored && stored !== appliedConsent(win)) applyConsent(stored, win);
+  else if (!stored && appliedConsent(win) === 'granted') applyConsent('denied', win);
+  return false;
+}
+
+/**
+ * Ghi bản ghi lựa chọn. `setItem` ném (thường là `QuotaExceededError`) thì gỡ bản ghi cũ rồi thử lại một lần: `removeItem`
+ * không cần thêm chỗ, và bản ghi cũ trái với lựa chọn vừa bấm không được ở lại để tab khác hoặc lần tải trang sau (script
+ * <head>) đọc nhầm, ví dụ cũ "granted" mà người dùng vừa bấm Từ chối.
+ * @param {any} win
+ * @param {string} value
+ * @returns {boolean} đã ghi được
+ */
+function writeStoredChoice(win, value) {
+  try {
+    win.localStorage.setItem(CONSENT_STORAGE_KEY, value);
+    return true;
+  } catch {
+    try {
+      win.localStorage.removeItem(CONSENT_STORAGE_KEY);
+      win.localStorage.setItem(CONSENT_STORAGE_KEY, value);
+      return true;
+    } catch {
+      return false;
+    }
+  }
 }
 
 /**
@@ -277,9 +396,11 @@ export function sanitizeParams(params) {
 const CONSENT_ONLY_EVENTS = Object.freeze(['search']);
 
 /**
- * Gửi một sự kiện tuỳ chỉnh tới GA4. Người gọi không kiểm đồng ý: Consent Mode quyết định gtag gửi gì, riêng sự kiện nằm
- * trong `CONSENT_ONLY_EVENTS` (`search`, chữ tự do) thì chính hàm này bỏ khi chưa có lựa chọn "granted" còn hạn. Mọi sự kiện
- * đều đọc `getConsent` trước: lựa chọn hết hạn thì thu hồi ngay trên tab này và không gửi gì cho tới khi có lựa chọn mới.
+ * Gửi một sự kiện tuỳ chỉnh tới GA4. Người gọi không kiểm đồng ý. Mọi sự kiện đọc lại lựa chọn đã lưu trước khi gửi:
+ *   - storage không đọc được: không có "granted" đã lưu đọc được, không gửi sự kiện nào (kể cả sự kiện không cần đồng ý);
+ *   - lựa chọn hết hạn hoặc bị xoá: thu hồi ngay trên tab này và không gửi gì cho tới khi có lựa chọn mới;
+ *   - còn lại Consent Mode quyết định gtag gửi gì, riêng sự kiện trong `CONSENT_ONLY_EVENTS` (`search`, chữ tự do) bị bỏ
+ *     khi chưa có lựa chọn "granted" còn hạn.
  * Trang không bật GA (host ngoài `ANALYTICS_CONFIG.hosts`, trang quản trị, chưa có gtag) thì không làm gì; không bao giờ ném
  * lỗi. Tham số chỉ mang id công khai/enum, không email, tên, tài khoản, nội dung kho, ảnh hay chữ tự do (ngoại lệ duy nhất:
  * từ khóa Tra cứu đã debounce của `search`, chỉ khi đã đồng ý).
@@ -290,8 +411,8 @@ export function track(name, params = {}) {
   try {
     const win = pageWindow();
     if (typeof name !== 'string' || !name || !isAnalyticsEnabled(win)) return;
-    const choice = getConsent(win);
-    if (revokedWindows.has(win)) return;
+    const choice = readConsent(win, Date.now());
+    if (choice === STORAGE_UNREADABLE || revokedWindows.has(win)) return;
     if (CONSENT_ONLY_EVENTS.includes(name) && choice !== 'granted') return;
     win.gtag('event', name, sanitizeParams(params));
   } catch {

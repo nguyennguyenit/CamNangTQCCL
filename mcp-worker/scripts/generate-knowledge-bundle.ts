@@ -162,7 +162,7 @@ function main(): void {
     const stale = checkKnowledgeArtifacts(artifacts, sourceDir, outputPath);
     if (stale.length > 0) {
       throw new Error(
-        `Knowledge bundle is stale (${stale.join(", ")}); run npm run generate:knowledge-bundle`,
+        `Knowledge bundle is stale (${stale.join(", ")}); run pnpm run generate:knowledge-bundle`,
       );
     }
     return;
