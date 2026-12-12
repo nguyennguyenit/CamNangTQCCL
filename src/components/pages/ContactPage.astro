@@ -18,6 +18,8 @@ const t = (...variants: string[]): string => pick(locale, ...variants);
 const canonicalUrl = new URL(localePath(CONTACT_HREF, locale), Astro.site);
 const title = t('Liên hệ', '联系我们', 'お問い合わせ');
 const pageTitle = pick(locale, `${title} — Cẩm Nang Game Tam Quốc Chí - Chiến Lược`, `${title} — 三国志战略版攻略手册`, `${title} — 三國志 真戦 攻略手帳`);
+/** Mục yêu cầu xoá dữ liệu của Chính sách bảo mật (id `privacy-yeu-cau-xoa` do PolicyPage dựng từ idPrefix + id mục). */
+const privacyDeletionHref = `${localePath('/chinh-sach-bao-mat/', locale)}#privacy-yeu-cau-xoa`;
 const maskedSupportEmail = `${PUBLISHER_SUPPORT_EMAIL.user} [at] ${PUBLISHER_SUPPORT_EMAIL.domain}`;
 ---
 <SiteLayout
@@ -63,6 +65,15 @@ const maskedSupportEmail = `${PUBLISHER_SUPPORT_EMAIL.user} [at] ${PUBLISHER_SUP
           'Báo lỗi dữ liệu, góp ý tính năng, yêu cầu gỡ nội dung bản quyền hoặc xoá dữ liệu cá nhân: gửi qua form góp ý của site. Để lại email nếu bạn muốn được trả lời.',
           '数据错误、功能建议、版权内容下架或删除个人数据的请求：请通过本站的反馈表单提交。如需回复，请留下邮箱。',
           'データの誤り、機能のご提案、著作権コンテンツの削除や個人データ削除のご依頼は、本サイトのご意見フォームからお送りください。返信をご希望の場合はメールアドレスをご記入ください。',
+        )}</p>
+        <p>{t(
+          'Muốn xoá cả tài khoản: hãy đăng nhập bằng tài khoản Google đó trước khi gửi form, vì yêu cầu gửi khi chưa đăng nhập không được dùng để xoá tài khoản. Xem mục',
+          '如需删除整个账号：请先用该 Google 账号登录再提交表单，未登录时提交的申请不会用于删除账号。详见隐私政策中的',
+          'アカウント全体の削除をご希望の場合は、その Google アカウントでログインしてからフォームを送信してください。ログインせずに送信されたご依頼は、アカウントの削除には使用しません。詳しくはプライバシーポリシーの',
+        )} <a href={privacyDeletionHref}>{t('Quyền của bạn và yêu cầu xoá dữ liệu', '你的权利与删除数据申请', '利用者の権利とデータ削除の依頼')}</a>{t(
+          ' trong Chính sách bảo mật.',
+          '一节。',
+          'をご覧ください。',
         )}</p>
         <p><button type="button" class="footer-action" data-feedback-open aria-controls="feedback-dialog" hidden>{t('Mở form góp ý', '打开反馈表单', 'ご意見フォームを開く')}</button></p>
         <noscript><p>{t(

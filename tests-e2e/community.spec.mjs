@@ -341,6 +341,9 @@ test("admin xem góp ý, lọc theo trạng thái và đánh dấu đã xử lý
   await expect(item).toContainText("Sai chỉ số");
   await expect(item).toContainText("Thông tin sai");
   await expect(item.getByRole("link", { name: "/zh/tra-cuu/" })).toHaveAttribute("href", "/zh/tra-cuu/");
+  // Góp ý ẩn danh ghi rõ "chưa đăng nhập": yêu cầu xoá chỉ xử lý theo user_id của phiên (#202).
+  await expect(item.locator(".adm-author")).toHaveText("Ẩn danh (chưa đăng nhập)");
+  await expect(item.locator(".adm-mail-note")).toHaveCount(0);
 
   await item.getByRole("button", { name: "Đánh dấu đã xử lý" }).click();
   await expect.poll(() => calls.find((call) => call.path === "/api/admin/feedback/f2/status")?.body).toEqual({ status: "done" });
@@ -351,7 +354,9 @@ test("admin xem góp ý, lọc theo trạng thái và đánh dấu đã xử lý
   await expect(panel.locator(".cm-feedback-item")).toHaveCount(2);
   const answered = panel.locator(".cm-feedback-item").nth(1);
   await expect(answered).toContainText("Tào Tháo");
+  await expect(answered.locator(".adm-author")).toHaveText("Tào Tháo · Đã đăng nhập u2");
   await expect(answered.getByRole("link", { name: "player@example.com" })).toHaveAttribute("href", /^mailto:player@example\.com/);
+  await expect(answered.locator(".adm-mail-note")).toHaveText("email tự khai, chưa xác minh");
 });
 
 test("admin cấu hình AI: thêm nhà cung cấp + model tự thêm, chuỗi riêng từng tính năng, lưu không lộ key", async ({ page }) => {

@@ -16715,6 +16715,7 @@ body[data-page-section="roster-recommend"] .layout {
 .adm-mail:hover { text-decoration: underline; }
 
 .adm-mail { color: var(--accent); font: var(--type-small); }
+.adm-mail-note { color: var(--muted); font: var(--type-small); font-style: italic; }
 
 .adm-shell .cm-badge,
 .adm-editor-state .cm-badge {

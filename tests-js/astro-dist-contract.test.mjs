@@ -1204,6 +1204,33 @@ test("#192 chính sách bảo mật: tài khoản bị khoá hoặc đang xoá (
   }
 });
 
+test("#202 chính sách bảo mật: thư xác nhận qua email có mã dùng một lần, hạn trả lời và ghi nhật ký quản trị", async () => {
+  const oneTimeCode = {
+    vi: /mã ngẫu nhiên dùng một lần và có hạn trả lời 7 ngày[\s\S]*ghi việc xoá vào nhật ký quản trị/u,
+    zh: /一次性随机验证码，回复期限为 7 天[\s\S]*在管理日志中记录此次删除/u,
+    ja: /使い捨てのランダムな確認コード[\s\S]*返信期限は 7 日間[\s\S]*削除を管理ログに記録/u,
+  };
+  for (const locale of SITE_LOCALES) {
+    const { file, section } = await privacyDeletionSection(locale);
+    assert.match(section, oneTimeCode[locale], file);
+  }
+});
+
+test("#202 trang Liên hệ: câu xoá dữ liệu nhắc đăng nhập trước và link tới mục yêu cầu xoá của chính sách bảo mật", async () => {
+  const signInFirst = { vi: /đăng nhập bằng tài khoản Google đó trước khi gửi form/u, zh: /请先用该 Google 账号登录再提交表单/u, ja: /Google アカウントでログインしてからフォームを送信/u };
+  for (const locale of SITE_LOCALES) {
+    const contactHref = localePath("/lien-he/", locale);
+    const file = `${contactHref.slice(1)}index.html`;
+    const html = await readFile(new URL(`../dist/${file}`, import.meta.url), "utf8");
+    assert.match(html, signInFirst[locale], file);
+    const href = `${localePath("/chinh-sach-bao-mat/", locale)}#privacy-yeu-cau-xoa`;
+    assert.ok(html.includes(`<a href="${href}">`), `${file}: thiếu link ${href}`);
+    // Đích của link tồn tại trên trang chính sách cùng ngôn ngữ.
+    const { section } = await privacyDeletionSection(locale);
+    assert.ok(section.length > 0);
+  }
+});
+
 test("#192 verifier: mailto, email thô và link /cdn-cgi/l/email-protection trong HTML bị báo; chữ đã che thì không", () => {
   assert.deepEqual(cloudflareEmailObfuscationTargets('<a href="mailto:a@b.vn">thư</a>'), ["mailto:a@b.vn", "a@b.vn"]);
   assert.deepEqual(cloudflareEmailObfuscationTargets("<p>Liên hệ s3g.service@thienthuonghoa.com</p>"), ["s3g.service@thienthuonghoa.com"]);

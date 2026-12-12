@@ -41,10 +41,18 @@ export const CONTACT_HREF = '/lien-he/';
 /** Hộp thư CSKH nhà phát hành, tách đôi để HTML dựng sẵn không có email; js/contact-email.js ghép lại ở trình duyệt. */
 export const PUBLISHER_SUPPORT_EMAIL = {user: 's3g.service', domain: 'thienthuonghoa.com'} as const;
 
+/**
+ * Đích hợp lệ của SiteLink: URL http(s) tuyệt đối hoặc đường dẫn trong site bắt đầu bằng một `/`, không chứa email.
+ * `//host` và `/\host` (trình duyệt đọc `\` như `/`, thành `//host`) là URL protocol-relative ra ngoài site nên bị loại.
+ */
+export function isSiteLinkHref(href: string): boolean {
+  return /^(https?:\/\/|\/(?![\/\\]))/u.test(href) && !containsEmailAddress(href);
+}
+
 function link(label: string, href: string, description?: string, zh?: {label: string; description?: string}, ja?: {label: string; description?: string}): SiteLink {
   // Cloudflare Email Address Obfuscation đổi mọi `mailto:`/email trong HTML thành /cdn-cgi/l/email-protection (404, #192):
   // liên hệ qua email phải đi qua trang CONTACT_HREF (src/lib/cloudflare-safe-email.ts).
-  if (!/^(https?:\/\/|\/(?!\/))/u.test(href) || containsEmailAddress(href)) throw new Error(`SiteLink chỉ nhận http(s) hoặc đường dẫn trong site, không nhận email: ${href}`);
+  if (!isSiteLinkHref(href)) throw new Error(`SiteLink chỉ nhận http(s) hoặc đường dẫn trong site, không nhận email: ${href}`);
   return {
     label,
     href,
