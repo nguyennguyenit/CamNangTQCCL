@@ -1,5 +1,11 @@
 # Project Changelog
 
+## 2026-12-15 (CI: workflow deploy community-worker)
+
+- Added: `.github/workflows/community-worker-deploy.yml` deploy Worker `tqccl-community` từ tip `main` khi push chạm `community-worker/`, `shared/`, `worker/src/`, hoặc chạy tay. Thứ tự `typecheck` + `test` → kiểm migration D1 production (`wrangler d1 migrations list --remote`) → `wrangler deploy`; còn migration chưa áp dụng thì dừng, không tự áp. Cần secret `CLOUDFLARE_WORKERS_API_TOKEN` (Workers Scripts Edit + D1 Read).
+- Tests: `tests-js/community-worker-deploy-contract.test.mjs` giữ thứ tự bước, cấm `continue-on-error`/`|| true` và bước tự áp migration.
+- Docs: `docs/community-worker.md` mục "Deploy Worker"; thay đổi cần thứ tự migration → Worker → Pages vẫn deploy tay trước khi merge.
+
 ## 2026-12-04 (Nhật ký quản trị: pageSize từ worker, #148)
 
 - Changed: `GET /api/admin/audit` trả `pageSize` (đúng `PAGE_SIZE` của `community-worker`). Khu Nhật ký hiện "mỗi lần tải N mục" theo field đó; worker cũ chưa trả field thì nhãn không kèm số. Không còn câu chép tay "20 mục" ở client. Deploy worker làm riêng.

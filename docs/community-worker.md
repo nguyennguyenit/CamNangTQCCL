@@ -137,6 +137,24 @@ Endpoint/model/key và mức suy luận của mọi tính năng AI không nằm 
 
 Bản ghi cũ `ai:providers` (danh sách provider có `modelId`) đã được chuyển sang `ai:config` ngày 2026-10-05; code không còn đọc khoá cũ. Khoá HKDF vẫn dẫn xuất với nhãn `ai:providers v1` — đổi nhãn sẽ làm `ai:config` đã lưu không giải mã được.
 
+## Deploy Worker
+
+Workflow [`community-worker-deploy.yml`](../.github/workflows/community-worker-deploy.yml) deploy Worker từ tip `main`:
+tự chạy khi push `main` chạm `community-worker/`, `shared/` hoặc `worker/src/`, hoặc chạy tay (Actions › Community
+worker deploy › Run workflow). Các bước: `typecheck` + `test` → `wrangler d1 migrations list tqccl-community --remote`
+→ `wrangler deploy`. Còn migration chưa áp dụng trên D1 production thì workflow **dừng, không deploy và không tự áp
+migration**; áp tay bằng `pnpm run db:migrate:remote` trong `community-worker/` rồi chạy lại workflow. Test
+`tests-js/community-worker-deploy-contract.test.mjs` giữ thứ tự này và cấm bước tự áp migration.
+
+Secret GitHub `CLOUDFLARE_WORKERS_API_TOKEN`: API token Cloudflare trên account `e2ab96bb7fa53e5ad848286816d344a5`,
+quyền **Account › Workers Scripts › Edit** và **Account › D1 › Read**. Thiếu secret thì workflow báo lỗi ở bước đầu.
+
+Cùng một lần push, `pages-deploy.yml` và workflow này chạy song song, nên **không bảo đảm Worker lên trước Pages**.
+Thay đổi cần đúng thứ tự migration → Worker → Pages (client mới gọi route/field mà Worker cũ chưa có và hỏng khi
+thiếu, hoặc có migration) vẫn làm theo [Triển khai và rollback](#triển-khai-và-rollback): áp migration và deploy
+Worker tay trước, rồi mới merge vào `main`. Deploy tay vẫn dùng `pnpm run deploy` trong `community-worker/` (đăng nhập
+bằng `pnpm exec wrangler login`).
+
 ## Dev cục bộ
 
 ```bash

@@ -1,0 +1,80 @@
+# Deploy community-worker (Worker `tqccl-community`) lên Cloudflare.
+# Kích hoạt: push lên main chạm mã mà Worker đóng gói (community-worker/, shared/, worker/src/), hoặc chạy tay
+# (workflow_dispatch). Luôn build tip của main.
+# Thứ tự: typecheck + test → kiểm migration D1 → deploy. Còn migration chưa áp dụng trên D1 production thì DỪNG,
+# không deploy và không tự áp migration: đổi schema production là bước làm tay (`pnpm run db:migrate:remote`
+# trong community-worker/), sau đó chạy lại workflow này.
+# Secret bắt buộc: CLOUDFLARE_WORKERS_API_TOKEN (API token Cloudflare, account e2ab96bb7fa53e5ad848286816d344a5,
+# quyền Account › Workers Scripts › Edit và Account › D1 › Read).
+name: Community worker deploy
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "community-worker/**"
+      - "shared/**"
+      - "worker/src/**"
+      - ".github/workflows/community-worker-deploy.yml"
+
+permissions:
+  contents: read
+
+# Không huỷ giữa chừng một lần deploy đang chạy; lần sau xếp hàng chờ.
+concurrency:
+  group: community-worker-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_ACCOUNT_ID: e2ab96bb7fa53e5ad848286816d344a5
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_WORKERS_API_TOKEN }}
+    defaults:
+      run:
+        working-directory: community-worker
+    steps:
+      - name: Require Cloudflare token
+        working-directory: .
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Thiếu secret CLOUDFLARE_WORKERS_API_TOKEN (Settings › Secrets and variables › Actions)."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            community-worker/pnpm-lock.yaml
+      # Root: vitest đọc tsconfig.json gốc khi transform shared/ và worker/src/ (giống community-worker-gate.yml).
+      - run: pnpm install --frozen-lockfile
+        working-directory: .
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run typecheck
+      - run: pnpm test
+      - name: Check pending D1 migrations
+        run: |
+          set -o pipefail
+          pnpm exec wrangler d1 migrations list tqccl-community --remote 2>&1 | tee "$RUNNER_TEMP/migrations.txt"
+          if ! grep -q "No migrations to apply" "$RUNNER_TEMP/migrations.txt"; then
+            {
+              echo "### Dừng deploy: D1 production còn migration chưa áp dụng"
+              echo '```'
+              cat "$RUNNER_TEMP/migrations.txt"
+              echo '```'
+              echo "Áp migration bằng tay (\`pnpm run db:migrate:remote\` trong community-worker/) rồi chạy lại workflow."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::D1 production còn migration chưa áp dụng; không deploy."
+            exit 1
+          fi
+      - name: Deploy Worker
+        run: pnpm exec wrangler deploy --message "main $(git rev-parse --short HEAD)"
