@@ -545,7 +545,11 @@ test('từ đội tiêu biểu vào trang chi tiết rồi Quay lại về đún
   expect(href).toMatch(/^\/doi-chuan\/[^/?#]+\/$/);
   await team.click();
   await expect(page).toHaveURL(/\/doi-chuan\//);
-  await page.locator('.detail-back-link, .detail-back-row a').first().click();
+  // Link Quay lại dựng sẵn là href tĩnh (danh sách Đội chuẩn); js/team-detail.js (module riêng, không đặt `data-boot`) mới đổi
+  // nó theo referrer về hồ sơ Tra cứu (`pinReturnLink`). Bấm trước lúc đó thì về danh sách thay vì hồ sơ: chờ href đổi rồi mới bấm.
+  const back = page.locator('.detail-back-link, .detail-back-row a').first();
+  await expect(back).toHaveAttribute('href', /\/tra-cuu\/tuong\/\?id=hero%3Asp-lu-mong$/);
+  await back.click();
   await expect(page).toHaveURL(new RegExp(`/tra-cuu/tuong/\\?id=hero%3Asp-lu-mong$`));
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page.getByRole('dialog')).toContainText('SP Lữ Mông');
