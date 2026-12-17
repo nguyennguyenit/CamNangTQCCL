@@ -1,5 +1,8 @@
 """Dựng `data/lookup-ja.json`: tên Nhật có trạng thái và bản dịch máy tiếng Nhật cho 7 nhóm Tra cứu.
 
+Cùng lần dựng sinh `data/lookup-ja-names.json`: chỉ tên (`id -> name, nameStatus`) và `prefixedTactics`, chiếu từ đúng tài liệu
+`lookup-ja.json` vừa dựng (cùng `lookupGenerationId`), cho trang chỉ cần tên mà không cần bản dịch mô tả.
+
 Chỉ dùng thư viện chuẩn. Đầu vào đã review và commit:
 
 - `data/ja-kanji-variants.json` (bảng ký tự, đọc bằng `pipeline.shinjitai`),
@@ -10,8 +13,8 @@ Chỉ dùng thư viện chuẩn. Đầu vào đã review và commit:
 
 Lệnh:
 
-    python3 -m pipeline.build_lookup_ja --check              (mặc định; exit 1 khi file lệch dữ liệu)
-    python3 -m pipeline.build_lookup_ja --write
+    python3 -m pipeline.build_lookup_ja --check              (mặc định; exit 1 khi một trong hai file lệch dữ liệu)
+    python3 -m pipeline.build_lookup_ja --write              (ghi cả `lookup-ja.json` và `lookup-ja-names.json`)
     python3 -m pipeline.build_lookup_ja --prune-orphans --write   (bỏ bản dịch mồ côi khi chữ nguồn vi/zh đổi, rồi ghi)
     python3 -m pipeline.build_lookup_ja --import-observed PATH   (ghi lại ja-name-overrides.json từ bảng quan sát)
     python3 -m pipeline.build_lookup_ja --export-todo DIR [--batch-size 40]   (xuất chuỗi chưa dịch theo lô)
@@ -42,6 +45,8 @@ OVERRIDES_PATH = ROOT / "pipeline" / "ja-name-overrides.json"
 GLOSSARY_PATH = ROOT / "pipeline" / "ja-glossary.json"
 TRANSLATIONS_PATH = ROOT / "pipeline" / "ja-translations.json"
 OUTPUT_PATH = DATA_DIR / "lookup-ja.json"
+# File tên nhẹ nằm cạnh đầu ra chính (`--output` khác thì đi theo thư mục của nó).
+NAMES_BASENAME = "lookup-ja-names.json"
 SCHEMA_VERSION = 1
 SOURCE_FILES = ("heroes-dict.json", "tactics.json", "lookup-catalog.json", "books-dict.json", "ja-kanji-variants.json")
 CJK = re.compile(r"[㐀-鿿]")
@@ -461,6 +466,22 @@ def build_payload(
     }
 
 
+def names_payload(payload: dict) -> dict:
+    """`data/lookup-ja-names.json` chiếu từ tài liệu `lookup-ja.json` đã dựng: cùng `lookupGenerationId`, cùng `prefixedTactics`,
+    mỗi ID chỉ giữ `name` và `nameStatus` (tên giống hệt bản đầy đủ vì lấy thẳng từ đó, không tính lại)."""
+    return {
+        "schemaVersion": SCHEMA_VERSION,
+        "lookupGenerationId": payload["lookupGenerationId"],
+        "prefixedTactics": payload["prefixedTactics"],
+        "entries": {entry_id: {"name": entry["name"], "nameStatus": entry["nameStatus"]} for entry_id, entry in payload["entries"].items()},
+    }
+
+
+def output_texts(payload: dict, output: Path, names_output: Path | None = None) -> dict[Path, str]:
+    """`{đường dẫn: nội dung}` của hai file cùng lần dựng; `names_output` mặc định nằm cạnh `output`."""
+    return {output: canonical_text(payload), names_output or output.with_name(NAMES_BASENAME): canonical_text(names_payload(payload))}
+
+
 def coverage(payload: dict, data_dir: Path = DATA_DIR) -> dict:
     """Số mục có/thiếu bản dịch theo nhóm và số tên verified/derived (cho báo cáo và tài liệu)."""
     corpus = load_corpus(data_dir)
@@ -500,8 +521,8 @@ def _write_if_changed(path: Path, text: str) -> None:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--write", action="store_true", help="ghi data/lookup-ja.json")
-    mode.add_argument("--check", action="store_true", help="kiểm file khớp dữ liệu hiện tại (mặc định)")
+    mode.add_argument("--write", action="store_true", help="ghi data/lookup-ja.json và data/lookup-ja-names.json")
+    mode.add_argument("--check", action="store_true", help="kiểm hai file khớp dữ liệu hiện tại (mặc định)")
     mode.add_argument("--import-observed", metavar="PATH", help="ghi pipeline/ja-name-overrides.json từ bảng tên quan sát")
     mode.add_argument("--export-todo", metavar="DIR", help="xuất chuỗi chưa dịch thành các lô JSON")
     mode.add_argument("--ingest", metavar="BATCH", help="nạp một lô bản dịch [{h, ja}]")
@@ -511,6 +532,7 @@ def main(argv=None) -> int:
     parser.add_argument("--model", default="")
     parser.add_argument("--data-dir", type=Path, default=DATA_DIR)
     parser.add_argument("--output", type=Path, default=OUTPUT_PATH)
+    parser.add_argument("--names-output", type=Path, default=None, help=f"mặc định: {NAMES_BASENAME} cạnh --output")
     parser.add_argument("--overrides", type=Path, default=OVERRIDES_PATH)
     parser.add_argument("--translations", type=Path, default=TRANSLATIONS_PATH)
     args = parser.parse_args(argv)
@@ -525,8 +547,9 @@ def main(argv=None) -> int:
             if removed:
                 _write_if_changed(args.translations, canonical_text({"schemaVersion": SCHEMA_VERSION, "items": kept}))
             print(f"bỏ {len(removed)} bản dịch mồ côi khỏi {args.translations}")
-            _write_if_changed(args.output, canonical_text(payload))
-            print(f"ghi {args.output} ({len(payload['entries'])} mục)")
+            for path, text in output_texts(payload, args.output, args.names_output).items():
+                _write_if_changed(path, text)
+                print(f"ghi {path} ({len(payload['entries'])} mục)")
             return 0
         if args.import_observed:
             names = collect_names(load_corpus(args.data_dir))
@@ -561,16 +584,18 @@ def main(argv=None) -> int:
                 print(f"  loại {key[:12]}: {reason}", file=sys.stderr)
             return 2 if rejected else 0
         payload = build_payload(args.data_dir, args.overrides, args.translations)
-        text = canonical_text(payload)
+        outputs = output_texts(payload, args.output, args.names_output)
         if args.write:
-            _write_if_changed(args.output, text)
-            print(f"ghi {args.output} ({len(payload['entries'])} mục)")
+            for path, text in outputs.items():
+                _write_if_changed(path, text)
+                print(f"ghi {path} ({len(payload['entries'])} mục)")
             return 0
-        current = args.output.read_text(encoding="utf-8") if args.output.exists() else None
-        if current != text:
-            print(f"{args.output} lệch dữ liệu hiện tại; chạy `python3 -m pipeline.build_lookup_ja --write`", file=sys.stderr)
+        stale = [path for path, text in outputs.items() if (path.read_text(encoding="utf-8") if path.exists() else None) != text]
+        for path in stale:
+            print(f"{path} lệch dữ liệu hiện tại; chạy `python3 -m pipeline.build_lookup_ja --write`", file=sys.stderr)
+        if stale:
             return 1
-        print(f"{args.output} khớp ({len(payload['entries'])} mục)")
+        print(f"{', '.join(map(str, outputs))} khớp ({len(payload['entries'])} mục)")
         return 0
     except LookupJaError as exc:
         print(f"lỗi: {exc}", file=sys.stderr)
