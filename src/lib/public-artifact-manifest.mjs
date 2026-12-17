@@ -143,6 +143,7 @@ export const PUBLIC_ARTIFACTS = Object.freeze([
   entry("data", "khaihoang"),
   entry("data", "lookup-catalog"),
   entry("data", "lookup-ja"),
+  entry("data", "lookup-ja-names"),
   entry("data", "lookup-manifest"),
   entry("data", "season-content-links"),
   entry("data", "season-evidence"),

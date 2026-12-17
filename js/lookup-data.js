@@ -420,6 +420,9 @@ const JA_NAME_STATUS = new Set(["verified", "derived"]);
 const JA_NAME_ORIGINAL_LANGS = Object.freeze(["zh-Hans", "zh-Hant", "zh"]);
 const PIN = /^sha256:([0-9a-f]{64})$/;
 const nonEmpty = (value) => typeof value === "string" && value.trim().length > 0;
+/** `prefixedTactics` (chiến pháp kịch bản 転・/拓・/精・) chung cho `lookup-ja.json` và `lookup-ja-names.json`. */
+const validPrefixedTactics = (rows) => Array.isArray(rows) && rows.every((row) => isPlainObject(row)
+  && keysEqual(row, ["baseId", "name", "prefix"]) && typeof row.baseId === "string" && row.baseId.startsWith("tactic:") && nonEmpty(row.name) && nonEmpty(row.prefix));
 
 /**
  * Kiểm tài liệu `lookup-ja.json` đã parse: đúng schema, cùng `lookupGenerationId` với lookup manifest đang phát (`generationId`),
@@ -441,8 +444,7 @@ export function validateLookupJaDocument(document, { lookupGenerationId }) {
   if (!isPlainObject(document.notice) || document.notice.machineTranslated !== true || !nonEmpty(document.notice.numbersEdition) || !HEX256.test(document.payloadSha256)) {
     throw new Error("lookup-ja.json notice/payloadSha256 không hợp lệ");
   }
-  if (!Array.isArray(document.prefixedTactics) || !document.prefixedTactics.every((row) => isPlainObject(row)
-    && keysEqual(row, ["baseId", "name", "prefix"]) && typeof row.baseId === "string" && row.baseId.startsWith("tactic:") && nonEmpty(row.name) && nonEmpty(row.prefix))) {
+  if (!validPrefixedTactics(document.prefixedTactics)) {
     throw new Error("lookup-ja.json prefixedTactics không hợp lệ");
   }
   if (!isPlainObject(document.entries) || !Object.keys(document.entries).length) throw new Error("lookup-ja.json thiếu entries");
@@ -456,6 +458,41 @@ export function validateLookupJaDocument(document, { lookupGenerationId }) {
     }
   }
   return document;
+}
+
+/**
+ * Kiểm tài liệu `lookup-ja-names.json` đã parse (file tên nhẹ, chiếu từ `lookup-ja.json` cùng lần dựng): đúng schema, cùng
+ * `lookupGenerationId` với lookup manifest đang phát, `prefixedTactics` như bản đầy đủ, mỗi mục đúng `{name, nameStatus}`.
+ * @param {any} document
+ * @param {{lookupGenerationId: string}} expected
+ */
+export function validateLookupJaNamesDocument(document, { lookupGenerationId }) {
+  if (!isPlainObject(document) || document.schemaVersion !== 1) throw new Error("lookup-ja-names.json schemaVersion không hợp lệ");
+  if (!keysEqual(document, ["schemaVersion", "lookupGenerationId", "prefixedTactics", "entries"])) {
+    throw new Error("lookup-ja-names.json có shape không hợp lệ");
+  }
+  if (typeof lookupGenerationId !== "string" || document.lookupGenerationId !== lookupGenerationId) {
+    throw new Error("lookup-ja-names.json không cùng thế hệ với lookup manifest");
+  }
+  if (!validPrefixedTactics(document.prefixedTactics)) {
+    throw new Error("lookup-ja-names.json prefixedTactics không hợp lệ");
+  }
+  if (!isPlainObject(document.entries) || !Object.keys(document.entries).length) throw new Error("lookup-ja-names.json thiếu entries");
+  for (const [id, entry] of Object.entries(document.entries)) {
+    if (!isPlainObject(entry) || !keysEqual(entry, ["name", "nameStatus"]) || !nonEmpty(entry.name) || !JA_NAME_STATUS.has(entry.nameStatus)) {
+      throw new Error(`lookup-ja-names.json mục không hợp lệ: ${id}`);
+    }
+  }
+  return document;
+}
+
+/** Bytes `lookup-ja-names.json` khớp pin `sha256:<hex>` rồi đúng hợp đồng (`validateLookupJaNamesDocument`). */
+export async function verifyLookupJaNames(bytes, pin, { lookupGenerationId }) {
+  const expected = PIN.exec(typeof pin === "string" ? pin : "")?.[1];
+  if (!expected) throw new Error("Pin lookup-ja-names.json không hợp lệ");
+  if (!(bytes instanceof Uint8Array)) throw new Error("lookup-ja-names.json phải là Uint8Array");
+  if (await digest(bytes) !== expected) throw new Error("lookup-ja-names.json không khớp pin");
+  return validateLookupJaNamesDocument(parseJson("lookup-ja-names.json", bytes), { lookupGenerationId });
 }
 
 /** Bytes `lookup-ja.json` khớp pin `sha256:<hex>` nhúng trong trang rồi đúng hợp đồng (`validateLookupJaDocument`). */

@@ -1,0 +1,5347 @@
+{
+ "entries": {
+  "advisor:an-nhan-doat-quyen": {
+   "name": "隠忍奪権",
+   "nameStatus": "derived"
+  },
+  "advisor:an-phuc-binh-tam": {
+   "name": "恩服兵心",
+   "nameStatus": "derived"
+  },
+  "advisor:ba-vuong-thao-nghich": {
+   "name": "覇王討逆",
+   "nameStatus": "verified"
+  },
+  "advisor:bach-ma-thay-chu": {
+   "name": "白馬替主",
+   "nameStatus": "derived"
+  },
+  "advisor:bach-ma-tuong-quan": {
+   "name": "白馬将軍",
+   "nameStatus": "derived"
+  },
+  "advisor:binh-quy-than-toc": {
+   "name": "兵貴神速",
+   "nameStatus": "derived"
+  },
+  "advisor:cam-pham-du-hiep": {
+   "name": "錦帆遊侠",
+   "nameStatus": "derived"
+  },
+  "advisor:chan-phan-ngang-duong": {
+   "name": "振奮昂揚",
+   "nameStatus": "derived"
+  },
+  "advisor:chi-bay-tran": {
+   "name": "陥陣之志",
+   "nameStatus": "derived"
+  },
+  "advisor:chiem-tinh-boc-quai": {
+   "name": "占星卜卦",
+   "nameStatus": "derived"
+  },
+  "advisor:chien-y-ngang-duong": {
+   "name": "戦意昂揚",
+   "nameStatus": "derived"
+  },
+  "advisor:chu-nghich-binh-phan": {
+   "name": "誅逆平叛",
+   "nameStatus": "derived"
+  },
+  "advisor:dan-cung-phuc-xa": {
+   "name": "引弓伏射",
+   "nameStatus": "derived"
+  },
+  "advisor:dan-ky-trung-tran": {
+   "name": "単騎沖陣",
+   "nameStatus": "derived"
+  },
+  "advisor:dang-giap-ngu-dich": {
+   "name": "藤甲禦敵",
+   "nameStatus": "derived"
+  },
+  "advisor:dinh-quan-ky-tap": {
+   "name": "定軍奇襲",
+   "nameStatus": "derived"
+  },
+  "advisor:don-doc-tham-nhap": {
+   "name": "孤軍深入",
+   "nameStatus": "derived"
+  },
+  "advisor:don-quan-doi-chien": {
+   "name": "屯兵待戦",
+   "nameStatus": "derived"
+  },
+  "advisor:hanh-tat-nhu-phi": {
+   "name": "行疾如飛",
+   "nameStatus": "derived"
+  },
+  "advisor:hieu-lenh-thien-ha": {
+   "name": "号令天下",
+   "nameStatus": "derived"
+  },
+  "advisor:ho-ve-than-uy": {
+   "name": "虎衛神威",
+   "nameStatus": "verified"
+  },
+  "advisor:hoanh-trung-bao-liem": {
+   "name": "横徴暴斂",
+   "nameStatus": "derived"
+  },
+  "advisor:hong-nhan-hoac-tam": {
+   "name": "紅顔惑心",
+   "nameStatus": "derived"
+  },
+  "advisor:ke-hoach-chu-toan": {
+   "name": "計出万全",
+   "nameStatus": "derived"
+  },
+  "advisor:ke-luoc-van-dan": {
+   "name": "計掠万民",
+   "nameStatus": "derived"
+  },
+  "advisor:ky-binh-dot-tap": {
+   "name": "奇兵突襲",
+   "nameStatus": "derived"
+  },
+  "advisor:ky-cong-xao-nghe": {
+   "name": "奇工巧芸",
+   "nameStatus": "derived"
+  },
+  "advisor:ky-hoa-sach-toan": {
+   "name": "奇画策算",
+   "nameStatus": "derived"
+  },
+  "advisor:ky-phong-dao-vu": {
+   "name": "祈風祷雨",
+   "nameStatus": "derived"
+  },
+  "advisor:lam-dich-che-bien": {
+   "name": "臨敵制変",
+   "nameStatus": "derived"
+  },
+  "advisor:lao-thang-phia-truoc": {
+   "name": "蓄鋭摧鋒",
+   "nameStatus": "derived"
+  },
+  "advisor:minh-the-thu-ngu": {
+   "name": "明誓守禦",
+   "nameStatus": "derived"
+  },
+  "advisor:nghiem-tran-thu-ngu": {
+   "name": "厳陣守禦",
+   "nameStatus": "derived"
+  },
+  "advisor:nguy-phuc-am-do": {
+   "name": "偽伏暗渡",
+   "nameStatus": "derived"
+  },
+  "advisor:nhan-tam-dac-chung": {
+   "name": "仁心得衆",
+   "nameStatus": "derived"
+  },
+  "advisor:nhan-than-chi-le": {
+   "name": "姻親之礼",
+   "nameStatus": "derived"
+  },
+  "advisor:qua-cam-nhac-chien": {
+   "name": "果敢楽戦",
+   "nameStatus": "derived"
+  },
+  "advisor:sung-vinh-ai-dai": {
+   "name": "寵栄愛待",
+   "nameStatus": "derived"
+  },
+  "advisor:tap-dia-doat-thanh": {
+   "name": "襲地奪城",
+   "nameStatus": "derived"
+  },
+  "advisor:tat-chien-dot-tap": {
+   "name": "疾戦突襲",
+   "nameStatus": "derived"
+  },
+  "advisor:tay-luong-phi-hung": {
+   "name": "西涼飛熊",
+   "nameStatus": "derived"
+  },
+  "advisor:thach-binh-bat-tran": {
+   "name": "石兵八陣",
+   "nameStatus": "derived"
+  },
+  "advisor:thien-chien-vo-tien": {
+   "name": "善戦無前",
+   "nameStatus": "derived"
+  },
+  "advisor:thien-cong-tuong-quan": {
+   "name": "天公将軍",
+   "nameStatus": "derived"
+  },
+  "advisor:thiet-ky-truong-khu": {
+   "name": "鉄騎長駆",
+   "nameStatus": "derived"
+  },
+  "advisor:thong-quan-tai-chien": {
+   "name": "統軍再戦",
+   "nameStatus": "derived"
+  },
+  "advisor:thuong-tuong-uy-danh": {
+   "name": "上将威名",
+   "nameStatus": "derived"
+  },
+  "advisor:tich-lich-xa-tran": {
+   "name": "霹靂車陣",
+   "nameStatus": "derived"
+  },
+  "advisor:tich-quyen-tay-luong": {
+   "name": "席捲西涼",
+   "nameStatus": "derived"
+  },
+  "advisor:tien-phong-tiet-kich": {
+   "name": "先鋒截撃",
+   "nameStatus": "derived"
+  },
+  "advisor:tiet-nghia-da-muu": {
+   "name": "節義多謀",
+   "nameStatus": "derived"
+  },
+  "advisor:tinh-khien-kich-nghich": {
+   "name": "情牽戟逆",
+   "nameStatus": "derived"
+  },
+  "advisor:trac-le-phan-phat": {
+   "name": "踔厲奮発",
+   "nameStatus": "derived"
+  },
+  "advisor:tu-ngo-ky-muu": {
+   "name": "子午奇謀",
+   "nameStatus": "derived"
+  },
+  "advisor:uy-chan-ha-soc": {
+   "name": "威震河朔",
+   "nameStatus": "derived"
+  },
+  "advisor:uy-chan-tay-tho": {
+   "name": "威震西土",
+   "nameStatus": "derived"
+  },
+  "advisor:vo-kien-bat-ham": {
+   "name": "無堅不陥",
+   "nameStatus": "derived"
+  },
+  "advisor:vo-thanh-duong-uy": {
+   "name": "武聖揚威",
+   "nameStatus": "derived"
+  },
+  "advisor:xich-de-du-liet": {
+   "name": "赤帝余烈",
+   "nameStatus": "derived"
+  },
+  "book:bach-chien": {
+   "name": "百戦錬磨",
+   "nameStatus": "derived"
+  },
+  "book:biet-cach-phong-thu": {
+   "name": "守備采配",
+   "nameStatus": "derived"
+  },
+  "book:binh-hanh-quy-dao": {
+   "name": "兵行詭道",
+   "nameStatus": "derived"
+  },
+  "book:bo-tran-cho-doi": {
+   "name": "臨戦態勢",
+   "nameStatus": "derived"
+  },
+  "book:cam-binh-khi": {
+   "name": "執鋭",
+   "nameStatus": "verified"
+  },
+  "book:cham-qua-toa-giap": {
+   "name": "枕戈坐甲",
+   "nameStatus": "derived"
+  },
+  "book:chia-loi": {
+   "name": "分利",
+   "nameStatus": "derived"
+  },
+  "book:chia-nho-danh-nhanh": {
+   "name": "機動防御",
+   "nameStatus": "derived"
+  },
+  "book:chien-dau-truong-ky": {
+   "name": "久戦",
+   "nameStatus": "derived"
+  },
+  "book:cuong-nhu": {
+   "name": "柔能制剛",
+   "nameStatus": "derived"
+  },
+  "book:cuu-chu": {
+   "name": "親衛",
+   "nameStatus": "derived"
+  },
+  "book:cuu-vien": {
+   "name": "救援馳参",
+   "nameStatus": "derived"
+  },
+  "book:dan-quan": {
+   "name": "統軍",
+   "nameStatus": "verified"
+  },
+  "book:danh-bat-ngo-thang": {
+   "name": "奇策勝利",
+   "nameStatus": "derived"
+  },
+  "book:danh-gia-tinh-hinh": {
+   "name": "時勢判断",
+   "nameStatus": "derived"
+  },
+  "book:danh-pha-vong-vay": {
+   "name": "疾戦突囲",
+   "nameStatus": "verified"
+  },
+  "book:danh-sau-trung-truoc": {
+   "name": "後発先至",
+   "nameStatus": "verified"
+  },
+  "book:danh-vao-cho-hiem": {
+   "name": "攻其不備",
+   "nameStatus": "verified"
+  },
+  "book:di-truc-bao-oan": {
+   "name": "以直報怨",
+   "nameStatus": "derived"
+  },
+  "book:dieu-toan": {
+   "name": "妙算",
+   "nameStatus": "verified"
+  },
+  "book:gap-dich-khong-loan": {
+   "name": "臨敵不乱",
+   "nameStatus": "verified"
+  },
+  "book:gia-nai-truoc-dich": {
+   "name": "能鷹隠爪",
+   "nameStatus": "derived"
+  },
+  "book:giap-sat": {
+   "name": "鉄甲",
+   "nameStatus": "verified"
+  },
+  "book:giau-dao": {
+   "name": "笑裏蔵刀",
+   "nameStatus": "derived"
+  },
+  "book:hanh-dong-theo-thoi": {
+   "name": "当機立断",
+   "nameStatus": "derived"
+  },
+  "book:hop-bien": {
+   "name": "応変",
+   "nameStatus": "derived"
+  },
+  "book:ke-sach-du-dich": {
+   "name": "誘敵之策",
+   "nameStatus": "verified"
+  },
+  "book:khai-hap": {
+   "name": "開闔",
+   "nameStatus": "derived"
+  },
+  "book:khep-ho": {
+   "name": "掩虚",
+   "nameStatus": "verified"
+  },
+  "book:khich-le-long-quan": {
+   "name": "励軍",
+   "nameStatus": "verified"
+  },
+  "book:khong-chien-ma-thang": {
+   "name": "不戦屈敵",
+   "nameStatus": "derived"
+  },
+  "book:khong-chien-se-chet": {
+   "name": "死中求活",
+   "nameStatus": "derived"
+  },
+  "book:khong-lo-tai-nang": {
+   "name": "大謀不謀",
+   "nameStatus": "verified"
+  },
+  "book:ky-chinh-tuong-sinh": {
+   "name": "奇正剛柔",
+   "nameStatus": "derived"
+  },
+  "book:lay-vo-dep-loan": {
+   "name": "以治撃乱",
+   "nameStatus": "verified"
+  },
+  "book:lien-mach-mot-hoi": {
+   "name": "一気呵成",
+   "nameStatus": "derived"
+  },
+  "book:man-dung-phi-dung": {
+   "name": "蛮勇非勇",
+   "nameStatus": "verified"
+  },
+  "book:muu-ke-sau-xa": {
+   "name": "遠謀",
+   "nameStatus": "derived"
+  },
+  "book:nghia-dung": {
+   "name": "勇毅",
+   "nameStatus": "derived"
+  },
+  "book:nhin-ro-mon-mot": {
+   "name": "洞若観火",
+   "nameStatus": "derived"
+  },
+  "book:phan-hiem": {
+   "name": "分険",
+   "nameStatus": "verified"
+  },
+  "book:phong-bi": {
+   "name": "防備",
+   "nameStatus": "verified"
+  },
+  "book:quy-muu": {
+   "name": "鬼謀",
+   "nameStatus": "verified"
+  },
+  "book:quy-thuan": {
+   "name": "帰心",
+   "nameStatus": "verified"
+  },
+  "book:ren-luyen": {
+   "name": "練磨",
+   "nameStatus": "verified"
+  },
+  "book:sac-ben": {
+   "name": "鋭利",
+   "nameStatus": "derived"
+  },
+  "book:tam-ly-nhi-hoan": {
+   "name": "反転攻勢",
+   "nameStatus": "derived"
+  },
+  "book:tam-quan-chi-chung": {
+   "name": "三軍救助",
+   "nameStatus": "verified"
+  },
+  "book:tan-cong-diem-yeu": {
+   "name": "傷兵支援",
+   "nameStatus": "derived"
+  },
+  "book:tan-tien": {
+   "name": "仙風",
+   "nameStatus": "derived"
+  },
+  "book:than-co": {
+   "name": "先制",
+   "nameStatus": "derived"
+  },
+  "book:thang-se-cang-manh": {
+   "name": "勝敵益強",
+   "nameStatus": "derived"
+  },
+  "book:thang-tran": {
+   "name": "常勝",
+   "nameStatus": "derived"
+  },
+  "book:the-phong-thu": {
+   "name": "守勢",
+   "nameStatus": "verified"
+  },
+  "book:thich-lam-viec-thien": {
+   "name": "博愛主義",
+   "nameStatus": "derived"
+  },
+  "book:thien-chien": {
+   "name": "善戦",
+   "nameStatus": "derived"
+  },
+  "book:thuan-thien-thuan-toi": {
+   "name": "順天応時",
+   "nameStatus": "verified"
+  },
+  "book:tinh-chuan": {
+   "name": "精確",
+   "nameStatus": "derived"
+  },
+  "book:tinh-tam": {
+   "name": "静心",
+   "nameStatus": "verified"
+  },
+  "book:tinh-than-sang-khoai": {
+   "name": "気分一新",
+   "nameStatus": "derived"
+  },
+  "book:toc-chien": {
+   "name": "速戦",
+   "nameStatus": "verified"
+  },
+  "book:tranh-the-manh-cua-dich": {
+   "name": "鋭鋒回避",
+   "nameStatus": "derived"
+  },
+  "book:tri-trong": {
+   "name": "持重",
+   "nameStatus": "derived"
+  },
+  "book:tuong-uy": {
+   "name": "将威",
+   "nameStatus": "verified"
+  },
+  "book:van-thao": {
+   "name": "文韜",
+   "nameStatus": "verified"
+  },
+  "book:vo-luoc": {
+   "name": "武略",
+   "nameStatus": "verified"
+  },
+  "book:xem-boi": {
+   "name": "占卜",
+   "nameStatus": "verified"
+  },
+  "book:yeu-linh-thuong-dan": {
+   "name": "惜兵愛民",
+   "nameStatus": "verified"
+  },
+  "building:bat-tran-do": {
+   "name": "八陣図",
+   "nameStatus": "derived"
+  },
+  "building:binh-chien-muu": {
+   "name": "兵戦－謀",
+   "nameStatus": "derived"
+  },
+  "building:binh-chien-phong": {
+   "name": "兵戦－防",
+   "nameStatus": "derived"
+  },
+  "building:binh-chien-toc": {
+   "name": "兵戦－速",
+   "nameStatus": "derived"
+  },
+  "building:binh-chien-vo": {
+   "name": "兵戦－武",
+   "nameStatus": "derived"
+  },
+  "building:cong-su-dinh": {
+   "name": "工事営",
+   "nameStatus": "derived"
+  },
+  "building:cong-trinh-dinh": {
+   "name": "工程営",
+   "nameStatus": "derived"
+  },
+  "building:cung-binh-dinh": {
+   "name": "弓兵営",
+   "nameStatus": "derived"
+  },
+  "building:cuu-cung-do": {
+   "name": "九宮図",
+   "nameStatus": "derived"
+  },
+  "building:da-thiet-dai": {
+   "name": "冶鉄台",
+   "nameStatus": "derived"
+  },
+  "building:dan-cu": {
+   "name": "民居",
+   "nameStatus": "derived"
+  },
+  "building:diem-tuong-dai": {
+   "name": "点将台",
+   "nameStatus": "derived"
+  },
+  "building:dien-vo-truong": {
+   "name": "演武場",
+   "nameStatus": "derived"
+  },
+  "building:hiep-luc-ngo": {
+   "name": "協力－呉",
+   "nameStatus": "derived"
+  },
+  "building:hiep-luc-nguy": {
+   "name": "協力－魏",
+   "nameStatus": "derived"
+  },
+  "building:hiep-luc-quan": {
+   "name": "協力－群",
+   "nameStatus": "derived"
+  },
+  "building:hiep-luc-thuc": {
+   "name": "協力－蜀",
+   "nameStatus": "derived"
+  },
+  "building:hieu-uy-phu": {
+   "name": "校尉府",
+   "nameStatus": "derived"
+  },
+  "building:khi-gioi-dinh": {
+   "name": "器械営",
+   "nameStatus": "derived"
+  },
+  "building:ky-binh-dinh": {
+   "name": "騎兵営",
+   "nameStatus": "derived"
+  },
+  "building:my-binh-dinh": {
+   "name": "盾兵営",
+   "nameStatus": "derived"
+  },
+  "building:nong-truong": {
+   "name": "農場",
+   "nameStatus": "derived"
+  },
+  "building:phat-moc-truong": {
+   "name": "伐木場",
+   "nameStatus": "derived"
+  },
+  "building:phong-hoa-dai": {
+   "name": "烽火台",
+   "nameStatus": "derived"
+  },
+  "building:quan-co-dinh": {
+   "name": "軍機営",
+   "nameStatus": "derived"
+  },
+  "building:quan-dinh": {
+   "name": "軍営",
+   "nameStatus": "derived"
+  },
+  "building:quan-vuong-dien": {
+   "name": "君王殿",
+   "nameStatus": "derived"
+  },
+  "building:quan-xa": {
+   "name": "軍舎",
+   "nameStatus": "derived"
+  },
+  "building:si-khi-dan": {
+   "name": "士気壇",
+   "nameStatus": "derived"
+  },
+  "building:suy-linh-dan": {
+   "name": "帥令壇",
+   "nameStatus": "derived"
+  },
+  "building:tam-phong-dai": {
+   "name": "尋訪台",
+   "nameStatus": "derived"
+  },
+  "building:tap-thi": {
+   "name": "集市",
+   "nameStatus": "derived"
+  },
+  "building:thai-thach-xu": {
+   "name": "採石処",
+   "nameStatus": "derived"
+  },
+  "building:thang-kho": {
+   "name": "倉庫",
+   "nameStatus": "derived"
+  },
+  "building:thanh-phong-quan": {
+   "name": "城防軍",
+   "nameStatus": "derived"
+  },
+  "building:thanh-tuong": {
+   "name": "城牆",
+   "nameStatus": "derived"
+  },
+  "building:thiet-tuong-pho": {
+   "name": "鉄匠舗",
+   "nameStatus": "derived"
+  },
+  "building:thuong-binh-dinh": {
+   "name": "槍兵営",
+   "nameStatus": "derived"
+  },
+  "building:trung-binh-xu": {
+   "name": "徴兵処",
+   "nameStatus": "derived"
+  },
+  "building:tuan-ma-truong": {
+   "name": "馴馬場",
+   "nameStatus": "derived"
+  },
+  "building:vien-khau-dan": {
+   "name": "円丘壇",
+   "nameStatus": "derived"
+  },
+  "equipment-special:bao-tao": {
+   "name": "暴躁",
+   "nameStatus": "derived"
+  },
+  "equipment-special:binh-hanh": {
+   "name": "平衡",
+   "nameStatus": "derived"
+  },
+  "equipment-special:chieu-liet": {
+   "name": "昭烈",
+   "nameStatus": "derived"
+  },
+  "equipment-special:chu-toan": {
+   "name": "周旋",
+   "nameStatus": "derived"
+  },
+  "equipment-special:chuc-phuc": {
+   "name": "祝福",
+   "nameStatus": "derived"
+  },
+  "equipment-special:chuoc-liet": {
+   "name": "灼裂",
+   "nameStatus": "derived"
+  },
+  "equipment-special:co-muu": {
+   "name": "機謀",
+   "nameStatus": "derived"
+  },
+  "equipment-special:co-xao": {
+   "name": "機巧",
+   "nameStatus": "derived"
+  },
+  "equipment-special:cu-khuu": {
+   "name": "赳螑",
+   "nameStatus": "derived"
+  },
+  "equipment-special:cung-than": {
+   "name": "弓神",
+   "nameStatus": "derived"
+  },
+  "equipment-special:cuong-nghi": {
+   "name": "剛毅",
+   "nameStatus": "derived"
+  },
+  "equipment-special:cuong-the": {
+   "name": "剛体",
+   "nameStatus": "derived"
+  },
+  "equipment-special:dam-luoc": {
+   "name": "胆略",
+   "nameStatus": "derived"
+  },
+  "equipment-special:dao-cuong": {
+   "name": "道綱",
+   "nameStatus": "derived"
+  },
+  "equipment-special:doa-thiem": {
+   "name": "躲閃",
+   "nameStatus": "derived"
+  },
+  "equipment-special:dot-tien": {
+   "name": "突進",
+   "nameStatus": "derived"
+  },
+  "equipment-special:giai-nhan": {
+   "name": "佳人",
+   "nameStatus": "derived"
+  },
+  "equipment-special:gian-hung": {
+   "name": "奸雄",
+   "nameStatus": "derived"
+  },
+  "equipment-special:hanh-vu": {
+   "name": "行雨",
+   "nameStatus": "derived"
+  },
+  "equipment-special:hao-hoc": {
+   "name": "好学",
+   "nameStatus": "derived"
+  },
+  "equipment-special:hien-minh": {
+   "name": "賢明",
+   "nameStatus": "derived"
+  },
+  "equipment-special:hieu-linh": {
+   "name": "号令",
+   "nameStatus": "derived"
+  },
+  "equipment-special:ho-chu": {
+   "name": "護主",
+   "nameStatus": "derived"
+  },
+  "equipment-special:ho-tri": {
+   "name": "虎峙",
+   "nameStatus": "derived"
+  },
+  "equipment-special:hoa-phuc": {
+   "name": "華服",
+   "nameStatus": "derived"
+  },
+  "equipment-special:hoan-giap": {
+   "name": "擐甲",
+   "nameStatus": "derived"
+  },
+  "equipment-special:hoat-luc": {
+   "name": "活力",
+   "nameStatus": "derived"
+  },
+  "equipment-special:hoi-huong": {
+   "name": "迴響",
+   "nameStatus": "derived"
+  },
+  "equipment-special:hung-liet": {
+   "name": "雄烈",
+   "nameStatus": "derived"
+  },
+  "equipment-special:hung-su": {
+   "name": "興師",
+   "nameStatus": "derived"
+  },
+  "equipment-special:hung-tai": {
+   "name": "雄才",
+   "nameStatus": "derived"
+  },
+  "equipment-special:hung-tu": {
+   "name": "雄姿",
+   "nameStatus": "derived"
+  },
+  "equipment-special:huyen-dieu": {
+   "name": "玄妙",
+   "nameStatus": "derived"
+  },
+  "equipment-special:khinh-doanh": {
+   "name": "軽盈",
+   "nameStatus": "derived"
+  },
+  "equipment-special:kieu-co": {
+   "name": "梟姫",
+   "nameStatus": "derived"
+  },
+  "equipment-special:kieu-trang": {
+   "name": "喬装",
+   "nameStatus": "derived"
+  },
+  "equipment-special:kinh-cuc": {
+   "name": "荊棘",
+   "nameStatus": "derived"
+  },
+  "equipment-special:ky-dao": {
+   "name": "祈祷",
+   "nameStatus": "derived"
+  },
+  "equipment-special:ky-mon": {
+   "name": "奇門",
+   "nameStatus": "derived"
+  },
+  "equipment-special:ky-tap": {
+   "name": "奇襲",
+   "nameStatus": "derived"
+  },
+  "equipment-special:ky-toan": {
+   "name": "奇算",
+   "nameStatus": "derived"
+  },
+  "equipment-special:lien-dinh": {
+   "name": "連営",
+   "nameStatus": "derived"
+  },
+  "equipment-special:linh-dong": {
+   "name": "霊動",
+   "nameStatus": "derived"
+  },
+  "equipment-special:loi-trao": {
+   "name": "利爪",
+   "nameStatus": "derived"
+  },
+  "equipment-special:long-tuong": {
+   "name": "龍驤",
+   "nameStatus": "derived"
+  },
+  "equipment-special:man-luc": {
+   "name": "蛮力",
+   "nameStatus": "derived"
+  },
+  "equipment-special:minh-lang": {
+   "name": "明朗",
+   "nameStatus": "derived"
+  },
+  "equipment-special:minh-luoc": {
+   "name": "明略",
+   "nameStatus": "derived"
+  },
+  "equipment-special:muu-cong": {
+   "name": "謀攻",
+   "nameStatus": "derived"
+  },
+  "equipment-special:nghich-lan": {
+   "name": "逆鱗",
+   "nameStatus": "derived"
+  },
+  "equipment-special:ngung-than": {
+   "name": "凝神",
+   "nameStatus": "derived"
+  },
+  "equipment-special:nhac-tau": {
+   "name": "楽奏",
+   "nameStatus": "derived"
+  },
+  "equipment-special:nhan-nhuong": {
+   "name": "忍譲",
+   "nameStatus": "derived"
+  },
+  "equipment-special:pha-the": {
+   "name": "破勢",
+   "nameStatus": "derived"
+  },
+  "equipment-special:phan-gian": {
+   "name": "反間",
+   "nameStatus": "derived"
+  },
+  "equipment-special:phong-thanh": {
+   "name": "風声",
+   "nameStatus": "derived"
+  },
+  "equipment-special:phu-chu": {
+   "name": "符呪",
+   "nameStatus": "derived"
+  },
+  "equipment-special:phu-nguy": {
+   "name": "扶危",
+   "nameStatus": "derived"
+  },
+  "equipment-special:quat-cuong": {
+   "name": "倔強",
+   "nameStatus": "derived"
+  },
+  "equipment-special:tan-tat": {
+   "name": "迅疾",
+   "nameStatus": "derived"
+  },
+  "equipment-special:tat-tri": {
+   "name": "疾馳",
+   "nameStatus": "derived"
+  },
+  "equipment-special:te-phong": {
+   "name": "嘶風",
+   "nameStatus": "derived"
+  },
+  "equipment-special:te-the": {
+   "name": "済世",
+   "nameStatus": "derived"
+  },
+  "equipment-special:thach-phu": {
+   "name": "石膚",
+   "nameStatus": "derived"
+  },
+  "equipment-special:thai-dap": {
+   "name": "踩踏",
+   "nameStatus": "derived"
+  },
+  "equipment-special:than-toan": {
+   "name": "神算",
+   "nameStatus": "derived"
+  },
+  "equipment-special:than-uy": {
+   "name": "神威",
+   "nameStatus": "derived"
+  },
+  "equipment-special:than-y": {
+   "name": "神医",
+   "nameStatus": "derived"
+  },
+  "equipment-special:thien-co": {
+   "name": "天機",
+   "nameStatus": "derived"
+  },
+  "equipment-special:thien-cong": {
+   "name": "天公",
+   "nameStatus": "derived"
+  },
+  "equipment-special:thien-menh": {
+   "name": "天命",
+   "nameStatus": "derived"
+  },
+  "equipment-special:tinh-nhue": {
+   "name": "精鋭",
+   "nameStatus": "derived"
+  },
+  "equipment-special:tinh-than": {
+   "name": "精神",
+   "nameStatus": "derived"
+  },
+  "equipment-special:tram-trong": {
+   "name": "沉重",
+   "nameStatus": "derived"
+  },
+  "equipment-special:trung-thanh": {
+   "name": "忠誠",
+   "nameStatus": "derived"
+  },
+  "equipment-special:truong-kien": {
+   "name": "長健",
+   "nameStatus": "derived"
+  },
+  "equipment-special:truong-lu": {
+   "name": "長慮",
+   "nameStatus": "derived"
+  },
+  "equipment-special:u-anh": {
+   "name": "幽影",
+   "nameStatus": "derived"
+  },
+  "equipment-special:ung-nha": {
+   "name": "雍雅",
+   "nameStatus": "derived"
+  },
+  "equipment-special:vien-tro": {
+   "name": "援助",
+   "nameStatus": "derived"
+  },
+  "equipment-special:vinh-quang": {
+   "name": "栄光",
+   "nameStatus": "derived"
+  },
+  "equipment-special:vo-cu": {
+   "name": "無懼",
+   "nameStatus": "derived"
+  },
+  "equipment-special:vo-song": {
+   "name": "無双",
+   "nameStatus": "derived"
+  },
+  "equipment-special:vo-thanh": {
+   "name": "武聖",
+   "nameStatus": "derived"
+  },
+  "equipment-special:vo-uy": {
+   "name": "無畏",
+   "nameStatus": "derived"
+  },
+  "equipment-special:vong-toc": {
+   "name": "望族",
+   "nameStatus": "derived"
+  },
+  "equipment-special:vuong-dao": {
+   "name": "王道",
+   "nameStatus": "derived"
+  },
+  "equipment-special:xuat-ky": {
+   "name": "出奇",
+   "nameStatus": "derived"
+  },
+  "equipment-special:xung-tran": {
+   "name": "衝陣",
+   "nameStatus": "derived"
+  },
+  "equipment-special:yeu-khi": {
+   "name": "妖気",
+   "nameStatus": "derived"
+  },
+  "equipment:bach-long": {
+   "name": "白龍",
+   "nameStatus": "derived"
+  },
+  "equipment:bach-thuoc": {
+   "name": "白鵲",
+   "nameStatus": "derived"
+  },
+  "equipment:bach-tich-dao": {
+   "name": "百辟刀",
+   "nameStatus": "derived"
+  },
+  "equipment:bach-vu-phien": {
+   "name": "白羽扇",
+   "nameStatus": "derived"
+  },
+  "equipment:bat-bao-da-minh-khai": {
+   "name": "八宝夜明鎧",
+   "nameStatus": "derived"
+  },
+  "equipment:cam-dieu-cuu": {
+   "name": "錦貂裘",
+   "nameStatus": "derived"
+  },
+  "equipment:can-quac-nu-y": {
+   "name": "巾幗女衣",
+   "nameStatus": "derived"
+  },
+  "equipment:chien-quoc-sach": {
+   "name": "戦国策",
+   "nameStatus": "derived"
+  },
+  "equipment:chu-thu-am-phu": {
+   "name": "周書陰符",
+   "nameStatus": "derived"
+  },
+  "equipment:co-dinh-dao": {
+   "name": "古錠刀",
+   "nameStatus": "derived"
+  },
+  "equipment:co-quan-thu": {
+   "name": "機関獣",
+   "nameStatus": "derived"
+  },
+  "equipment:cu-xi-dao": {
+   "name": "鋸歯刀",
+   "nameStatus": "derived"
+  },
+  "equipment:cuu-dinh-than-dan-kinh": {
+   "name": "九鼎神丹経",
+   "nameStatus": "derived"
+  },
+  "equipment:cuu-tiet-truong": {
+   "name": "九節杖",
+   "nameStatus": "derived"
+  },
+  "equipment:dai-diep-thanh-dong-giap": {
+   "name": "大葉青銅甲",
+   "nameStatus": "derived"
+  },
+  "equipment:dan-cung": {
+   "name": "檀弓",
+   "nameStatus": "derived"
+  },
+  "equipment:di-kinh": {
+   "name": "易経",
+   "nameStatus": "derived"
+  },
+  "equipment:dia-qua-chuy": {
+   "name": "地瓜錘",
+   "nameStatus": "derived"
+  },
+  "equipment:dich-lo": {
+   "name": "的盧",
+   "nameStatus": "derived"
+  },
+  "equipment:dieu-cung-truong-kiem": {
+   "name": "雕弓長剣",
+   "nameStatus": "derived"
+  },
+  "equipment:dieu-kim-kiem": {
+   "name": "雕金剣",
+   "nameStatus": "derived"
+  },
+  "equipment:don-giap-thien-thu": {
+   "name": "遁甲天書",
+   "nameStatus": "derived"
+  },
+  "equipment:dong-ho-phi-cung": {
+   "name": "東胡飛弓",
+   "nameStatus": "derived"
+  },
+  "equipment:dong-tuoc": {
+   "name": "銅雀",
+   "nameStatus": "derived"
+  },
+  "equipment:duong-do-co-cung": {
+   "name": "養由基弓",
+   "nameStatus": "derived"
+  },
+  "equipment:hac-quang-khai": {
+   "name": "黒光鎧",
+   "nameStatus": "derived"
+  },
+  "equipment:hac-vu-phien": {
+   "name": "黒羽扇",
+   "nameStatus": "derived"
+  },
+  "equipment:han-huyet-bao-ma": {
+   "name": "汗血宝馬",
+   "nameStatus": "derived"
+  },
+  "equipment:han-thiet-khai": {
+   "name": "寒鉄鎧",
+   "nameStatus": "derived"
+  },
+  "equipment:hanh-thuong-bach-y": {
+   "name": "行商白衣",
+   "nameStatus": "derived"
+  },
+  "equipment:hoa-thi-bich": {
+   "name": "和氏璧",
+   "nameStatus": "derived"
+  },
+  "equipment:hoang-phieu-ma": {
+   "name": "黄驃馬",
+   "nameStatus": "derived"
+  },
+  "equipment:huong-tuyet-tram": {
+   "name": "香雪簪",
+   "nameStatus": "derived"
+  },
+  "equipment:huyen-giap": {
+   "name": "玄甲",
+   "nameStatus": "derived"
+  },
+  "equipment:huyen-thiet-lien-hoan-giap": {
+   "name": "玄鉄連環甲",
+   "nameStatus": "derived"
+  },
+  "equipment:khoai-hang": {
+   "name": "快航",
+   "nameStatus": "derived"
+  },
+  "equipment:kim-ma-soc": {
+   "name": "金馬槊",
+   "nameStatus": "derived"
+  },
+  "equipment:kim-ty-nhuyen-giap": {
+   "name": "金糸軟甲",
+   "nameStatus": "derived"
+  },
+  "equipment:kinh-pham": {
+   "name": "驚帆",
+   "nameStatus": "derived"
+  },
+  "equipment:la-y-huong-nang": {
+   "name": "羅綺香囊",
+   "nameStatus": "derived"
+  },
+  "equipment:lao-quan-nhap-son-phu": {
+   "name": "老君入山符",
+   "nameStatus": "derived"
+  },
+  "equipment:le-ky": {
+   "name": "礼記",
+   "nameStatus": "derived"
+  },
+  "equipment:linh-nhi": {
+   "name": "鈴毦",
+   "nameStatus": "derived"
+  },
+  "equipment:luc-thao": {
+   "name": "六韜",
+   "nameStatus": "derived"
+  },
+  "equipment:luc-tram-thuong": {
+   "name": "緑沈槍",
+   "nameStatus": "derived"
+  },
+  "equipment:luong-kim-long-lan-giap": {
+   "name": "亮金龍鱗甲",
+   "nameStatus": "derived"
+  },
+  "equipment:luu-kim-khoi": {
+   "name": "鎏金盔",
+   "nameStatus": "derived"
+  },
+  "equipment:mac-tu": {
+   "name": "墨子",
+   "nameStatus": "derived"
+  },
+  "equipment:manh-duc-tan-thu": {
+   "name": "孟徳新書",
+   "nameStatus": "derived"
+  },
+  "equipment:ngan-long-giap": {
+   "name": "銀竜甲",
+   "nameStatus": "derived"
+  },
+  "equipment:ngan-tiem-dao": {
+   "name": "銀尖刀",
+   "nameStatus": "derived"
+  },
+  "equipment:ngo-khoi-binh-phap": {
+   "name": "呉起兵法",
+   "nameStatus": "derived"
+  },
+  "equipment:ngoc-long-van-bich": {
+   "name": "玉龍文璧",
+   "nameStatus": "derived"
+  },
+  "equipment:ngu-nhac-chan-hinh-do": {
+   "name": "五岳真形図",
+   "nameStatus": "derived"
+  },
+  "equipment:nguy-cong-tu-binh-phap": {
+   "name": "魏公子兵法",
+   "nameStatus": "derived"
+  },
+  "equipment:nguyet-nha-kich": {
+   "name": "月牙戟",
+   "nameStatus": "derived"
+  },
+  "equipment:nhiep-canh": {
+   "name": "躡景",
+   "nameStatus": "derived"
+  },
+  "equipment:o-nhan": {
+   "name": "烏駰",
+   "nameStatus": "derived"
+  },
+  "equipment:o-van-dap-tuyet": {
+   "name": "烏雲踏雪",
+   "nameStatus": "derived"
+  },
+  "equipment:phien-vu": {
+   "name": "翻羽",
+   "nameStatus": "derived"
+  },
+  "equipment:phu-ky-giac": {
+   "name": "父己角",
+   "nameStatus": "derived"
+  },
+  "equipment:phung-hoang-vu-y": {
+   "name": "鳳凰羽衣",
+   "nameStatus": "derived"
+  },
+  "equipment:phung-si-hoang-kim-giap": {
+   "name": "鳳翅黄金甲",
+   "nameStatus": "derived"
+  },
+  "equipment:phuong-thien-hoach-kich": {
+   "name": "方天画戟",
+   "nameStatus": "derived"
+  },
+  "equipment:quyen-mao-xich-tho": {
+   "name": "捲毛赤兎",
+   "nameStatus": "derived"
+  },
+  "equipment:song-thiet-kich": {
+   "name": "双鉄戟",
+   "nameStatus": "derived"
+  },
+  "equipment:su-ky": {
+   "name": "史記",
+   "nameStatus": "derived"
+  },
+  "equipment:tam-hoang-noi-van": {
+   "name": "三皇内文",
+   "nameStatus": "derived"
+  },
+  "equipment:tam-luoc": {
+   "name": "三略",
+   "nameStatus": "derived"
+  },
+  "equipment:tam-tung-cam-y": {
+   "name": "蚕叢錦衣",
+   "nameStatus": "derived"
+  },
+  "equipment:tan-thiet-trong-giap": {
+   "name": "鑌鉄重甲",
+   "nameStatus": "derived"
+  },
+  "equipment:thac-kim-bac-son-lo": {
+   "name": "錯金博山炉",
+   "nameStatus": "derived"
+  },
+  "equipment:thai-binh-thanh-linh-dao": {
+   "name": "太平清領道",
+   "nameStatus": "derived"
+  },
+  "equipment:thai-binh-yeu-thuat": {
+   "name": "太平要術",
+   "nameStatus": "derived"
+  },
+  "equipment:thai-huyen-sinh-phu": {
+   "name": "太玄生符",
+   "nameStatus": "derived"
+  },
+  "equipment:tham-y": {
+   "name": "深衣",
+   "nameStatus": "derived"
+  },
+  "equipment:thanh-cong-kiem": {
+   "name": "青釭剣",
+   "nameStatus": "derived"
+  },
+  "equipment:thanh-dong-bac-son-lo": {
+   "name": "青銅博山炉",
+   "nameStatus": "derived"
+  },
+  "equipment:thanh-lan-y": {
+   "name": "青懶衣",
+   "nameStatus": "derived"
+  },
+  "equipment:thanh-long-yen-nguyet-dao": {
+   "name": "青龍偃月刀",
+   "nameStatus": "derived"
+  },
+  "equipment:thanh-nang-thu": {
+   "name": "青囊書",
+   "nameStatus": "derived"
+  },
+  "equipment:thao-thiet-van-dinh": {
+   "name": "饕餮文鼎",
+   "nameStatus": "derived"
+  },
+  "equipment:that-tinh-bao-dao": {
+   "name": "七星宝刀",
+   "nameStatus": "derived"
+  },
+  "equipment:thi-kinh": {
+   "name": "詩経",
+   "nameStatus": "derived"
+  },
+  "equipment:thiet-tich-xa-mau": {
+   "name": "鉄脊蛇矛",
+   "nameStatus": "derived"
+  },
+  "equipment:thon-thien-ky-lan-giap": {
+   "name": "吞天麒麟甲",
+   "nameStatus": "derived"
+  },
+  "equipment:thu-dien-lien-hoan-khai": {
+   "name": "獣面連環鎧",
+   "nameStatus": "derived"
+  },
+  "equipment:thu-hung-song-co-kiem": {
+   "name": "雌雄双股剣",
+   "nameStatus": "derived"
+  },
+  "equipment:thuong-han-tap-benh-luan": {
+   "name": "傷寒雑病論",
+   "nameStatus": "derived"
+  },
+  "equipment:thuong-quan-thu": {
+   "name": "商君書",
+   "nameStatus": "derived"
+  },
+  "equipment:ton-ban-binh-phap": {
+   "name": "孫臏兵法",
+   "nameStatus": "derived"
+  },
+  "equipment:ton-tu-binh-phap": {
+   "name": "孫子兵法",
+   "nameStatus": "derived"
+  },
+  "equipment:tram-kim-thuong": {
+   "name": "湛金槍",
+   "nameStatus": "derived"
+  },
+  "equipment:tram-ma-dao": {
+   "name": "斬馬刀",
+   "nameStatus": "derived"
+  },
+  "equipment:tram-xa-kiem": {
+   "name": "斬蛇剣",
+   "nameStatus": "derived"
+  },
+  "equipment:trang-tu": {
+   "name": "荘子",
+   "nameStatus": "derived"
+  },
+  "equipment:trao-hoang-phi-dien": {
+   "name": "爪黄飛電",
+   "nameStatus": "derived"
+  },
+  "equipment:truong-bat-xa-mau": {
+   "name": "丈八蛇矛",
+   "nameStatus": "derived"
+  },
+  "equipment:truong-sinh-kinh": {
+   "name": "長生鏡",
+   "nameStatus": "derived"
+  },
+  "equipment:truy-dien": {
+   "name": "追電",
+   "nameStatus": "derived"
+  },
+  "equipment:tu-kim-toan-nghe-giap": {
+   "name": "紫金狻猊甲",
+   "nameStatus": "derived"
+  },
+  "equipment:tu-luan-xa": {
+   "name": "四輪車",
+   "nameStatus": "derived"
+  },
+  "equipment:tu-trieu-dao": {
+   "name": "思召刀",
+   "nameStatus": "derived"
+  },
+  "equipment:tung-sat": {
+   "name": "頌瑟",
+   "nameStatus": "derived"
+  },
+  "equipment:tuyet-anh": {
+   "name": "絶影",
+   "nameStatus": "derived"
+  },
+  "equipment:uyen-thien-ma": {
+   "name": "宛天馬",
+   "nameStatus": "derived"
+  },
+  "equipment:van-tu-phi": {
+   "name": "文繍披",
+   "nameStatus": "derived"
+  },
+  "equipment:vien-thi-gia-pho": {
+   "name": "袁氏家譜",
+   "nameStatus": "derived"
+  },
+  "equipment:xa-nhat-cung": {
+   "name": "射日弓",
+   "nameStatus": "derived"
+  },
+  "equipment:xich-dien": {
+   "name": "赤電",
+   "nameStatus": "derived"
+  },
+  "equipment:xich-dong-giap": {
+   "name": "赤銅甲",
+   "nameStatus": "derived"
+  },
+  "equipment:xich-tho-ma": {
+   "name": "赤兎馬",
+   "nameStatus": "derived"
+  },
+  "equipment:xuan-thu-ta-thi-truyen": {
+   "name": "春秋左氏伝",
+   "nameStatus": "derived"
+  },
+  "equipment:y-thien-kiem": {
+   "name": "倚天剣",
+   "nameStatus": "derived"
+  },
+  "hero:40y-lu-bo": {
+   "name": "40Y呂布",
+   "nameStatus": "derived"
+  },
+  "hero:bang-duc": {
+   "name": "龐徳",
+   "nameStatus": "verified"
+  },
+  "hero:bang-thong": {
+   "name": "龐統",
+   "nameStatus": "verified"
+  },
+  "hero:bao-tin": {
+   "name": "鮑信",
+   "nameStatus": "derived"
+  },
+  "hero:bien-hy": {
+   "name": "卞喜",
+   "nameStatus": "derived"
+  },
+  "hero:bo-chat": {
+   "name": "歩騭",
+   "nameStatus": "verified"
+  },
+  "hero:bo-luyen-su": {
+   "name": "歩練師",
+   "nameStatus": "verified"
+  },
+  "hero:cam-ninh": {
+   "name": "甘寧",
+   "nameStatus": "verified"
+  },
+  "hero:cao-lam": {
+   "name": "高覧",
+   "nameStatus": "verified"
+  },
+  "hero:cao-thuan": {
+   "name": "高順",
+   "nameStatus": "verified"
+  },
+  "hero:chan-co": {
+   "name": "甄姫",
+   "nameStatus": "derived"
+  },
+  "hero:chu-du": {
+   "name": "周瑜",
+   "nameStatus": "verified"
+  },
+  "hero:chu-hang": {
+   "name": "朱桓",
+   "nameStatus": "derived"
+  },
+  "hero:chu-nhien": {
+   "name": "朱然",
+   "nameStatus": "derived"
+  },
+  "hero:chu-thai": {
+   "name": "周泰",
+   "nameStatus": "verified"
+  },
+  "hero:chu-thuong": {
+   "name": "周倉",
+   "nameStatus": "verified"
+  },
+  "hero:chu-tuan": {
+   "name": "朱儁",
+   "nameStatus": "verified"
+  },
+  "hero:chuc-dung-phu-nhan": {
+   "name": "祝融夫人",
+   "nameStatus": "derived"
+  },
+  "hero:chung-do": {
+   "name": "鍾繇",
+   "nameStatus": "verified"
+  },
+  "hero:chung-hoi": {
+   "name": "鍾会",
+   "nameStatus": "verified"
+  },
+  "hero:co-chan-co": {
+   "name": "無双甄姫",
+   "nameStatus": "verified"
+  },
+  "hero:co-chu-nhien": {
+   "name": "無双朱然",
+   "nameStatus": "verified"
+  },
+  "hero:co-dai-kieu": {
+   "name": "無双大喬",
+   "nameStatus": "verified"
+  },
+  "hero:co-lu-linh-y": {
+   "name": "無双呂玲綺",
+   "nameStatus": "verified"
+  },
+  "hero:co-quan-binh": {
+   "name": "無双関平",
+   "nameStatus": "verified"
+  },
+  "hero:co-tao-phi": {
+   "name": "無双曹丕",
+   "nameStatus": "verified"
+  },
+  "hero:co-tieu-kieu": {
+   "name": "無双小喬",
+   "nameStatus": "verified"
+  },
+  "hero:co-tinh-thai": {
+   "name": "無双星彩",
+   "nameStatus": "verified"
+  },
+  "hero:co-ung": {
+   "name": "顧雍",
+   "nameStatus": "verified"
+  },
+  "hero:cong-ton-toan": {
+   "name": "公孫瓚",
+   "nameStatus": "verified"
+  },
+  "hero:dai-kieu": {
+   "name": "大喬",
+   "nameStatus": "verified"
+  },
+  "hero:dang-chi": {
+   "name": "鄧芝",
+   "nameStatus": "verified"
+  },
+  "hero:dang-ngai": {
+   "name": "鄧艾",
+   "nameStatus": "verified"
+  },
+  "hero:dao-khiem": {
+   "name": "陶謙",
+   "nameStatus": "derived"
+  },
+  "hero:dien-phong": {
+   "name": "田豊",
+   "nameStatus": "verified"
+  },
+  "hero:dien-vi": {
+   "name": "典韋",
+   "nameStatus": "verified"
+  },
+  "hero:dieu-thuyen": {
+   "name": "貂蝉",
+   "nameStatus": "verified"
+  },
+  "hero:dinh-nguyen": {
+   "name": "丁原",
+   "nameStatus": "verified"
+  },
+  "hero:dinh-phung": {
+   "name": "丁奉",
+   "nameStatus": "verified"
+  },
+  "hero:doa-tu-dai-vuong": {
+   "name": "朵思大王",
+   "nameStatus": "derived"
+  },
+  "hero:dong-bach": {
+   "name": "董白",
+   "nameStatus": "verified"
+  },
+  "hero:dong-chieu": {
+   "name": "董昭",
+   "nameStatus": "verified"
+  },
+  "hero:dong-duan": {
+   "name": "董允",
+   "nameStatus": "verified"
+  },
+  "hero:dong-quyet": {
+   "name": "董厥",
+   "nameStatus": "derived"
+  },
+  "hero:dong-tap": {
+   "name": "董襲",
+   "nameStatus": "verified"
+  },
+  "hero:dong-thua": {
+   "name": "董承",
+   "nameStatus": "derived"
+  },
+  "hero:dong-trac": {
+   "name": "董卓",
+   "nameStatus": "verified"
+  },
+  "hero:du-ky": {
+   "name": "遊騎",
+   "nameStatus": "derived"
+  },
+  "hero:duong-tu": {
+   "name": "楊脩",
+   "nameStatus": "verified"
+  },
+  "hero:gia-cat-canh": {
+   "name": "諸葛瑾",
+   "nameStatus": "derived"
+  },
+  "hero:gia-cat-chiem": {
+   "name": "諸葛瞻",
+   "nameStatus": "verified"
+  },
+  "hero:gia-cat-khac": {
+   "name": "諸葛恪",
+   "nameStatus": "verified"
+  },
+  "hero:gia-cat-luong": {
+   "name": "諸葛亮",
+   "nameStatus": "verified"
+  },
+  "hero:gia-hu": {
+   "name": "賈詡",
+   "nameStatus": "verified"
+  },
+  "hero:gian-ung": {
+   "name": "簡雍",
+   "nameStatus": "verified"
+  },
+  "hero:ha-hau-an": {
+   "name": "夏侯恩",
+   "nameStatus": "derived"
+  },
+  "hero:ha-hau-don": {
+   "name": "夏侯惇",
+   "nameStatus": "verified"
+  },
+  "hero:ha-hau-uyen": {
+   "name": "夏侯淵",
+   "nameStatus": "verified"
+  },
+  "hero:ha-thi": {
+   "name": "何氏",
+   "nameStatus": "verified"
+  },
+  "hero:ha-tien": {
+   "name": "何進",
+   "nameStatus": "derived"
+  },
+  "hero:hac-chieu": {
+   "name": "郝昭",
+   "nameStatus": "verified"
+  },
+  "hero:ham-trach": {
+   "name": "闞沢",
+   "nameStatus": "derived"
+  },
+  "hero:han-duong": {
+   "name": "韓当",
+   "nameStatus": "verified"
+  },
+  "hero:han-toai": {
+   "name": "韓遂",
+   "nameStatus": "verified"
+  },
+  "hero:ho-chat": {
+   "name": "胡質",
+   "nameStatus": "derived"
+  },
+  "hero:ho-xa-nhi": {
+   "name": "胡車児",
+   "nameStatus": "verified"
+  },
+  "hero:hoa-da": {
+   "name": "華佗",
+   "nameStatus": "verified"
+  },
+  "hero:hoa-ham": {
+   "name": "華歆",
+   "nameStatus": "verified"
+  },
+  "hero:hoa-hung": {
+   "name": "華雄",
+   "nameStatus": "verified"
+  },
+  "hero:hoang-cai": {
+   "name": "黄蓋",
+   "nameStatus": "verified"
+  },
+  "hero:hoang-nguyet-anh": {
+   "name": "黄月英",
+   "nameStatus": "verified"
+  },
+  "hero:hoang-phu-tung": {
+   "name": "皇甫嵩",
+   "nameStatus": "verified"
+  },
+  "hero:hoang-quyen": {
+   "name": "黄権",
+   "nameStatus": "verified"
+  },
+  "hero:hoang-trung": {
+   "name": "黄忠",
+   "nameStatus": "verified"
+  },
+  "hero:hua-chu": {
+   "name": "許褚",
+   "nameStatus": "verified"
+  },
+  "hero:hua-cong": {
+   "name": "許貢",
+   "nameStatus": "derived"
+  },
+  "hero:hua-du": {
+   "name": "許攸",
+   "nameStatus": "verified"
+  },
+  "hero:huong-lang": {
+   "name": "向朗",
+   "nameStatus": "derived"
+  },
+  "hero:huong-sung": {
+   "name": "向寵",
+   "nameStatus": "derived"
+  },
+  "hero:khong-dung": {
+   "name": "孔融",
+   "nameStatus": "verified"
+  },
+  "hero:khong-tru": {
+   "name": "孔伷",
+   "nameStatus": "verified"
+  },
+  "hero:khuc-nghia": {
+   "name": "麹義",
+   "nameStatus": "verified"
+  },
+  "hero:khuong-duy": {
+   "name": "姜維",
+   "nameStatus": "verified"
+  },
+  "hero:ky-linh": {
+   "name": "紀霊",
+   "nameStatus": "verified"
+  },
+  "hero:lang-thong": {
+   "name": "凌統",
+   "nameStatus": "verified"
+  },
+  "hero:lieu-hoa": {
+   "name": "廖化",
+   "nameStatus": "verified"
+  },
+  "hero:lo-thuc": {
+   "name": "盧植",
+   "nameStatus": "verified"
+  },
+  "hero:lo-tuc": {
+   "name": "魯粛",
+   "nameStatus": "verified"
+  },
+  "hero:lu-bo": {
+   "name": "呂布",
+   "nameStatus": "verified"
+  },
+  "hero:lu-kien": {
+   "name": "呂虔",
+   "nameStatus": "verified"
+  },
+  "hero:lu-linh-y": {
+   "name": "呂玲綺",
+   "nameStatus": "verified"
+  },
+  "hero:lu-mong": {
+   "name": "呂蒙",
+   "nameStatus": "verified"
+  },
+  "hero:lu-pham": {
+   "name": "呂範",
+   "nameStatus": "verified"
+  },
+  "hero:luc-khang": {
+   "name": "陸抗",
+   "nameStatus": "verified"
+  },
+  "hero:luc-ton": {
+   "name": "陸遜",
+   "nameStatus": "verified"
+  },
+  "hero:luu-ba": {
+   "name": "劉巴",
+   "nameStatus": "verified"
+  },
+  "hero:luu-bi": {
+   "name": "劉備",
+   "nameStatus": "verified"
+  },
+  "hero:luu-bieu": {
+   "name": "劉表",
+   "nameStatus": "verified"
+  },
+  "hero:luu-chuong": {
+   "name": "劉璋",
+   "nameStatus": "derived"
+  },
+  "hero:luu-dai": {
+   "name": "劉岱",
+   "nameStatus": "derived"
+  },
+  "hero:luu-diep": {
+   "name": "劉曄",
+   "nameStatus": "verified"
+  },
+  "hero:luu-do": {
+   "name": "劉繇",
+   "nameStatus": "verified"
+  },
+  "hero:luu-ngu": {
+   "name": "劉虞",
+   "nameStatus": "derived"
+  },
+  "hero:luu-phong": {
+   "name": "劉封",
+   "nameStatus": "verified"
+  },
+  "hero:luu-thien": {
+   "name": "劉禅",
+   "nameStatus": "verified"
+  },
+  "hero:ly-dien": {
+   "name": "李典",
+   "nameStatus": "verified"
+  },
+  "hero:ly-nghiem": {
+   "name": "李厳",
+   "nameStatus": "verified"
+  },
+  "hero:ly-nho": {
+   "name": "李儒",
+   "nameStatus": "verified"
+  },
+  "hero:ly-quyet": {
+   "name": "李傕",
+   "nameStatus": "verified"
+  },
+  "hero:ma-dai": {
+   "name": "馬岱",
+   "nameStatus": "verified"
+  },
+  "hero:ma-dang": {
+   "name": "馬騰",
+   "nameStatus": "verified"
+  },
+  "hero:ma-luong": {
+   "name": "馬良",
+   "nameStatus": "verified"
+  },
+  "hero:ma-quan": {
+   "name": "馬鈞",
+   "nameStatus": "verified"
+  },
+  "hero:ma-sieu": {
+   "name": "馬超",
+   "nameStatus": "verified"
+  },
+  "hero:ma-tac": {
+   "name": "馬謖",
+   "nameStatus": "verified"
+  },
+  "hero:ma-thiet": {
+   "name": "馬鉄",
+   "nameStatus": "verified"
+  },
+  "hero:ma-trung": {
+   "name": "馬忠",
+   "nameStatus": "verified"
+  },
+  "hero:ma-van-loc": {
+   "name": "馬雲騄",
+   "nameStatus": "derived"
+  },
+  "hero:man-sung": {
+   "name": "満寵",
+   "nameStatus": "verified"
+  },
+  "hero:manh-hoach": {
+   "name": "孟獲",
+   "nameStatus": "verified"
+  },
+  "hero:mao-gioi": {
+   "name": "毛玠",
+   "nameStatus": "verified"
+  },
+  "hero:moc-loc-dai-vuong": {
+   "name": "木鹿大王",
+   "nameStatus": "verified"
+  },
+  "hero:my-phuong": {
+   "name": "糜芳",
+   "nameStatus": "derived"
+  },
+  "hero:my-truc": {
+   "name": "麋竺",
+   "nameStatus": "derived"
+  },
+  "hero:nghiem-nhan": {
+   "name": "厳顔",
+   "nameStatus": "verified"
+  },
+  "hero:nghiem-tuan": {
+   "name": "厳畯",
+   "nameStatus": "derived"
+  },
+  "hero:ngo-y": {
+   "name": "呉懿",
+   "nameStatus": "derived"
+  },
+  "hero:ngot-dot-cot": {
+   "name": "兀突骨",
+   "nameStatus": "verified"
+  },
+  "hero:ngu-phien": {
+   "name": "虞翻",
+   "nameStatus": "derived"
+  },
+  "hero:nguy-dien": {
+   "name": "魏延",
+   "nameStatus": "verified"
+  },
+  "hero:nguy-du": {
+   "name": "魏攸",
+   "nameStatus": "derived"
+  },
+  "hero:nhac-tien": {
+   "name": "楽進",
+   "nameStatus": "verified"
+  },
+  "hero:nhan-luong": {
+   "name": "顔良",
+   "nameStatus": "verified"
+  },
+  "hero:phan-chuong": {
+   "name": "潘璋",
+   "nameStatus": "verified"
+  },
+  "hero:phan-phung": {
+   "name": "潘鳳",
+   "nameStatus": "verified"
+  },
+  "hero:phan-tuan": {
+   "name": "潘濬",
+   "nameStatus": "verified"
+  },
+  "hero:phap-chinh": {
+   "name": "法正",
+   "nameStatus": "verified"
+  },
+  "hero:phi-thi": {
+   "name": "費詩",
+   "nameStatus": "verified"
+  },
+  "hero:phi-y": {
+   "name": "費禕",
+   "nameStatus": "verified"
+  },
+  "hero:pho-si-nhan": {
+   "name": "傅士仁",
+   "nameStatus": "derived"
+  },
+  "hero:phung-ky": {
+   "name": "逢紀",
+   "nameStatus": "verified"
+  },
+  "hero:quach-do": {
+   "name": "郭図",
+   "nameStatus": "verified"
+  },
+  "hero:quach-gia": {
+   "name": "郭嘉",
+   "nameStatus": "verified"
+  },
+  "hero:quach-hoai": {
+   "name": "郭淮",
+   "nameStatus": "verified"
+  },
+  "hero:quach-ty": {
+   "name": "郭汜",
+   "nameStatus": "verified"
+  },
+  "hero:quan-binh": {
+   "name": "関平",
+   "nameStatus": "verified"
+  },
+  "hero:quan-hoi": {
+   "name": "管亥",
+   "nameStatus": "verified"
+  },
+  "hero:quan-hung": {
+   "name": "関興",
+   "nameStatus": "verified"
+  },
+  "hero:quan-ngan-binh": {
+   "name": "関銀屏",
+   "nameStatus": "verified"
+  },
+  "hero:quan-si": {
+   "name": "軍士",
+   "nameStatus": "derived"
+  },
+  "hero:quan-vu": {
+   "name": "関羽",
+   "nameStatus": "verified"
+  },
+  "hero:sa-ma-kha": {
+   "name": "沙摩柯",
+   "nameStatus": "verified"
+  },
+  "hero:sp-bang-duc": {
+   "name": "SP龐徳",
+   "nameStatus": "verified"
+  },
+  "hero:sp-bo-luyen-su": {
+   "name": "SP歩練師",
+   "nameStatus": "verified"
+  },
+  "hero:sp-chu-du": {
+   "name": "SP周瑜",
+   "nameStatus": "verified"
+  },
+  "hero:sp-chu-tuan": {
+   "name": "SP朱儁",
+   "nameStatus": "verified"
+  },
+  "hero:sp-dien-vi": {
+   "name": "SP典韋",
+   "nameStatus": "verified"
+  },
+  "hero:sp-dieu-thuyen": {
+   "name": "SP貂蝉",
+   "nameStatus": "verified"
+  },
+  "hero:sp-dong-trac": {
+   "name": "SP董卓",
+   "nameStatus": "verified"
+  },
+  "hero:sp-gia-cat-luong": {
+   "name": "SP諸葛亮",
+   "nameStatus": "verified"
+  },
+  "hero:sp-hoang-nguyet-anh": {
+   "name": "SP黄月英",
+   "nameStatus": "verified"
+  },
+  "hero:sp-hoang-phu-tung": {
+   "name": "SP皇甫嵩",
+   "nameStatus": "verified"
+  },
+  "hero:sp-hoang-trung": {
+   "name": "SP黄忠",
+   "nameStatus": "verified"
+  },
+  "hero:sp-hua-chu": {
+   "name": "SP許褚",
+   "nameStatus": "verified"
+  },
+  "hero:sp-lo-thuc": {
+   "name": "SP盧植",
+   "nameStatus": "verified"
+  },
+  "hero:sp-lu-mong": {
+   "name": "SP呂蒙",
+   "nameStatus": "verified"
+  },
+  "hero:sp-luu-diep": {
+   "name": "SP劉曄",
+   "nameStatus": "verified"
+  },
+  "hero:sp-ma-sieu": {
+   "name": "SP馬超",
+   "nameStatus": "verified"
+  },
+  "hero:sp-nhac-tien": {
+   "name": "SP楽進",
+   "nameStatus": "verified"
+  },
+  "hero:sp-phap-chinh": {
+   "name": "SP法正",
+   "nameStatus": "verified"
+  },
+  "hero:sp-quach-gia": {
+   "name": "SP郭嘉",
+   "nameStatus": "verified"
+  },
+  "hero:sp-quan-vu": {
+   "name": "SP関羽",
+   "nameStatus": "verified"
+  },
+  "hero:sp-tao-chan": {
+   "name": "SP曹真",
+   "nameStatus": "verified"
+  },
+  "hero:sp-tao-thao": {
+   "name": "SP曹操",
+   "nameStatus": "verified"
+  },
+  "hero:sp-ton-kien": {
+   "name": "SP孫堅",
+   "nameStatus": "verified"
+  },
+  "hero:sp-truong-bao": {
+   "name": "SP張宝",
+   "nameStatus": "verified"
+  },
+  "hero:sp-truong-luong": {
+   "name": "SP張梁",
+   "nameStatus": "verified"
+  },
+  "hero:sp-tuan-uc": {
+   "name": "SP荀彧",
+   "nameStatus": "verified"
+  },
+  "hero:sp-vien-thieu": {
+   "name": "SP袁紹",
+   "nameStatus": "verified"
+  },
+  "hero:ta-tu": {
+   "name": "左慈",
+   "nameStatus": "verified"
+  },
+  "hero:tang-ba": {
+   "name": "臧覇",
+   "nameStatus": "verified"
+  },
+  "hero:tao-chan": {
+   "name": "曹真",
+   "nameStatus": "verified"
+  },
+  "hero:tao-chuong": {
+   "name": "曹彰",
+   "nameStatus": "verified"
+  },
+  "hero:tao-hong": {
+   "name": "曹洪",
+   "nameStatus": "verified"
+  },
+  "hero:tao-huu": {
+   "name": "曹休",
+   "nameStatus": "derived"
+  },
+  "hero:tao-ngang": {
+   "name": "曹昂",
+   "nameStatus": "derived"
+  },
+  "hero:tao-nhan": {
+   "name": "曹仁",
+   "nameStatus": "verified"
+  },
+  "hero:tao-phi": {
+   "name": "曹丕",
+   "nameStatus": "verified"
+  },
+  "hero:tao-thao": {
+   "name": "曹操",
+   "nameStatus": "verified"
+  },
+  "hero:tao-thuan": {
+   "name": "曹純",
+   "nameStatus": "verified"
+  },
+  "hero:tao-thuc": {
+   "name": "曹植",
+   "nameStatus": "verified"
+  },
+  "hero:thai-su-tu": {
+   "name": "太史慈",
+   "nameStatus": "verified"
+  },
+  "hero:thai-ung": {
+   "name": "蔡邕",
+   "nameStatus": "verified"
+  },
+  "hero:thai-van-co": {
+   "name": "蔡琰",
+   "nameStatus": "derived"
+  },
+  "hero:tham-phoi": {
+   "name": "審配",
+   "nameStatus": "verified"
+  },
+  "hero:thu-thu": {
+   "name": "沮授",
+   "nameStatus": "verified"
+  },
+  "hero:thuan-vu-quynh": {
+   "name": "淳于瓊",
+   "nameStatus": "derived"
+  },
+  "hero:tieu-chu": {
+   "name": "譙周",
+   "nameStatus": "derived"
+  },
+  "hero:tieu-kieu": {
+   "name": "小喬",
+   "nameStatus": "verified"
+  },
+  "hero:toan-tong": {
+   "name": "全琮",
+   "nameStatus": "derived"
+  },
+  "hero:ton-can": {
+   "name": "孫乾",
+   "nameStatus": "derived"
+  },
+  "hero:ton-hao": {
+   "name": "孫皓",
+   "nameStatus": "derived"
+  },
+  "hero:ton-kien": {
+   "name": "孫堅",
+   "nameStatus": "verified"
+  },
+  "hero:ton-quyen": {
+   "name": "孫権",
+   "nameStatus": "verified"
+  },
+  "hero:ton-sach": {
+   "name": "孫策",
+   "nameStatus": "verified"
+  },
+  "hero:ton-thuong-huong": {
+   "name": "孫尚香",
+   "nameStatus": "verified"
+  },
+  "hero:ton-tinh": {
+   "name": "孫静",
+   "nameStatus": "derived"
+  },
+  "hero:tong-hien": {
+   "name": "宋憲",
+   "nameStatus": "derived"
+  },
+  "hero:tran-cung": {
+   "name": "陳宮",
+   "nameStatus": "verified"
+  },
+  "hero:tran-dao": {
+   "name": "陳到",
+   "nameStatus": "verified"
+  },
+  "hero:tran-lam": {
+   "name": "陳琳",
+   "nameStatus": "verified"
+  },
+  "hero:tran-quan": {
+   "name": "陳羣",
+   "nameStatus": "verified"
+  },
+  "hero:tran-vo": {
+   "name": "陳武",
+   "nameStatus": "verified"
+  },
+  "hero:trau-thi": {
+   "name": "鄒氏",
+   "nameStatus": "verified"
+  },
+  "hero:trieu-van": {
+   "name": "趙雲",
+   "nameStatus": "verified"
+  },
+  "hero:trinh-binh": {
+   "name": "程秉",
+   "nameStatus": "derived"
+  },
+  "hero:trinh-duc": {
+   "name": "程昱",
+   "nameStatus": "verified"
+  },
+  "hero:trinh-pho": {
+   "name": "程普",
+   "nameStatus": "verified"
+  },
+  "hero:truong-bao": {
+   "name": "張苞",
+   "nameStatus": "verified"
+  },
+  "hero:truong-bao-khan-vang": {
+   "name": "張宝",
+   "nameStatus": "verified"
+  },
+  "hero:truong-cap": {
+   "name": "張郃",
+   "nameStatus": "verified"
+  },
+  "hero:truong-chieu": {
+   "name": "張昭",
+   "nameStatus": "verified"
+  },
+  "hero:truong-co": {
+   "name": "張氏",
+   "nameStatus": "derived"
+  },
+  "hero:truong-doan": {
+   "name": "張允",
+   "nameStatus": "derived"
+  },
+  "hero:truong-duong": {
+   "name": "張楊",
+   "nameStatus": "derived"
+  },
+  "hero:truong-giac": {
+   "name": "張角",
+   "nameStatus": "verified"
+  },
+  "hero:truong-hoanh": {
+   "name": "張紘",
+   "nameStatus": "verified"
+  },
+  "hero:truong-lieu": {
+   "name": "張遼",
+   "nameStatus": "verified"
+  },
+  "hero:truong-lo": {
+   "name": "張魯",
+   "nameStatus": "verified"
+  },
+  "hero:truong-luong": {
+   "name": "張梁",
+   "nameStatus": "verified"
+  },
+  "hero:truong-mac": {
+   "name": "張邈",
+   "nameStatus": "derived"
+  },
+  "hero:truong-man-thanh": {
+   "name": "張曼成",
+   "nameStatus": "verified"
+  },
+  "hero:truong-nham": {
+   "name": "張任",
+   "nameStatus": "verified"
+  },
+  "hero:truong-nhuong": {
+   "name": "張譲",
+   "nameStatus": "verified"
+  },
+  "hero:truong-phi": {
+   "name": "張飛",
+   "nameStatus": "verified"
+  },
+  "hero:truong-tu": {
+   "name": "張繍",
+   "nameStatus": "verified"
+  },
+  "hero:truong-xuan-hoa": {
+   "name": "張春華",
+   "nameStatus": "verified"
+  },
+  "hero:truong-yen": {
+   "name": "張燕",
+   "nameStatus": "verified"
+  },
+  "hero:tu-hoang": {
+   "name": "徐晃",
+   "nameStatus": "verified"
+  },
+  "hero:tu-ma-huy": {
+   "name": "司馬徽",
+   "nameStatus": "verified"
+  },
+  "hero:tu-ma-y": {
+   "name": "司馬懿",
+   "nameStatus": "verified"
+  },
+  "hero:tu-si": {
+   "name": "死士",
+   "nameStatus": "derived"
+  },
+  "hero:tu-thinh": {
+   "name": "徐盛",
+   "nameStatus": "verified"
+  },
+  "hero:tu-thu": {
+   "name": "徐庶",
+   "nameStatus": "verified"
+  },
+  "hero:tuan-du": {
+   "name": "荀攸",
+   "nameStatus": "verified"
+  },
+  "hero:tuan-uc": {
+   "name": "荀彧",
+   "nameStatus": "verified"
+  },
+  "hero:tuong-kham": {
+   "name": "蒋欽",
+   "nameStatus": "verified"
+  },
+  "hero:tuong-uyen": {
+   "name": "蒋琬",
+   "nameStatus": "verified"
+  },
+  "hero:van-sinh": {
+   "name": "文聘",
+   "nameStatus": "verified"
+  },
+  "hero:van-suu": {
+   "name": "文醜",
+   "nameStatus": "verified"
+  },
+  "hero:ve-thanh": {
+   "name": "衛城",
+   "nameStatus": "derived"
+  },
+  "hero:vien-thieu": {
+   "name": "袁紹",
+   "nameStatus": "verified"
+  },
+  "hero:vien-thuat": {
+   "name": "袁術",
+   "nameStatus": "verified"
+  },
+  "hero:vu-cam": {
+   "name": "于禁",
+   "nameStatus": "verified"
+  },
+  "hero:vu-cat": {
+   "name": "于吉",
+   "nameStatus": "verified"
+  },
+  "hero:vuong-binh": {
+   "name": "王平",
+   "nameStatus": "verified"
+  },
+  "hero:vuong-di": {
+   "name": "王異",
+   "nameStatus": "verified"
+  },
+  "hero:vuong-doan": {
+   "name": "王允",
+   "nameStatus": "verified"
+  },
+  "hero:vuong-lang": {
+   "name": "王朗",
+   "nameStatus": "verified"
+  },
+  "hero:vuong-nguyen-co": {
+   "name": "王元姫",
+   "nameStatus": "verified"
+  },
+  "hero:vuong-song": {
+   "name": "王双",
+   "nameStatus": "verified"
+  },
+  "hero:xa-tru": {
+   "name": "車冑",
+   "nameStatus": "verified"
+  },
+  "hero:y-tich": {
+   "name": "伊籍",
+   "nameStatus": "verified"
+  },
+  "qilue-card:am-do-tran-thuong": {
+   "name": "暗度陳倉",
+   "nameStatus": "verified"
+  },
+  "qilue-card:an-tich-mang-thuong": {
+   "name": "芒碭隠踪",
+   "nameStatus": "verified"
+  },
+  "qilue-card:bac-lang-chuy-tan": {
+   "name": "博浪椎秦",
+   "nameStatus": "derived"
+  },
+  "qilue-card:bai-huyen-tu-nghia": {
+   "name": "沛県聚義",
+   "nameStatus": "verified"
+  },
+  "qilue-card:bat-vua-pha-doanh": {
+   "name": "鋒鋩粉砕",
+   "nameStatus": "derived"
+  },
+  "qilue-card:bi-so-doat-the": {
+   "name": "疲楚奪勢",
+   "nameStatus": "derived"
+  },
+  "qilue-card:bo-tri-thap-dien": {
+   "name": "設伏十面",
+   "nameStatus": "verified"
+  },
+  "qilue-card:can-quet-tay-ha": {
+   "name": "河西掃討",
+   "nameStatus": "verified"
+  },
+  "qilue-card:cang-nhieu-cang-tot": {
+   "name": "多多益善",
+   "nameStatus": "verified"
+  },
+  "qilue-card:cau-hien-duoi-trang": {
+   "name": "月下追賢",
+   "nameStatus": "verified"
+  },
+  "qilue-card:chi-khi-ngap-tran": {
+   "name": "不屈の志",
+   "nameStatus": "derived"
+  },
+  "qilue-card:cong-lao-hien-hach": {
+   "name": "偉功無双",
+   "nameStatus": "verified"
+  },
+  "qilue-card:dan-tran-tu-chien": {
+   "name": "背水列陣",
+   "nameStatus": "verified"
+  },
+  "qilue-card:don-doc-tham-nhap": {
+   "name": "孤軍深入",
+   "nameStatus": "verified"
+  },
+  "qilue-card:du-dich-roi-trai": {
+   "name": "誘敵離営",
+   "nameStatus": "verified"
+  },
+  "qilue-card:dung-dien-truong-an": {
+   "name": "長安築闕",
+   "nameStatus": "derived"
+  },
+  "qilue-card:giau-tai-giau-cua": {
+   "name": "自汚忍辱",
+   "nameStatus": "verified"
+  },
+  "qilue-card:go-bo-xieng-xich": {
+   "name": "親釈刑縛",
+   "nameStatus": "verified"
+  },
+  "qilue-card:hop-vay-giap-kich": {
+   "name": "合囲夾撃",
+   "nameStatus": "verified"
+  },
+  "qilue-card:khong-so-lam-nguy": {
+   "name": "臨危不懼",
+   "nameStatus": "derived"
+  },
+  "qilue-card:ky-cong-gian-phong": {
+   "name": "諫封示公",
+   "nameStatus": "derived"
+  },
+  "qilue-card:lanh-hiem-hong-mon": {
+   "name": "鴻門遁険",
+   "nameStatus": "verified"
+  },
+  "qilue-card:lap-ke-an-tru": {
+   "name": "定計安儲",
+   "nameStatus": "derived"
+  },
+  "qilue-card:lui-buoc-cong-thanh": {
+   "name": "功成身退",
+   "nameStatus": "derived"
+  },
+  "qilue-card:nap-sach-tang-thu": {
+   "name": "蔵書納籍",
+   "nameStatus": "derived"
+  },
+  "qilue-card:nhan-sach-di-kieu": {
+   "name": "圯橋受書",
+   "nameStatus": "derived"
+  },
+  "qilue-card:nho-co-dich-co": {
+   "name": "抜旗易幟",
+   "nameStatus": "verified"
+  },
+  "qilue-card:nhuong-com-se-ao": {
+   "name": "推食解衣",
+   "nameStatus": "verified"
+  },
+  "qilue-card:pha-mui-giap-dich": {
+   "name": "敵陣突破",
+   "nameStatus": "derived"
+  },
+  "qilue-card:phong-lang-cu-tu": {
+   "name": "封狼居胥",
+   "nameStatus": "verified"
+  },
+  "qilue-card:phong-thuong-tang-ap": {
+   "name": "封邑加増",
+   "nameStatus": "derived"
+  },
+  "qilue-card:so-ca-tu-khoi": {
+   "name": "四面楚歌",
+   "nameStatus": "verified"
+  },
+  "qilue-card:song-trong-that-bai": {
+   "name": "敗中求生",
+   "nameStatus": "verified"
+  },
+  "qilue-card:tam-sach-cung-tien": {
+   "name": "三策並進",
+   "nameStatus": "derived"
+  },
+  "qilue-card:thay-mat-bay-muu": {
+   "name": "借箸代籌",
+   "nameStatus": "derived"
+  },
+  "qilue-card:tram-dich-chieu-hang": {
+   "name": "逆臣討伐",
+   "nameStatus": "derived"
+  },
+  "qilue-card:tranh-hoa-cu-kiem": {
+   "name": "倹約避禍",
+   "nameStatus": "derived"
+  },
+  "qilue-card:tri-duyen-quan-the": {
+   "name": "軍勢整備",
+   "nameStatus": "verified"
+  },
+  "qilue-card:truy-kich-tu-tran": {
+   "name": "敗走追撃",
+   "nameStatus": "derived"
+  },
+  "qilue-card:uoc-phap-tam-chuong": {
+   "name": "約法三章",
+   "nameStatus": "verified"
+  },
+  "qilue-strategy:chien-dau-lau-dai": {
+   "name": "堅牢",
+   "nameStatus": "verified"
+  },
+  "qilue-strategy:cuong-cong": {
+   "name": "強攻",
+   "nameStatus": "verified"
+  },
+  "qilue-strategy:muu-tinh": {
+   "name": "謀算",
+   "nameStatus": "verified"
+  },
+  "qilue-strategy:quay-nhieu": {
+   "name": "攪乱",
+   "nameStatus": "verified"
+  },
+  "qilue-strategy:toan-quan": {
+   "name": "整軍",
+   "nameStatus": "verified"
+  },
+  "tactic:am-tang-huyen-co": {
+   "name": "暗蔵玄機",
+   "nameStatus": "verified"
+  },
+  "tactic:am-tien-nan-phong": {
+   "name": "暗箭難防",
+   "nameStatus": "verified"
+  },
+  "tactic:am-trieu-hung-dung": {
+   "name": "暗中飛躍",
+   "nameStatus": "derived"
+  },
+  "tactic:an-do-tac-ky": {
+   "name": "按図索驥",
+   "nameStatus": "derived"
+  },
+  "tactic:an-hau-dac-chung": {
+   "name": "恩徳衆心",
+   "nameStatus": "derived"
+  },
+  "tactic:an-ui-quan-dan": {
+   "name": "慰撫軍民",
+   "nameStatus": "derived"
+  },
+  "tactic:anh-thanh-tu-thu": {
+   "name": "籠城自守",
+   "nameStatus": "derived"
+  },
+  "tactic:ap-che": {
+   "name": "圧制",
+   "nameStatus": "derived"
+  },
+  "tactic:ap-che-so": {
+   "name": "初級圧制",
+   "nameStatus": "derived"
+  },
+  "tactic:bac-van": {
+   "name": "博聞",
+   "nameStatus": "derived"
+  },
+  "tactic:bach-bo-xuyen-duong": {
+   "name": "百歩穿楊",
+   "nameStatus": "verified"
+  },
+  "tactic:bach-ke-da-muu": {
+   "name": "百計多謀",
+   "nameStatus": "verified"
+  },
+  "tactic:bach-ky-kiep-doanh": {
+   "name": "百騎劫営",
+   "nameStatus": "verified"
+  },
+  "tactic:bach-luyen-thanh-cuong": {
+   "name": "百練成鋼",
+   "nameStatus": "verified"
+  },
+  "tactic:bach-ma-nghia-tong": {
+   "name": "白馬義従",
+   "nameStatus": "verified"
+  },
+  "tactic:bach-my": {
+   "name": "白眉",
+   "nameStatus": "verified"
+  },
+  "tactic:bach-nhi-binh": {
+   "name": "白耳兵",
+   "nameStatus": "derived"
+  },
+  "tactic:bach-y-do-giang": {
+   "name": "白衣渡江",
+   "nameStatus": "verified"
+  },
+  "tactic:bao-le-vo-nhan": {
+   "name": "暴戻恣睢",
+   "nameStatus": "derived"
+  },
+  "tactic:bao-liem-tu-phuong": {
+   "name": "専横略奪",
+   "nameStatus": "derived"
+  },
+  "tactic:bao-trat": {
+   "name": "包紮",
+   "nameStatus": "derived"
+  },
+  "tactic:bat-mon-kim-toa-tran": {
+   "name": "八門金鎖の陣",
+   "nameStatus": "derived"
+  },
+  "tactic:bat-nhuc-su-menh": {
+   "name": "不辱使命",
+   "nameStatus": "verified"
+  },
+  "tactic:be-canh-tu-an": {
+   "name": "閉境自安",
+   "nameStatus": "verified"
+  },
+  "tactic:be-nguyet": {
+   "name": "羞花閉月",
+   "nameStatus": "derived"
+  },
+  "tactic:biet-cu-tuong-tam": {
+   "name": "別具匠心",
+   "nameStatus": "derived"
+  },
+  "tactic:biet-minh-biet-ta": {
+   "name": "戦況見極",
+   "nameStatus": "derived"
+  },
+  "tactic:binh-phong": {
+   "name": "兵鋒",
+   "nameStatus": "verified"
+  },
+  "tactic:binh-vo-thuong-the": {
+   "name": "兵無常勢",
+   "nameStatus": "verified"
+  },
+  "tactic:cam-nang-dieu-ke": {
+   "name": "錦嚢妙計",
+   "nameStatus": "derived"
+  },
+  "tactic:cam-pham-bach-linh": {
+   "name": "錦帆百翎",
+   "nameStatus": "verified"
+  },
+  "tactic:cao-chiem-vien-chuc": {
+   "name": "高瞻遠矚",
+   "nameStatus": "derived"
+  },
+  "tactic:cao-lo-lien-doanh": {
+   "name": "高櫓連営",
+   "nameStatus": "verified"
+  },
+  "tactic:cap-cuu-so": {
+   "name": "初級急救",
+   "nameStatus": "derived"
+  },
+  "tactic:cap-toc": {
+   "name": "疾速",
+   "nameStatus": "derived"
+  },
+  "tactic:cap-tuan": {
+   "name": "急馴",
+   "nameStatus": "derived"
+  },
+  "tactic:cat-xuong-tri-doc": {
+   "name": "刮骨療毒",
+   "nameStatus": "verified"
+  },
+  "tactic:chan-hai-tu-canh": {
+   "name": "四境震駭",
+   "nameStatus": "derived"
+  },
+  "tactic:chan-quan-kich-doanh": {
+   "name": "進軍撃営",
+   "nameStatus": "derived"
+  },
+  "tactic:chi-diep-phu-to": {
+   "name": "枝葉扶蘇",
+   "nameStatus": "derived"
+  },
+  "tactic:chi-nhu-dong-cuong": {
+   "name": "至柔動剛",
+   "nameStatus": "derived"
+  },
+  "tactic:chi-qua-vy-vo": {
+   "name": "止戈為武",
+   "nameStatus": "derived"
+  },
+  "tactic:chinh-quan-kinh-vo": {
+   "name": "整軍経武",
+   "nameStatus": "verified"
+  },
+  "tactic:chinh-van": {
+   "name": "政運",
+   "nameStatus": "verified"
+  },
+  "tactic:cho-doi-xuat-phat": {
+   "name": "整装雌伏",
+   "nameStatus": "derived"
+  },
+  "tactic:chu-tuong": {
+   "name": "鋳匠",
+   "nameStatus": "derived"
+  },
+  "tactic:chung-dien-tinh-thong": {
+   "name": "種田精通",
+   "nameStatus": "derived"
+  },
+  "tactic:chung-dong-van-ke": {
+   "name": "衆妙奇計",
+   "nameStatus": "derived"
+  },
+  "tactic:chung-vong-so-quy": {
+   "name": "衆望所帰",
+   "nameStatus": "verified"
+  },
+  "tactic:co-chi-ac-lai": {
+   "name": "古の悪来",
+   "nameStatus": "derived"
+  },
+  "tactic:co-giam-tien-thuc": {
+   "name": "機転先決",
+   "nameStatus": "verified"
+  },
+  "tactic:co-hinh-tran": {
+   "name": "箕形陣",
+   "nameStatus": "verified"
+  },
+  "tactic:co-luoc-tung-hoanh": {
+   "name": "機略縦横",
+   "nameStatus": "verified"
+  },
+  "tactic:co-nhuoc-kim-thang": {
+   "name": "金城湯池",
+   "nameStatus": "derived"
+  },
+  "tactic:co-phan-sinh-tu": {
+   "name": "妍姿艶質",
+   "nameStatus": "derived"
+  },
+  "tactic:co-vu-so": {
+   "name": "初級鼓舞",
+   "nameStatus": "derived"
+  },
+  "tactic:cong-bat-duong-quyen": {
+   "name": "功不唐捐",
+   "nameStatus": "verified"
+  },
+  "tactic:cong-huan-khac-cu": {
+   "name": "功勲克挙",
+   "nameStatus": "derived"
+  },
+  "tactic:cong-than": {
+   "name": "工神",
+   "nameStatus": "verified"
+  },
+  "tactic:cu-thuy-doan-kieu": {
+   "name": "据水断橋",
+   "nameStatus": "verified"
+  },
+  "tactic:cung-yeu-co": {
+   "name": "弓腰姫",
+   "nameStatus": "verified"
+  },
+  "tactic:cuoi-ngua-nghin-dam": {
+   "name": "単騎千里",
+   "nameStatus": "derived"
+  },
+  "tactic:cuong-cong": {
+   "name": "強攻",
+   "nameStatus": "verified"
+  },
+  "tactic:cuong-dung-vo-tien": {
+   "name": "剛勇無比",
+   "nameStatus": "derived"
+  },
+  "tactic:cuong-liet-bat-khuat": {
+   "name": "剛毅不屈",
+   "nameStatus": "derived"
+  },
+  "tactic:cuong-nhu-ket-hop": {
+   "name": "剛柔一体",
+   "nameStatus": "verified"
+  },
+  "tactic:cuu-doc": {
+   "name": "鴆毒",
+   "nameStatus": "verified"
+  },
+  "tactic:dai-kich-si": {
+   "name": "大戟士",
+   "nameStatus": "verified"
+  },
+  "tactic:dai-quan-quyet-chien": {
+   "name": "掲棺決戦",
+   "nameStatus": "derived"
+  },
+  "tactic:dam-tam": {
+   "name": "談心",
+   "nameStatus": "derived"
+  },
+  "tactic:dan-duong-binh": {
+   "name": "丹陽兵",
+   "nameStatus": "verified"
+  },
+  "tactic:dan-huyen-luc-chien": {
+   "name": "引弦力戦",
+   "nameStatus": "verified"
+  },
+  "tactic:dang-phong-ham-tran": {
+   "name": "登鋒陥陣",
+   "nameStatus": "verified"
+  },
+  "tactic:danh-bai-quan-dich": {
+   "name": "折衝禦侮",
+   "nameStatus": "verified"
+  },
+  "tactic:danh-dau-thang-do": {
+   "name": "万夫不当",
+   "nameStatus": "derived"
+  },
+  "tactic:dao-vien-ket-nghia": {
+   "name": "桃園結義",
+   "nameStatus": "verified"
+  },
+  "tactic:dao-xuat-nhu-dinh": {
+   "name": "刀出如霆",
+   "nameStatus": "verified"
+  },
+  "tactic:dau-tri": {
+   "name": "闘智",
+   "nameStatus": "derived"
+  },
+  "tactic:di-hoa-tiep-moc": {
+   "name": "移花接木",
+   "nameStatus": "verified"
+  },
+  "tactic:di-qua-dich-chung": {
+   "name": "寡兵奮戦",
+   "nameStatus": "derived"
+  },
+  "tactic:dien-hau": {
+   "name": "殿後",
+   "nameStatus": "derived"
+  },
+  "tactic:dieu-thu-minh-thach": {
+   "name": "妙書銘石",
+   "nameStatus": "derived"
+  },
+  "tactic:dinh-muu-quy-quyet": {
+   "name": "即断即決",
+   "nameStatus": "derived"
+  },
+  "tactic:dinh-quan-an-dan": {
+   "name": "定軍安民",
+   "nameStatus": "verified"
+  },
+  "tactic:dinh-quan-tram-tuong": {
+   "name": "定軍斬将",
+   "nameStatus": "derived"
+  },
+  "tactic:do-ky-thuong-nhuc": {
+   "name": "屠几上肉",
+   "nameStatus": "derived"
+  },
+  "tactic:doan-binh-tuong-tiep": {
+   "name": "短兵相見",
+   "nameStatus": "verified"
+  },
+  "tactic:doat-hon-hiep-phach": {
+   "name": "昏迷乱擾",
+   "nameStatus": "verified"
+  },
+  "tactic:doc-hanh-pho-dau": {
+   "name": "独行赴闘",
+   "nameStatus": "verified"
+  },
+  "tactic:doc-khi": {
+   "name": "毒気",
+   "nameStatus": "verified"
+  },
+  "tactic:doc-suc-tinh-ke": {
+   "name": "竭力佐謀",
+   "nameStatus": "verified"
+  },
+  "tactic:doc-tuyen-cu-thuc": {
+   "name": "毒泉拒蜀",
+   "nameStatus": "verified"
+  },
+  "tactic:dong-chien-than-tien": {
+   "name": "同戦身先",
+   "nameStatus": "derived"
+  },
+  "tactic:dong-long-hop-suc": {
+   "name": "勠力同心",
+   "nameStatus": "verified"
+  },
+  "tactic:du-dich-tham-nhap": {
+   "name": "誘敵深入",
+   "nameStatus": "verified"
+  },
+  "tactic:dung-gia-dac-tien": {
+   "name": "勇猛果断",
+   "nameStatus": "derived"
+  },
+  "tactic:dung-liet-tri-trong": {
+   "name": "勇烈持重",
+   "nameStatus": "verified"
+  },
+  "tactic:dung-quan-tam-quan": {
+   "name": "勇冠三軍",
+   "nameStatus": "verified"
+  },
+  "tactic:dung-vo": {
+   "name": "勇武",
+   "nameStatus": "derived"
+  },
+  "tactic:dung-vo-than-thong": {
+   "name": "神算鬼謀",
+   "nameStatus": "derived"
+  },
+  "tactic:duong-binh-thien-nhat": {
+   "name": "養兵千日",
+   "nameStatus": "derived"
+  },
+  "tactic:duong-ma-huu-dao": {
+   "name": "養馬有道",
+   "nameStatus": "verified"
+  },
+  "tactic:duong-phong-thoi-quyet": {
+   "name": "剣鋒破砕",
+   "nameStatus": "derived"
+  },
+  "tactic:duong-suc-chong-dich": {
+   "name": "以逸待労",
+   "nameStatus": "verified"
+  },
+  "tactic:duong-suc-doi-chien": {
+   "name": "伏機即動",
+   "nameStatus": "verified"
+  },
+  "tactic:duy-noi-thien-quyen": {
+   "name": "帷内擅権",
+   "nameStatus": "derived"
+  },
+  "tactic:gan-da": {
+   "name": "壮胆",
+   "nameStatus": "derived"
+  },
+  "tactic:giai-phien-ve": {
+   "name": "解煩兵",
+   "nameStatus": "derived"
+  },
+  "tactic:giam-thong-chan-quan": {
+   "name": "統監震軍",
+   "nameStatus": "derived"
+  },
+  "tactic:gian-chinh": {
+   "name": "簡政",
+   "nameStatus": "derived"
+  },
+  "tactic:giang-dong-manh-ho": {
+   "name": "江東猛虎",
+   "nameStatus": "verified"
+  },
+  "tactic:giang-dong-tieu-ba-vuong": {
+   "name": "江東小覇王",
+   "nameStatus": "verified"
+  },
+  "tactic:giang-thien-truong-diem": {
+   "name": "江天長焔",
+   "nameStatus": "verified"
+  },
+  "tactic:ham-tran-doanh": {
+   "name": "陥陣営",
+   "nameStatus": "verified"
+  },
+  "tactic:ham-tran-dot-tap": {
+   "name": "遼来遼来",
+   "nameStatus": "derived"
+  },
+  "tactic:han-thien-si-dia": {
+   "name": "燎原之火",
+   "nameStatus": "derived"
+  },
+  "tactic:hanh-ach-tran": {
+   "name": "衡軛陣",
+   "nameStatus": "derived"
+  },
+  "tactic:hao-hung-so": {
+   "name": "初級激昂",
+   "nameStatus": "derived"
+  },
+  "tactic:hau-phat-che-nhan": {
+   "name": "後発制人",
+   "nameStatus": "verified"
+  },
+  "tactic:hiep-the-long-quyen": {
+   "name": "挾勢弄権",
+   "nameStatus": "derived"
+  },
+  "tactic:hieu-thang-duy-ac": {
+   "name": "籌策帷幕",
+   "nameStatus": "derived"
+  },
+  "tactic:hieu-tri-luong-moc": {
+   "name": "暁知良木",
+   "nameStatus": "derived"
+  },
+  "tactic:hinh-co-quan-luoc": {
+   "name": "形機軍略",
+   "nameStatus": "verified"
+  },
+  "tactic:hinh-nhat-tran": {
+   "name": "形一陣",
+   "nameStatus": "verified"
+  },
+  "tactic:ho-bao-ky": {
+   "name": "虎豹騎",
+   "nameStatus": "verified"
+  },
+  "tactic:ho-cu-ung-duong": {
+   "name": "虎踞鷹揚",
+   "nameStatus": "verified"
+  },
+  "tactic:ho-gia-du-am": {
+   "name": "胡笳余音",
+   "nameStatus": "derived"
+  },
+  "tactic:ho-hau": {
+   "name": "虎侯",
+   "nameStatus": "verified"
+  },
+  "tactic:ho-si": {
+   "name": "虎痴",
+   "nameStatus": "verified"
+  },
+  "tactic:ho-ve": {
+   "name": "護衛",
+   "nameStatus": "derived"
+  },
+  "tactic:ho-ve-quan": {
+   "name": "虎衛軍",
+   "nameStatus": "verified"
+  },
+  "tactic:hoa-cong": {
+   "name": "火攻",
+   "nameStatus": "derived"
+  },
+  "tactic:hoa-dung-nguyet-mao": {
+   "name": "花容月貌",
+   "nameStatus": "derived"
+  },
+  "tactic:hoa-si-nguyen-lieu": {
+   "name": "火熾原燎",
+   "nameStatus": "derived"
+  },
+  "tactic:hoa-than-anh-phong": {
+   "name": "火神英風",
+   "nameStatus": "verified"
+  },
+  "tactic:hoa-thieu-lien-doanh": {
+   "name": "火焼連営",
+   "nameStatus": "verified"
+  },
+  "tactic:hoan-kich": {
+   "name": "還撃",
+   "nameStatus": "derived"
+  },
+  "tactic:hoang-thien-thai-binh": {
+   "name": "黄天太平",
+   "nameStatus": "derived"
+  },
+  "tactic:hoanh-qua-duoc-ma": {
+   "name": "横戈躍馬",
+   "nameStatus": "verified"
+  },
+  "tactic:hoanh-tao": {
+   "name": "横掃",
+   "nameStatus": "derived"
+  },
+  "tactic:hoanh-tao-thien-quan": {
+   "name": "千軍一掃",
+   "nameStatus": "derived"
+  },
+  "tactic:hop-quan-tu-chung": {
+   "name": "合軍集衆",
+   "nameStatus": "derived"
+  },
+  "tactic:hu-thuc-ky-muu": {
+   "name": "虚実奇謀",
+   "nameStatus": "derived"
+  },
+  "tactic:hue-chat-lan-tam": {
+   "name": "蕙質蘭心",
+   "nameStatus": "derived"
+  },
+  "tactic:hung-van-bo-vu": {
+   "name": "雨乞之術",
+   "nameStatus": "derived"
+  },
+  "tactic:huy-binh-muu-thang": {
+   "name": "揮兵謀勝",
+   "nameStatus": "verified"
+  },
+  "tactic:huy-kham": {
+   "name": "揮砍",
+   "nameStatus": "derived"
+  },
+  "tactic:huy-quan-ket-tran": {
+   "name": "軍人結集",
+   "nameStatus": "derived"
+  },
+  "tactic:huyet-dao-tranh-gianh": {
+   "name": "血刃争奪",
+   "nameStatus": "derived"
+  },
+  "tactic:ich-ky-kim-co": {
+   "name": "益其金鼓",
+   "nameStatus": "verified"
+  },
+  "tactic:ke-dinh-muu-quyet": {
+   "name": "計定謀決",
+   "nameStatus": "verified"
+  },
+  "tactic:ke-hay-muu-gioi": {
+   "name": "奇計良謀",
+   "nameStatus": "verified"
+  },
+  "tactic:ket-minh": {
+   "name": "結盟",
+   "nameStatus": "verified"
+  },
+  "tactic:khac-dich-che-thang": {
+   "name": "克敵制勝",
+   "nameStatus": "verified"
+  },
+  "tactic:khac-tuan-hoach-nhat": {
+   "name": "克遵画一",
+   "nameStatus": "derived"
+  },
+  "tactic:kham-phat": {
+   "name": "砍伐",
+   "nameStatus": "derived"
+  },
+  "tactic:khi-lang-tam-quan": {
+   "name": "気凌三軍",
+   "nameStatus": "verified"
+  },
+  "tactic:khiem-nhuong": {
+   "name": "謙譲",
+   "nameStatus": "derived"
+  },
+  "tactic:khien-lien": {
+   "name": "巻添",
+   "nameStatus": "derived"
+  },
+  "tactic:khieu-han": {
+   "name": "挑釁",
+   "nameStatus": "derived"
+  },
+  "tactic:khinh-dung-phi-yen": {
+   "name": "勇壮飛燕",
+   "nameStatus": "derived"
+  },
+  "tactic:kho-moc-phung-xuan": {
+   "name": "枯木逢春",
+   "nameStatus": "derived"
+  },
+  "tactic:kho-nhuc-ke": {
+   "name": "苦肉計",
+   "nameStatus": "verified"
+  },
+  "tactic:khong-danh-ma-thang": {
+   "name": "非攻制勝",
+   "nameStatus": "verified"
+  },
+  "tactic:khu-tan": {
+   "name": "駆散",
+   "nameStatus": "derived"
+  },
+  "tactic:khuynh-quoc-khuynh-thanh": {
+   "name": "傾国傾城",
+   "nameStatus": "verified"
+  },
+  "tactic:kich-ky-noa-quy": {
+   "name": "撃其惰帰",
+   "nameStatus": "verified"
+  },
+  "tactic:kien-co-hanh-su": {
+   "name": "見機行事",
+   "nameStatus": "derived"
+  },
+  "tactic:kien-cuong-chi-hoa": {
+   "name": "堅強之花",
+   "nameStatus": "derived"
+  },
+  "tactic:kiet-trung-tan-tri": {
+   "name": "権謀術策",
+   "nameStatus": "derived"
+  },
+  "tactic:kieu-dung-thien-chien": {
+   "name": "驍勇善戦",
+   "nameStatus": "verified"
+  },
+  "tactic:kieu-kien-than-hanh": {
+   "name": "驍健神脚",
+   "nameStatus": "derived"
+  },
+  "tactic:kim-dan-bi-thuat": {
+   "name": "金丹秘術",
+   "nameStatus": "verified"
+  },
+  "tactic:kim-thanh-thang-tri": {
+   "name": "湯池鉄城",
+   "nameStatus": "derived"
+  },
+  "tactic:kinh-thien-vi-dia": {
+   "name": "経天緯地",
+   "nameStatus": "verified"
+  },
+  "tactic:kinh-thuat-chinh-yeu": {
+   "name": "経術政要",
+   "nameStatus": "verified"
+  },
+  "tactic:ky-binh-gian-dao": {
+   "name": "奇兵近道",
+   "nameStatus": "derived"
+  },
+  "tactic:ky-ho-nan-ha": {
+   "name": "騎虎之勢",
+   "nameStatus": "derived"
+  },
+  "tactic:ky-thi-kinh-luoc": {
+   "name": "奇施経略",
+   "nameStatus": "derived"
+  },
+  "tactic:lac-loi": {
+   "name": "名文雷震",
+   "nameStatus": "derived"
+  },
+  "tactic:lac-phuong": {
+   "name": "落鳳",
+   "nameStatus": "verified"
+  },
+  "tactic:lam-chien-tien-dang": {
+   "name": "臨戦先駆",
+   "nameStatus": "derived"
+  },
+  "tactic:lam-loan-so": {
+   "name": "初級擾乱",
+   "nameStatus": "derived"
+  },
+  "tactic:lam-nguy-cuu-chu": {
+   "name": "志操堅固",
+   "nameStatus": "derived"
+  },
+  "tactic:lam-phong-quyet-dich": {
+   "name": "臨鋒決闘",
+   "nameStatus": "derived"
+  },
+  "tactic:lap-lo-danh-trao": {
+   "name": "暗渡陳倉",
+   "nameStatus": "verified"
+  },
+  "tactic:liem-chung-nhi-kich": {
+   "name": "歛衆而撃",
+   "nameStatus": "verified"
+  },
+  "tactic:lien-hoan-ke": {
+   "name": "連環計",
+   "nameStatus": "verified"
+  },
+  "tactic:lieu-su-nhu-than": {
+   "name": "料事如神",
+   "nameStatus": "verified"
+  },
+  "tactic:linh-giap-may": {
+   "name": "藤甲兵",
+   "nameStatus": "verified"
+  },
+  "tactic:linh-thanh-chau": {
+   "name": "青州兵",
+   "nameStatus": "verified"
+  },
+  "tactic:lo-mang": {
+   "name": "天下大吉",
+   "nameStatus": "derived"
+  },
+  "tactic:loa-y-huyet-chien": {
+   "name": "裸衣血戦",
+   "nameStatus": "verified"
+  },
+  "tactic:loan-cung-am-vu": {
+   "name": "射石飲羽",
+   "nameStatus": "derived"
+  },
+  "tactic:loan-the-gian-hung": {
+   "name": "乱世の奸雄",
+   "nameStatus": "derived"
+  },
+  "tactic:lu-giang-thuong-giap": {
+   "name": "廬江上甲",
+   "nameStatus": "derived"
+  },
+  "tactic:lua-duoi-gio-bay": {
+   "name": "焰逐風飛",
+   "nameStatus": "verified"
+  },
+  "tactic:luc-luc-thuong-quoc": {
+   "name": "戮力上国",
+   "nameStatus": "derived"
+  },
+  "tactic:luy-the-lap-danh": {
+   "name": "累世立名",
+   "nameStatus": "verified"
+  },
+  "tactic:ly-nguyet": {
+   "name": "舞癒",
+   "nameStatus": "verified"
+  },
+  "tactic:manh-kich": {
+   "name": "猛撃",
+   "nameStatus": "verified"
+  },
+  "tactic:mat-ke-tru-nghich": {
+   "name": "密計誅逆",
+   "nameStatus": "derived"
+  },
+  "tactic:mau-gianh-loi-the": {
+   "name": "速乗其利",
+   "nameStatus": "verified"
+  },
+  "tactic:me-hoac": {
+   "name": "魅惑",
+   "nameStatus": "verified"
+  },
+  "tactic:minh-sat-thu-hao": {
+   "name": "明察秋毫",
+   "nameStatus": "derived"
+  },
+  "tactic:mong-trung-thi-than": {
+   "name": "夢中弑臣",
+   "nameStatus": "verified"
+  },
+  "tactic:nach-chien-quan-hung": {
+   "name": "搦戦群雄",
+   "nameStatus": "verified"
+  },
+  "tactic:nam-gai-nem-mat": {
+   "name": "臥薪嘗胆",
+   "nameStatus": "verified"
+  },
+  "tactic:nam-man-cu-khoi": {
+   "name": "南蛮巨魁",
+   "nameStatus": "derived"
+  },
+  "tactic:ngao-nghe-vuong-hau": {
+   "name": "傲睨王侯",
+   "nameStatus": "verified"
+  },
+  "tactic:nghi-thanh-chi-chi": {
+   "name": "宜城之志",
+   "nameStatus": "derived"
+  },
+  "tactic:nghia-dam-hung-tam": {
+   "name": "義胆雄心",
+   "nameStatus": "verified"
+  },
+  "tactic:nghia-tam-chieu-liet": {
+   "name": "義心昭烈",
+   "nameStatus": "verified"
+  },
+  "tactic:ngoan-thiet-sinh-huy": {
+   "name": "頑鉄生輝",
+   "nameStatus": "derived"
+  },
+  "tactic:ngoc-co-hoa-mao": {
+   "name": "玉肌花貌",
+   "nameStatus": "derived"
+  },
+  "tactic:ngu-coc-phong-dang": {
+   "name": "五穀豊穣",
+   "nameStatus": "derived"
+  },
+  "tactic:ngu-dich-binh-chuong": {
+   "name": "御敵屏障",
+   "nameStatus": "verified"
+  },
+  "tactic:ngu-lan-tran": {
+   "name": "魚鱗陣",
+   "nameStatus": "verified"
+  },
+  "tactic:ngu-loi-oanh-dinh": {
+   "name": "五雷轟天",
+   "nameStatus": "derived"
+  },
+  "tactic:nguy-thu-tuong-gian": {
+   "name": "偽書疑心",
+   "nameStatus": "derived"
+  },
+  "tactic:nhan-duc-tai-the": {
+   "name": "仁徳載世",
+   "nameStatus": "verified"
+  },
+  "tactic:nhan-hanh-tran": {
+   "name": "雁行陣",
+   "nameStatus": "verified"
+  },
+  "tactic:nhan-loi-che-quyen": {
+   "name": "因利制権",
+   "nameStatus": "verified"
+  },
+  "tactic:nhanh-tri-dong-nao": {
+   "name": "霊機一動",
+   "nameStatus": "verified"
+  },
+  "tactic:nhat-cu-tiem-diet": {
+   "name": "一挙殲滅",
+   "nameStatus": "verified"
+  },
+  "tactic:nhat-ky-duong-thien": {
+   "name": "一騎当千",
+   "nameStatus": "verified"
+  },
+  "tactic:nhat-luc-cu-thu": {
+   "name": "奮戦力闘",
+   "nameStatus": "derived"
+  },
+  "tactic:nhat-than-thi-dam": {
+   "name": "一身是胆",
+   "nameStatus": "verified"
+  },
+  "tactic:nhuc-than-thiet-bich": {
+   "name": "肉身鉄壁",
+   "nameStatus": "verified"
+  },
+  "tactic:o-sao-di-han": {
+   "name": "烏巣遺恨",
+   "nameStatus": "verified"
+  },
+  "tactic:oat-khoang-tinh-thong": {
+   "name": "挖礦精通",
+   "nameStatus": "derived"
+  },
+  "tactic:oat-thai": {
+   "name": "挖採",
+   "nameStatus": "derived"
+  },
+  "tactic:pha-giap": {
+   "name": "破甲",
+   "nameStatus": "verified"
+  },
+  "tactic:pha-quan-uy-thang": {
+   "name": "破軍威勝",
+   "nameStatus": "verified"
+  },
+  "tactic:pha-tran-thoi-kien": {
+   "name": "破陣砕堅",
+   "nameStatus": "derived"
+  },
+  "tactic:phan-dot": {
+   "name": "奮突",
+   "nameStatus": "verified"
+  },
+  "tactic:phan-mau-anh-tu": {
+   "name": "奮矛英姿",
+   "nameStatus": "verified"
+  },
+  "tactic:phan-phat": {
+   "name": "奮発",
+   "nameStatus": "derived"
+  },
+  "tactic:phan-tien": {
+   "name": "奮進",
+   "nameStatus": "verified"
+  },
+  "tactic:phat-moc-tinh-thong": {
+   "name": "伐木精通",
+   "nameStatus": "derived"
+  },
+  "tactic:phi-hung-quan": {
+   "name": "飛熊軍",
+   "nameStatus": "verified"
+  },
+  "tactic:phi-sa-tau-thach": {
+   "name": "飛沙走石",
+   "nameStatus": "verified"
+  },
+  "tactic:pho-thang-dao-hoa": {
+   "name": "赴湯踏火",
+   "nameStatus": "derived"
+  },
+  "tactic:phong-hoa": {
+   "name": "放火",
+   "nameStatus": "verified"
+  },
+  "tactic:phong-mang-tat-lo": {
+   "name": "才気煥発",
+   "nameStatus": "derived"
+  },
+  "tactic:phong-thanh-hac-le": {
+   "name": "風声鶴唳",
+   "nameStatus": "verified"
+  },
+  "tactic:phong-thi-tran": {
+   "name": "鋒矢陣",
+   "nameStatus": "verified"
+  },
+  "tactic:phong-tro-hoa-the": {
+   "name": "風助火勢",
+   "nameStatus": "verified"
+  },
+  "tactic:phu-menh-tu-lap": {
+   "name": "符命自立",
+   "nameStatus": "verified"
+  },
+  "tactic:phu-nguy-dinh-khuynh": {
+   "name": "扶危定傾",
+   "nameStatus": "verified"
+  },
+  "tactic:phuc-boi-thau-dich": {
+   "name": "腹背受敵",
+   "nameStatus": "derived"
+  },
+  "tactic:phuc-my-phan-cong": {
+   "name": "伏盾反攻",
+   "nameStatus": "derived"
+  },
+  "tactic:phung-linh-binh-lo": {
+   "name": "奉令平虜",
+   "nameStatus": "derived"
+  },
+  "tactic:quan-cam-pham": {
+   "name": "錦帆軍",
+   "nameStatus": "verified"
+  },
+  "tactic:quoc-chi-trinh-can": {
+   "name": "国の柱石",
+   "nameStatus": "verified"
+  },
+  "tactic:quoc-sac": {
+   "name": "国色",
+   "nameStatus": "derived"
+  },
+  "tactic:quoc-si-tuong-phong": {
+   "name": "国士将風",
+   "nameStatus": "verified"
+  },
+  "tactic:quy-than-chi-nu": {
+   "name": "鬼神之女",
+   "nameStatus": "derived"
+  },
+  "tactic:quy-than-dinh-uy": {
+   "name": "鬼神霆威",
+   "nameStatus": "verified"
+  },
+  "tactic:quyen-tiem-cuu-dinh": {
+   "name": "権僭九鼎",
+   "nameStatus": "derived"
+  },
+  "tactic:quyet-thuy-hoi-thanh": {
+   "name": "決水潰城",
+   "nameStatus": "verified"
+  },
+  "tactic:si-biet-tam-nhat": {
+   "name": "刮目相待",
+   "nameStatus": "verified"
+  },
+  "tactic:si-dieu-phuong-tu": {
+   "name": "鴟苕鳳姿",
+   "nameStatus": "verified"
+  },
+  "tactic:si-tranh-tien-pho": {
+   "name": "士争先赴",
+   "nameStatus": "verified"
+  },
+  "tactic:so-bong-so-gio": {
+   "name": "杯中蛇影",
+   "nameStatus": "verified"
+  },
+  "tactic:so-trang-trich-kich": {
+   "name": "投擲画戟",
+   "nameStatus": "derived"
+  },
+  "tactic:soc-huyet-tung-hoanh": {
+   "name": "縦横疾駆",
+   "nameStatus": "derived"
+  },
+  "tactic:su-tu-phan-tan": {
+   "name": "獅子奮迅",
+   "nameStatus": "verified"
+  },
+  "tactic:ta-huu-khai-cung": {
+   "name": "左右開弓",
+   "nameStatus": "verified"
+  },
+  "tactic:tai-bien-co-tiep": {
+   "name": "能弁機敏",
+   "nameStatus": "derived"
+  },
+  "tactic:tai-khi-qua-nhan": {
+   "name": "才器過人",
+   "nameStatus": "derived"
+  },
+  "tactic:tam-lanh-song-gio": {
+   "name": "暫避其鋒",
+   "nameStatus": "verified"
+  },
+  "tactic:tam-quan-chi-chung": {
+   "name": "三軍之衆",
+   "nameStatus": "derived"
+  },
+  "tactic:tam-the-tran": {
+   "name": "三勢陣",
+   "nameStatus": "verified"
+  },
+  "tactic:tang-khi-dai-thi": {
+   "name": "雄図待時",
+   "nameStatus": "derived"
+  },
+  "tactic:tat-phong-sau-vu": {
+   "name": "疾風豪雨",
+   "nameStatus": "derived"
+  },
+  "tactic:tay-luong-thiet-ky": {
+   "name": "西涼鉄騎",
+   "nameStatus": "verified"
+  },
+  "tactic:te-ban-hao-thi": {
+   "name": "済貧施恵",
+   "nameStatus": "derived"
+  },
+  "tactic:te-tri-nhap-vy": {
+   "name": "細緻入微",
+   "nameStatus": "derived"
+  },
+  "tactic:thac-qua-luy-luy": {
+   "name": "碩果累累",
+   "nameStatus": "derived"
+  },
+  "tactic:thai-binh-dao-phap": {
+   "name": "太平道法",
+   "nameStatus": "verified"
+  },
+  "tactic:thai-thach-tinh-thong": {
+   "name": "採石精通",
+   "nameStatus": "derived"
+  },
+  "tactic:tham-muu-vien-lu": {
+   "name": "深計遠略",
+   "nameStatus": "verified"
+  },
+  "tactic:tham-tang-nhuoc-hu": {
+   "name": "玄虚深蔵",
+   "nameStatus": "verified"
+  },
+  "tactic:than-co-dieu-toan": {
+   "name": "神機妙算",
+   "nameStatus": "verified"
+  },
+  "tactic:than-co-mac-trac": {
+   "name": "神機莫測",
+   "nameStatus": "verified"
+  },
+  "tactic:than-hoa-ke": {
+   "name": "神火計",
+   "nameStatus": "verified"
+  },
+  "tactic:than-thuong-su": {
+   "name": "神上使",
+   "nameStatus": "verified"
+  },
+  "tactic:than-thuong-thiet-chien": {
+   "name": "唇槍舌戦",
+   "nameStatus": "verified"
+  },
+  "tactic:than-xa": {
+   "name": "神射",
+   "nameStatus": "verified"
+  },
+  "tactic:thanh-dong-kich-tay": {
+   "name": "声東撃西",
+   "nameStatus": "verified"
+  },
+  "tactic:thanh-luu-nha-vong": {
+   "name": "清流雅望",
+   "nameStatus": "derived"
+  },
+  "tactic:thanh-nang": {
+   "name": "青嚢",
+   "nameStatus": "derived"
+  },
+  "tactic:thao-tam-hoac-dich": {
+   "name": "韜心惑敵",
+   "nameStatus": "verified"
+  },
+  "tactic:thap-dien-mai-phuc": {
+   "name": "十面埋伏",
+   "nameStatus": "verified"
+  },
+  "tactic:thap-nhi-ky-sach": {
+   "name": "十二奇策",
+   "nameStatus": "verified"
+  },
+  "tactic:thap-thang-thap-bai": {
+   "name": "十勝十敗",
+   "nameStatus": "verified"
+  },
+  "tactic:that-bo-thanh-thi": {
+   "name": "七歩成詩",
+   "nameStatus": "derived"
+  },
+  "tactic:thau-thien-xung-de": {
+   "name": "受禅称帝",
+   "nameStatus": "derived"
+  },
+  "tactic:the-thu-vo-hang": {
+   "name": "誓守無降",
+   "nameStatus": "verified"
+  },
+  "tactic:thi-chi-bat-di": {
+   "name": "矢志不移",
+   "nameStatus": "verified"
+  },
+  "tactic:thich-thuong": {
+   "name": "刺傷",
+   "nameStatus": "verified"
+  },
+  "tactic:thien-ha-danh-xao": {
+   "name": "天下名巧",
+   "nameStatus": "derived"
+  },
+  "tactic:thien-ha-vo-song": {
+   "name": "天下無双",
+   "nameStatus": "verified"
+  },
+  "tactic:thien-hang-hoa-vu": {
+   "name": "天降火雨",
+   "nameStatus": "verified"
+  },
+  "tactic:thien-huong": {
+   "name": "天香",
+   "nameStatus": "derived"
+  },
+  "tactic:thien-ly-tri-vien": {
+   "name": "千里馳援",
+   "nameStatus": "verified"
+  },
+  "tactic:thien-uy-khieu-tran": {
+   "name": "天威嘯陣",
+   "nameStatus": "derived"
+  },
+  "tactic:thien-van": {
+   "name": "天運",
+   "nameStatus": "derived"
+  },
+  "tactic:thiet-chien-quan-nho": {
+   "name": "舌戦群儒",
+   "nameStatus": "verified"
+  },
+  "tactic:thiet-hanh-thua-sung": {
+   "name": "銅臭政治",
+   "nameStatus": "derived"
+  },
+  "tactic:thiet-ky-khu-tri": {
+   "name": "鉄騎駆馳",
+   "nameStatus": "verified"
+  },
+  "tactic:thieu-dot-doanh-luy": {
+   "name": "焚輜営塁",
+   "nameStatus": "verified"
+  },
+  "tactic:thinh-khi-linh-dich": {
+   "name": "意気衝天",
+   "nameStatus": "derived"
+  },
+  "tactic:thoi-co-chien-thang": {
+   "name": "機変制勝",
+   "nameStatus": "derived"
+  },
+  "tactic:thoi-phong-doan-nhan": {
+   "name": "摧鋒断刃",
+   "nameStatus": "derived"
+  },
+  "tactic:thu-chinh-xuat-phong": {
+   "name": "守正出鋒",
+   "nameStatus": "verified"
+  },
+  "tactic:thu-khoi-dao-lac": {
+   "name": "手起刀落",
+   "nameStatus": "verified"
+  },
+  "tactic:thu-ma-thon-thiet": {
+   "name": "取磨寸鉄",
+   "nameStatus": "derived"
+  },
+  "tactic:thu-nhi-tat-co": {
+   "name": "守而必固",
+   "nameStatus": "verified"
+  },
+  "tactic:thua-dich-bat-ngu": {
+   "name": "乗敵不虞",
+   "nameStatus": "verified"
+  },
+  "tactic:thua-thang-truong-khu": {
+   "name": "乗勝長駆",
+   "nameStatus": "verified"
+  },
+  "tactic:thua-thien-tinh-the": {
+   "name": "天意靖乱",
+   "nameStatus": "verified"
+  },
+  "tactic:thuan-khiet-chi-hoa": {
+   "name": "純潔之花",
+   "nameStatus": "derived"
+  },
+  "tactic:thuc-pha": {
+   "name": "識破",
+   "nameStatus": "derived"
+  },
+  "tactic:thuc-y-chi-duc": {
+   "name": "淑懿之徳",
+   "nameStatus": "derived"
+  },
+  "tactic:thuong-binh-phat-muu": {
+   "name": "上兵破謀",
+   "nameStatus": "verified"
+  },
+  "tactic:thuong-lam-phong-thuc": {
+   "name": "倉廩豊実",
+   "nameStatus": "derived"
+  },
+  "tactic:thuong-vu-nhu-phong": {
+   "name": "槍舞如風",
+   "nameStatus": "verified"
+  },
+  "tactic:thuy-kinh-tien-sinh": {
+   "name": "水鏡先生",
+   "nameStatus": "derived"
+  },
+  "tactic:thuy-tam-van-vat": {
+   "name": "垂心万物",
+   "nameStatus": "verified"
+  },
+  "tactic:thuy-yem-that-quan": {
+   "name": "樊城水攻",
+   "nameStatus": "derived"
+  },
+  "tactic:thuyen-co-muon-ten": {
+   "name": "草船借箭",
+   "nameStatus": "verified"
+  },
+  "tactic:ti-thuc-kich-hu": {
+   "name": "避実撃虚",
+   "nameStatus": "verified"
+  },
+  "tactic:tiem-long-tran": {
+   "name": "潜龍陣",
+   "nameStatus": "verified"
+  },
+  "tactic:tien-dang-tu-si": {
+   "name": "先駆死士",
+   "nameStatus": "verified"
+  },
+  "tactic:tien-dap": {
+   "name": "践踏",
+   "nameStatus": "derived"
+  },
+  "tactic:tien-ngon": {
+   "name": "進言",
+   "nameStatus": "derived"
+  },
+  "tactic:tien-thanh-ky-lu": {
+   "name": "一致百慮",
+   "nameStatus": "derived"
+  },
+  "tactic:tien-tri-nhan-chu": {
+   "name": "識主先知",
+   "nameStatus": "verified"
+  },
+  "tactic:tinh-bach-ma-nghia-tong": {
+   "name": "精·白馬義従",
+   "nameStatus": "derived"
+  },
+  "tactic:tinh-bach-nhi-binh": {
+   "name": "精·白毦兵",
+   "nameStatus": "derived"
+  },
+  "tactic:tinh-dai-kich-si": {
+   "name": "精·大戟士",
+   "nameStatus": "derived"
+  },
+  "tactic:tinh-giai-phien-ve": {
+   "name": "精·解煩衛",
+   "nameStatus": "derived"
+  },
+  "tactic:tinh-ham-tran-doanh": {
+   "name": "精·陥陣営",
+   "nameStatus": "derived"
+  },
+  "tactic:tinh-ho-bao-ky": {
+   "name": "精·虎豹騎",
+   "nameStatus": "derived"
+  },
+  "tactic:tinh-hoa": {
+   "name": "浄化",
+   "nameStatus": "derived"
+  },
+  "tactic:tinh-linh-dan-duong": {
+   "name": "精·丹陽兵",
+   "nameStatus": "derived"
+  },
+  "tactic:tinh-linh-giap-may": {
+   "name": "精·藤甲兵",
+   "nameStatus": "derived"
+  },
+  "tactic:tinh-linh-thanh-chau": {
+   "name": "精·青州兵",
+   "nameStatus": "derived"
+  },
+  "tactic:tinh-luyen-sach-so": {
+   "name": "精錬策数",
+   "nameStatus": "verified"
+  },
+  "tactic:tinh-nhanh-tri-dong-nao": {
+   "name": "精・ひらめき",
+   "nameStatus": "derived"
+  },
+  "tactic:tinh-phi-hung-quan": {
+   "name": "精·飛熊軍",
+   "nameStatus": "derived"
+  },
+  "tactic:tinh-quan-cam-pham": {
+   "name": "精·錦帆軍",
+   "nameStatus": "derived"
+  },
+  "tactic:tinh-quan-ho-ve": {
+   "name": "精·虎衛軍",
+   "nameStatus": "derived"
+  },
+  "tactic:tinh-tay-luong-thiet-ky": {
+   "name": "精·西涼鉄騎",
+   "nameStatus": "derived"
+  },
+  "tactic:tinh-tu-si-tien-phong": {
+   "name": "精·先登死士",
+   "nameStatus": "derived"
+  },
+  "tactic:tinh-tuong-binh": {
+   "name": "精·象兵",
+   "nameStatus": "derived"
+  },
+  "tactic:tinh-vo-duong-phi-quan": {
+   "name": "精·無當飛軍",
+   "nameStatus": "derived"
+  },
+  "tactic:to-giang-dao-lo": {
+   "name": "遡江揺櫓",
+   "nameStatus": "verified"
+  },
+  "tactic:toa-chi-no-tap": {
+   "name": "挫志怒襲",
+   "nameStatus": "derived"
+  },
+  "tactic:toa-dieu-kinh-ngao": {
+   "name": "坐釣鯨鰲",
+   "nameStatus": "derived"
+  },
+  "tactic:toa-doan-dong-nam": {
+   "name": "坐断東南",
+   "nameStatus": "verified"
+  },
+  "tactic:toa-nhue": {
+   "name": "鈍兵挫鋭",
+   "nameStatus": "derived"
+  },
+  "tactic:toa-thu-co-thanh": {
+   "name": "座守孤城",
+   "nameStatus": "derived"
+  },
+  "tactic:toan-quan-dong-long": {
+   "name": "衆志成城",
+   "nameStatus": "verified"
+  },
+  "tactic:tra-hang": {
+   "name": "詐降",
+   "nameStatus": "verified"
+  },
+  "tactic:tram-doan-co-muu": {
+   "name": "機知頓才",
+   "nameStatus": "derived"
+  },
+  "tactic:tram-sa-quyet-thuy": {
+   "name": "沈砂決水",
+   "nameStatus": "derived"
+  },
+  "tactic:tran-ach-phong-cu": {
+   "name": "鎮扼防拒",
+   "nameStatus": "verified"
+  },
+  "tactic:tran-ap-khan-vang": {
+   "name": "黄巾平定",
+   "nameStatus": "derived"
+  },
+  "tactic:tran-muc-hoanh-mau": {
+   "name": "瞋目大喝",
+   "nameStatus": "derived"
+  },
+  "tactic:tran-vu-chi-thien": {
+   "name": "至善極地",
+   "nameStatus": "derived"
+  },
+  "tactic:tranh-phan-doat-mieu": {
+   "name": "争分奪秒",
+   "nameStatus": "derived"
+  },
+  "tactic:tri-dinh": {
+   "name": "智定",
+   "nameStatus": "verified"
+  },
+  "tactic:tri-ke": {
+   "name": "智計",
+   "nameStatus": "verified"
+  },
+  "tactic:tri-quan-nghi-trong": {
+   "name": "確乎不抜",
+   "nameStatus": "derived"
+  },
+  "tactic:trong-kich": {
+   "name": "重撃",
+   "nameStatus": "verified"
+  },
+  "tactic:trung-dung-nghia-liet": {
+   "name": "忠勇義烈",
+   "nameStatus": "verified"
+  },
+  "tactic:truong-gia-chi-phong": {
+   "name": "長者之風",
+   "nameStatus": "verified"
+  },
+  "tactic:truong-khu-truc-nhap": {
+   "name": "長駆直入",
+   "nameStatus": "verified"
+  },
+  "tactic:truy-thuong": {
+   "name": "追傷",
+   "nameStatus": "derived"
+  },
+  "tactic:truyen-hich-tuyen-uy": {
+   "name": "伝檄宣威",
+   "nameStatus": "verified"
+  },
+  "tactic:tu-chien-bat-thoai": {
+   "name": "死戦不退",
+   "nameStatus": "verified"
+  },
+  "tactic:tu-dien-so-ca": {
+   "name": "四面楚歌",
+   "nameStatus": "verified"
+  },
+  "tactic:tu-du": {
+   "name": "自癒",
+   "nameStatus": "verified"
+  },
+  "tactic:tu-thach-thanh-kim": {
+   "name": "聚石成金",
+   "nameStatus": "derived"
+  },
+  "tactic:tung-binh-kiep-luoc": {
+   "name": "暴政劫掠",
+   "nameStatus": "derived"
+  },
+  "tactic:tuong-binh": {
+   "name": "象兵",
+   "nameStatus": "verified"
+  },
+  "tactic:tuong-hanh-ky-tat": {
+   "name": "疾風二連",
+   "nameStatus": "derived"
+  },
+  "tactic:tuong-mon-ho-nu": {
+   "name": "将門虎女",
+   "nameStatus": "verified"
+  },
+  "tactic:tuu-tri-nhuc-lam": {
+   "name": "酒池肉林",
+   "nameStatus": "verified"
+  },
+  "tactic:tuyet-dia-phan-kich": {
+   "name": "絶地反撃",
+   "nameStatus": "verified"
+  },
+  "tactic:tuyet-ke-chiet-muu": {
+   "name": "智計破謀",
+   "nameStatus": "derived"
+  },
+  "tactic:tuyet-ky-cap-dao": {
+   "name": "水路断截",
+   "nameStatus": "derived"
+  },
+  "tactic:ung-thi-lang-co": {
+   "name": "鷹視狼顧",
+   "nameStatus": "verified"
+  },
+  "tactic:uong-han-di-truu": {
+   "name": "飲恨遺仇",
+   "nameStatus": "verified"
+  },
+  "tactic:uy-chan-hoa-ha": {
+   "name": "雷名天下",
+   "nameStatus": "derived"
+  },
+  "tactic:uy-muu-vo-dich": {
+   "name": "威謀必至",
+   "nameStatus": "derived"
+  },
+  "tactic:uy-phong-lam-lam": {
+   "name": "威武堂々",
+   "nameStatus": "derived"
+  },
+  "tactic:uy-vo-tinh-chieu": {
+   "name": "威武併昭",
+   "nameStatus": "verified"
+  },
+  "tactic:uyen-nhien-nan-trac": {
+   "name": "淵然難測",
+   "nameStatus": "verified"
+  },
+  "tactic:van-quan-doat-suy": {
+   "name": "万軍奪帥",
+   "nameStatus": "verified"
+  },
+  "tactic:van-tien-te-phat": {
+   "name": "万矢斉射",
+   "nameStatus": "derived"
+  },
+  "tactic:van-tru-quyet-toan": {
+   "name": "奇策妙計",
+   "nameStatus": "derived"
+  },
+  "tactic:van-tu-anh-tong": {
+   "name": "雲聚影従",
+   "nameStatus": "verified"
+  },
+  "tactic:van-vo-song-toan": {
+   "name": "文武両道",
+   "nameStatus": "verified"
+  },
+  "tactic:vi-su-tat-khuyet": {
+   "name": "囲師必闕",
+   "nameStatus": "verified"
+  },
+  "tactic:vien-cuu": {
+   "name": "援救",
+   "nameStatus": "derived"
+  },
+  "tactic:vo-duong-phi-quan": {
+   "name": "無當飛軍",
+   "nameStatus": "verified"
+  },
+  "tactic:vo-phong-tran": {
+   "name": "武鋒陣",
+   "nameStatus": "verified"
+  },
+  "tactic:vo-song-thuong-tuong": {
+   "name": "無双上将",
+   "nameStatus": "derived"
+  },
+  "tactic:vo-thanh-chi-tu": {
+   "name": "武聖之子",
+   "nameStatus": "derived"
+  },
+  "tactic:vuong-ta-chi-tai": {
+   "name": "王佐之才",
+   "nameStatus": "derived"
+  },
+  "tactic:xa-than-cuu-chu": {
+   "name": "捨身救主",
+   "nameStatus": "derived"
+  },
+  "tactic:xao-tuong": {
+   "name": "巧匠",
+   "nameStatus": "derived"
+  },
+  "tactic:xe-dao-chuoc-dich": {
+   "name": "掣刀斫敵",
+   "nameStatus": "verified"
+  },
+  "tactic:xu-tu-bat-hoac": {
+   "name": "知者不惑",
+   "nameStatus": "derived"
+  },
+  "tactic:xuat-khau-thanh-chuong": {
+   "name": "有智高才",
+   "nameStatus": "derived"
+  },
+  "tactic:xuat-ky-bat-y": {
+   "name": "出其不意",
+   "nameStatus": "derived"
+  },
+  "tactic:yen-ky-tuc-co": {
+   "name": "偃旗息鼓",
+   "nameStatus": "verified"
+  },
+  "tactic:yen-nhan-bao-hao": {
+   "name": "燕人咆哮",
+   "nameStatus": "verified"
+  },
+  "tactic:yeu-thuat": {
+   "name": "妖術",
+   "nameStatus": "verified"
+  },
+  "troop-mod:bach-ma-nghia-tong": {
+   "name": "白馬義従",
+   "nameStatus": "derived"
+  },
+  "troop-mod:bach-nhi-binh": {
+   "name": "白毦兵",
+   "nameStatus": "derived"
+  },
+  "troop-mod:cam-pham-quan": {
+   "name": "錦帆軍",
+   "nameStatus": "derived"
+  },
+  "troop-mod:dai-kich-si": {
+   "name": "大戟士",
+   "nameStatus": "derived"
+  },
+  "troop-mod:dan-duong-binh": {
+   "name": "丹陽兵",
+   "nameStatus": "derived"
+  },
+  "troop-mod:dang-giap-binh": {
+   "name": "藤甲兵",
+   "nameStatus": "derived"
+  },
+  "troop-mod:giai-phien-ve": {
+   "name": "解煩衛",
+   "nameStatus": "derived"
+  },
+  "troop-mod:ham-tran-doanh": {
+   "name": "陥陣営",
+   "nameStatus": "derived"
+  },
+  "troop-mod:ho-bao-ky": {
+   "name": "虎豹騎",
+   "nameStatus": "derived"
+  },
+  "troop-mod:ho-ve-quan": {
+   "name": "虎衛軍",
+   "nameStatus": "derived"
+  },
+  "troop-mod:phi-hung-quan": {
+   "name": "飛熊軍",
+   "nameStatus": "derived"
+  },
+  "troop-mod:tay-luong-thiet-ky": {
+   "name": "西涼鉄騎",
+   "nameStatus": "derived"
+  },
+  "troop-mod:thanh-chau-binh": {
+   "name": "青州兵",
+   "nameStatus": "derived"
+  },
+  "troop-mod:tien-dang-tu-si": {
+   "name": "先登死士",
+   "nameStatus": "derived"
+  },
+  "troop-mod:tuong-binh": {
+   "name": "象兵",
+   "nameStatus": "derived"
+  },
+  "troop-mod:vo-duong-phi-quan": {
+   "name": "無當飛軍",
+   "nameStatus": "derived"
+  },
+  "troop-option:bach-ma-nghia-tong:cung-cong": {
+   "name": "弯弓",
+   "nameStatus": "derived"
+  },
+  "troop-option:bach-ma-nghia-tong:cuu-chien-advanced": {
+   "name": "久戦",
+   "nameStatus": "derived"
+  },
+  "troop-option:bach-ma-nghia-tong:huong-dung-advanced": {
+   "name": "郷勇",
+   "nameStatus": "derived"
+  },
+  "troop-option:bach-ma-nghia-tong:khong-so": {
+   "name": "無懼",
+   "nameStatus": "derived"
+  },
+  "troop-option:bach-ma-nghia-tong:linh-quang-intermediate": {
+   "name": "霊光",
+   "nameStatus": "derived"
+  },
+  "troop-option:bach-ma-nghia-tong:nhe-chan": {
+   "name": "軽足",
+   "nameStatus": "derived"
+  },
+  "troop-option:bach-ma-nghia-tong:tap-tri-basic": {
+   "name": "集智",
+   "nameStatus": "derived"
+  },
+  "troop-option:bach-ma-nghia-tong:tap-vo-basic": {
+   "name": "習武",
+   "nameStatus": "derived"
+  },
+  "troop-option:bach-ma-nghia-tong:tat-tri": {
+   "name": "疾馳",
+   "nameStatus": "derived"
+  },
+  "troop-option:bach-ma-nghia-tong:than-hanh-basic": {
+   "name": "神行",
+   "nameStatus": "derived"
+  },
+  "troop-option:bach-ma-nghia-tong:tinh-tam-advanced": {
+   "name": "静心",
+   "nameStatus": "derived"
+  },
+  "troop-option:bach-ma-nghia-tong:tram-tran": {
+   "name": "百戦",
+   "nameStatus": "derived"
+  },
+  "troop-option:bach-nhi-binh:but-dao-advanced": {
+   "name": "筆刀",
+   "nameStatus": "derived"
+  },
+  "troop-option:bach-nhi-binh:chua-lanh": {
+   "name": "治癒",
+   "nameStatus": "derived"
+  },
+  "troop-option:bach-nhi-binh:chuyen-cung": {
+   "name": "転·弯弓",
+   "nameStatus": "derived"
+  },
+  "troop-option:bach-nhi-binh:cong-tam-basic": {
+   "name": "攻心",
+   "nameStatus": "derived"
+  },
+  "troop-option:bach-nhi-binh:dac-thuong": {
+   "name": "持槍",
+   "nameStatus": "derived"
+  },
+  "troop-option:bach-nhi-binh:huong-dung-advanced": {
+   "name": "郷勇",
+   "nameStatus": "derived"
+  },
+  "troop-option:bach-nhi-binh:luong-nghi-intermediate": {
+   "name": "両儀",
+   "nameStatus": "derived"
+  },
+  "troop-option:bach-nhi-binh:pha-dich-basic": {
+   "name": "破敵",
+   "nameStatus": "derived"
+  },
+  "troop-option:bach-nhi-binh:sach-tap-intermediate": {
+   "name": "策襲",
+   "nameStatus": "derived"
+  },
+  "troop-option:bach-nhi-binh:tap-tri-special": {
+   "name": "集智",
+   "nameStatus": "derived"
+  },
+  "troop-option:bach-nhi-binh:thanh-thao": {
+   "name": "熟練",
+   "nameStatus": "derived"
+  },
+  "troop-option:bach-nhi-binh:tuong-uy-intermediate": {
+   "name": "将威",
+   "nameStatus": "derived"
+  },
+  "troop-option:cam-pham-quan:cap-cuu": {
+   "name": "救護",
+   "nameStatus": "derived"
+  },
+  "troop-option:cam-pham-quan:chua-tri": {
+   "name": "医治",
+   "nameStatus": "derived"
+  },
+  "troop-option:cam-pham-quan:cung-cong": {
+   "name": "弯弓",
+   "nameStatus": "derived"
+  },
+  "troop-option:cam-pham-quan:de-doa": {
+   "name": "威嚇",
+   "nameStatus": "derived"
+  },
+  "troop-option:cam-pham-quan:dinh-khieu-advanced": {
+   "name": "営嘯",
+   "nameStatus": "derived"
+  },
+  "troop-option:cam-pham-quan:dung-vo-basic": {
+   "name": "勇武",
+   "nameStatus": "derived"
+  },
+  "troop-option:cam-pham-quan:huong-dung-advanced": {
+   "name": "郷勇",
+   "nameStatus": "derived"
+  },
+  "troop-option:cam-pham-quan:muu-luoc-basic": {
+   "name": "謀略",
+   "nameStatus": "derived"
+  },
+  "troop-option:cam-pham-quan:ngan-chan": {
+   "name": "招架",
+   "nameStatus": "derived"
+  },
+  "troop-option:cam-pham-quan:san-nguy": {
+   "name": "趁危",
+   "nameStatus": "derived"
+  },
+  "troop-option:cam-pham-quan:than-xa-special": {
+   "name": "神射",
+   "nameStatus": "derived"
+  },
+  "troop-option:cam-pham-quan:tri-thu-special": {
+   "name": "智取",
+   "nameStatus": "derived"
+  },
+  "troop-option:dai-kich-si:chua-lanh": {
+   "name": "治癒",
+   "nameStatus": "derived"
+  },
+  "troop-option:dai-kich-si:dac-thuong": {
+   "name": "持槍",
+   "nameStatus": "derived"
+  },
+  "troop-option:dai-kich-si:ho-bac-intermediate": {
+   "name": "互搏",
+   "nameStatus": "derived"
+  },
+  "troop-option:dai-kich-si:kham-hu-intermediate": {
+   "name": "勘虚",
+   "nameStatus": "derived"
+  },
+  "troop-option:dai-kich-si:lam-phan": {
+   "name": "倒戈",
+   "nameStatus": "derived"
+  },
+  "troop-option:dai-kich-si:lien-kich-special": {
+   "name": "連撃",
+   "nameStatus": "derived"
+  },
+  "troop-option:dai-kich-si:pha-dich-basic": {
+   "name": "破敵",
+   "nameStatus": "derived"
+  },
+  "troop-option:dai-kich-si:pha-tran-advanced": {
+   "name": "破陣",
+   "nameStatus": "derived"
+  },
+  "troop-option:dai-kich-si:sach-tap-advanced": {
+   "name": "策襲",
+   "nameStatus": "derived"
+  },
+  "troop-option:dai-kich-si:tap-vo-basic": {
+   "name": "習武",
+   "nameStatus": "derived"
+  },
+  "troop-option:dai-kich-si:thanh-thao": {
+   "name": "熟練",
+   "nameStatus": "derived"
+  },
+  "troop-option:dai-kich-si:tuong-uy-intermediate": {
+   "name": "将威",
+   "nameStatus": "derived"
+  },
+  "troop-option:dan-duong-binh:ban-thach-intermediate": {
+   "name": "磐石",
+   "nameStatus": "derived"
+  },
+  "troop-option:dan-duong-binh:chinh-quan-intermediate": {
+   "name": "整軍",
+   "nameStatus": "derived"
+  },
+  "troop-option:dan-duong-binh:chuyen-thuong": {
+   "name": "転·持槍",
+   "nameStatus": "derived"
+  },
+  "troop-option:dan-duong-binh:cuong-than-basic": {
+   "name": "強身",
+   "nameStatus": "derived"
+  },
+  "troop-option:dan-duong-binh:de-khang-special": {
+   "name": "抵抗",
+   "nameStatus": "derived"
+  },
+  "troop-option:dan-duong-binh:hau-phat-intermediate": {
+   "name": "後発",
+   "nameStatus": "derived"
+  },
+  "troop-option:dan-duong-binh:huong-dung-advanced": {
+   "name": "郷勇",
+   "nameStatus": "derived"
+  },
+  "troop-option:dan-duong-binh:mo-quan-advanced": {
+   "name": "募軍",
+   "nameStatus": "derived"
+  },
+  "troop-option:dan-duong-binh:nang-khien": {
+   "name": "挙盾",
+   "nameStatus": "derived"
+  },
+  "troop-option:dan-duong-binh:tap-tri-basic": {
+   "name": "集智",
+   "nameStatus": "derived"
+  },
+  "troop-option:dan-duong-binh:tap-vo-basic": {
+   "name": "習武",
+   "nameStatus": "derived"
+  },
+  "troop-option:dan-duong-binh:thiep-lap-advanced": {
+   "name": "渉猟",
+   "nameStatus": "derived"
+  },
+  "troop-option:dang-giap-binh:bo-qua": {
+   "name": "無視",
+   "nameStatus": "derived"
+  },
+  "troop-option:dang-giap-binh:cham-chap": {
+   "name": "遅鈍",
+   "nameStatus": "derived"
+  },
+  "troop-option:dang-giap-binh:chong-do": {
+   "name": "抵禦",
+   "nameStatus": "derived"
+  },
+  "troop-option:dang-giap-binh:chuyen-tuong": {
+   "name": "転·象兵",
+   "nameStatus": "derived"
+  },
+  "troop-option:dang-giap-binh:giap-may": {
+   "name": "藤甲",
+   "nameStatus": "derived"
+  },
+  "troop-option:dang-giap-binh:hung-chu-basic": {
+   "name": "雄主",
+   "nameStatus": "derived"
+  },
+  "troop-option:dang-giap-binh:mien-dich": {
+   "name": "免疫",
+   "nameStatus": "derived"
+  },
+  "troop-option:dang-giap-binh:nang-khien": {
+   "name": "挙盾",
+   "nameStatus": "derived"
+  },
+  "troop-option:dang-giap-binh:nhan-nai-special": {
+   "name": "忍耐",
+   "nameStatus": "derived"
+  },
+  "troop-option:dang-giap-binh:ran-chac": {
+   "name": "堅韌",
+   "nameStatus": "derived"
+  },
+  "troop-option:dang-giap-binh:tinh-hoa-intermediate": {
+   "name": "浄化",
+   "nameStatus": "derived"
+  },
+  "troop-option:dang-giap-binh:trong-trang-basic": {
+   "name": "重装",
+   "nameStatus": "derived"
+  },
+  "troop-option:giai-phien-ve:cap-cuu": {
+   "name": "救護",
+   "nameStatus": "derived"
+  },
+  "troop-option:giai-phien-ve:chuyen-ky": {
+   "name": "転·騎術",
+   "nameStatus": "derived"
+  },
+  "troop-option:giai-phien-ve:dac-thuong": {
+   "name": "持槍",
+   "nameStatus": "derived"
+  },
+  "troop-option:giai-phien-ve:huong-dung-advanced": {
+   "name": "郷勇",
+   "nameStatus": "derived"
+  },
+  "troop-option:giai-phien-ve:kham-hu-intermediate": {
+   "name": "勘虚",
+   "nameStatus": "derived"
+  },
+  "troop-option:giai-phien-ve:pha-dich-basic": {
+   "name": "破敵",
+   "nameStatus": "derived"
+  },
+  "troop-option:giai-phien-ve:quan-tam-advanced": {
+   "name": "軍心",
+   "nameStatus": "derived"
+  },
+  "troop-option:giai-phien-ve:sach-tap-advanced": {
+   "name": "策襲",
+   "nameStatus": "derived"
+  },
+  "troop-option:giai-phien-ve:tinh-nghien-special": {
+   "name": "精研",
+   "nameStatus": "derived"
+  },
+  "troop-option:giai-phien-ve:tram-tran": {
+   "name": "百戦",
+   "nameStatus": "derived"
+  },
+  "troop-option:giai-phien-ve:tri-tuyet-basic": {
+   "name": "智絶",
+   "nameStatus": "derived"
+  },
+  "troop-option:giai-phien-ve:vo-khoi-basic": {
+   "name": "武魁",
+   "nameStatus": "derived"
+  },
+  "troop-option:ham-tran-doanh:cap-cuu-advanced": {
+   "name": "急救",
+   "nameStatus": "derived"
+  },
+  "troop-option:ham-tran-doanh:chong-do": {
+   "name": "抵禦",
+   "nameStatus": "derived"
+  },
+  "troop-option:ham-tran-doanh:cuong-than-basic": {
+   "name": "強身",
+   "nameStatus": "derived"
+  },
+  "troop-option:ham-tran-doanh:cuu-chien-intermediate": {
+   "name": "久戦",
+   "nameStatus": "derived"
+  },
+  "troop-option:ham-tran-doanh:dan-quan": {
+   "name": "統軍",
+   "nameStatus": "derived"
+  },
+  "troop-option:ham-tran-doanh:doat-chi-advanced": {
+   "name": "奪志",
+   "nameStatus": "derived"
+  },
+  "troop-option:ham-tran-doanh:giai-tru": {
+   "name": "駆散",
+   "nameStatus": "derived"
+  },
+  "troop-option:ham-tran-doanh:kiem-tu-basic": {
+   "name": "兼修",
+   "nameStatus": "derived"
+  },
+  "troop-option:ham-tran-doanh:muu-cong-special": {
+   "name": "謀攻",
+   "nameStatus": "derived"
+  },
+  "troop-option:ham-tran-doanh:nang-khien": {
+   "name": "挙盾",
+   "nameStatus": "derived"
+  },
+  "troop-option:ham-tran-doanh:nghi-ngoi": {
+   "name": "休整",
+   "nameStatus": "derived"
+  },
+  "troop-option:ham-tran-doanh:tri-lieu-basic": {
+   "name": "治療",
+   "nameStatus": "derived"
+  },
+  "troop-option:ho-bao-ky:chong-do": {
+   "name": "抵禦",
+   "nameStatus": "derived"
+  },
+  "troop-option:ho-bao-ky:cuu-chien-intermediate": {
+   "name": "久戦",
+   "nameStatus": "derived"
+  },
+  "troop-option:ho-bao-ky:dien-ich-intermediate": {
+   "name": "延益",
+   "nameStatus": "derived"
+  },
+  "troop-option:ho-bao-ky:gianh-cong": {
+   "name": "搶攻",
+   "nameStatus": "derived"
+  },
+  "troop-option:ho-bao-ky:ky-thuat-special": {
+   "name": "騎術",
+   "nameStatus": "derived"
+  },
+  "troop-option:ho-bao-ky:muu-cong-basic": {
+   "name": "謀攻",
+   "nameStatus": "derived"
+  },
+  "troop-option:ho-bao-ky:tap-tri-special": {
+   "name": "集智",
+   "nameStatus": "derived"
+  },
+  "troop-option:ho-bao-ky:than-hanh-special": {
+   "name": "神行",
+   "nameStatus": "derived"
+  },
+  "troop-option:ho-bao-ky:thao-luyen": {
+   "name": "操演",
+   "nameStatus": "derived"
+  },
+  "troop-option:ho-bao-ky:tri-ke-advanced": {
+   "name": "智計",
+   "nameStatus": "derived"
+  },
+  "troop-option:ho-bao-ky:trong-sang-advanced": {
+   "name": "重創",
+   "nameStatus": "derived"
+  },
+  "troop-option:ho-bao-ky:xung-phong-basic": {
+   "name": "衝鋒",
+   "nameStatus": "derived"
+  },
+  "troop-option:ho-ve-quan:cong-tam-intermediate": {
+   "name": "攻心",
+   "nameStatus": "derived"
+  },
+  "troop-option:ho-ve-quan:dong-long": {
+   "name": "衆志",
+   "nameStatus": "derived"
+  },
+  "troop-option:ho-ve-quan:dot-pha-basic": {
+   "name": "突破",
+   "nameStatus": "derived"
+  },
+  "troop-option:ho-ve-quan:lam-phan": {
+   "name": "倒戈",
+   "nameStatus": "derived"
+  },
+  "troop-option:ho-ve-quan:muu-luoc-special": {
+   "name": "謀略",
+   "nameStatus": "derived"
+  },
+  "troop-option:ho-ve-quan:nang-khien": {
+   "name": "挙盾",
+   "nameStatus": "derived"
+  },
+  "troop-option:ho-ve-quan:tai-dien-advanced": {
+   "name": "再演",
+   "nameStatus": "derived"
+  },
+  "troop-option:ho-ve-quan:tap-tri-basic": {
+   "name": "集智",
+   "nameStatus": "derived"
+  },
+  "troop-option:ho-ve-quan:thien-chien-basic": {
+   "name": "善戦",
+   "nameStatus": "derived"
+  },
+  "troop-option:ho-ve-quan:tri-tuyet-advanced": {
+   "name": "智絶",
+   "nameStatus": "derived"
+  },
+  "troop-option:ho-ve-quan:truy-duoi": {
+   "name": "窮追",
+   "nameStatus": "derived"
+  },
+  "troop-option:ho-ve-quan:vo-khoi-advanced": {
+   "name": "武魁",
+   "nameStatus": "derived"
+  },
+  "troop-option:phi-hung-quan:chuyen-cung": {
+   "name": "転·弯弓",
+   "nameStatus": "derived"
+  },
+  "troop-option:phi-hung-quan:du-uy-advanced": {
+   "name": "余威",
+   "nameStatus": "derived"
+  },
+  "troop-option:phi-hung-quan:giap-cung": {
+   "name": "披堅",
+   "nameStatus": "derived"
+  },
+  "troop-option:phi-hung-quan:ky-thuat-special": {
+   "name": "騎術",
+   "nameStatus": "derived"
+  },
+  "troop-option:phi-hung-quan:pha-dich-basic": {
+   "name": "破敵",
+   "nameStatus": "derived"
+  },
+  "troop-option:phi-hung-quan:pho-thuong": {
+   "name": "扶傷",
+   "nameStatus": "derived"
+  },
+  "troop-option:phi-hung-quan:quan-luc-advanced": {
+   "name": "群力",
+   "nameStatus": "derived"
+  },
+  "troop-option:phi-hung-quan:tai-sinh-basic": {
+   "name": "再生",
+   "nameStatus": "derived"
+  },
+  "troop-option:phi-hung-quan:tap-tri-special": {
+   "name": "集智",
+   "nameStatus": "derived"
+  },
+  "troop-option:phi-hung-quan:te-chung-intermediate": {
+   "name": "済衆",
+   "nameStatus": "derived"
+  },
+  "troop-option:phi-hung-quan:tri-tuyet-basic": {
+   "name": "智絶",
+   "nameStatus": "derived"
+  },
+  "troop-option:phi-hung-quan:trut-xuong": {
+   "name": "傾瀉",
+   "nameStatus": "derived"
+  },
+  "troop-option:tay-luong-thiet-ky:at-trung": {
+   "name": "必中",
+   "nameStatus": "derived"
+  },
+  "troop-option:tay-luong-thiet-ky:cuu-chien-advanced": {
+   "name": "久戦",
+   "nameStatus": "derived"
+  },
+  "troop-option:tay-luong-thiet-ky:cuu-vien-advanced": {
+   "name": "救援",
+   "nameStatus": "derived"
+  },
+  "troop-option:tay-luong-thiet-ky:ky-muu-special": {
+   "name": "奇謀",
+   "nameStatus": "derived"
+  },
+  "troop-option:tay-luong-thiet-ky:ky-thuat-special": {
+   "name": "騎術",
+   "nameStatus": "derived"
+  },
+  "troop-option:tay-luong-thiet-ky:linh-ngo-intermediate": {
+   "name": "領悟",
+   "nameStatus": "derived"
+  },
+  "troop-option:tay-luong-thiet-ky:loan-tran-special": {
+   "name": "乱陣",
+   "nameStatus": "derived"
+  },
+  "troop-option:tay-luong-thiet-ky:muu-cong-basic": {
+   "name": "謀攻",
+   "nameStatus": "derived"
+  },
+  "troop-option:tay-luong-thiet-ky:tap-tri-intermediate": {
+   "name": "集智",
+   "nameStatus": "derived"
+  },
+  "troop-option:tay-luong-thiet-ky:tat-tri": {
+   "name": "飛馳",
+   "nameStatus": "derived"
+  },
+  "troop-option:tay-luong-thiet-ky:thao-luyen": {
+   "name": "操演",
+   "nameStatus": "derived"
+  },
+  "troop-option:tay-luong-thiet-ky:vo-luc-intermediate": {
+   "name": "武力",
+   "nameStatus": "derived"
+  },
+  "troop-option:thanh-chau-binh:bat-khuat-intermediate": {
+   "name": "不屈",
+   "nameStatus": "derived"
+  },
+  "troop-option:thanh-chau-binh:chua-tri": {
+   "name": "医治",
+   "nameStatus": "derived"
+  },
+  "troop-option:thanh-chau-binh:dac-thuong": {
+   "name": "持槍",
+   "nameStatus": "derived"
+  },
+  "troop-option:thanh-chau-binh:huong-dung-advanced": {
+   "name": "郷勇",
+   "nameStatus": "derived"
+  },
+  "troop-option:thanh-chau-binh:muu-cong-intermediate": {
+   "name": "謀攻",
+   "nameStatus": "derived"
+  },
+  "troop-option:thanh-chau-binh:muu-luoc-special": {
+   "name": "謀略",
+   "nameStatus": "derived"
+  },
+  "troop-option:thanh-chau-binh:quan-hung-basic": {
+   "name": "群雄",
+   "nameStatus": "derived"
+  },
+  "troop-option:thanh-chau-binh:tap-tri": {
+   "name": "謀攻",
+   "nameStatus": "derived"
+  },
+  "troop-option:thanh-chau-binh:thao-luyen": {
+   "name": "操演",
+   "nameStatus": "derived"
+  },
+  "troop-option:thanh-chau-binh:thien-chien-special": {
+   "name": "善戦",
+   "nameStatus": "derived"
+  },
+  "troop-option:thanh-chau-binh:tien-co-advanced": {
+   "name": "先機",
+   "nameStatus": "derived"
+  },
+  "troop-option:thanh-chau-binh:vong-vo": {
+   "name": "迂迴",
+   "nameStatus": "derived"
+  },
+  "troop-option:tien-dang-tu-si:chuyen-khien": {
+   "name": "転·挙盾",
+   "nameStatus": "derived"
+  },
+  "troop-option:tien-dang-tu-si:cung-cong": {
+   "name": "弯弓",
+   "nameStatus": "derived"
+  },
+  "troop-option:tien-dang-tu-si:cuu-chien-advanced": {
+   "name": "久戦",
+   "nameStatus": "derived"
+  },
+  "troop-option:tien-dang-tu-si:de-khang-special": {
+   "name": "抵抗",
+   "nameStatus": "derived"
+  },
+  "troop-option:tien-dang-tu-si:diep-gia-advanced": {
+   "name": "畳加",
+   "nameStatus": "derived"
+  },
+  "troop-option:tien-dang-tu-si:doat-chi-intermediate": {
+   "name": "奪志",
+   "nameStatus": "derived"
+  },
+  "troop-option:tien-dang-tu-si:hao-doat-intermediate": {
+   "name": "豪奪",
+   "nameStatus": "derived"
+  },
+  "troop-option:tien-dang-tu-si:huong-dung-advanced": {
+   "name": "郷勇",
+   "nameStatus": "derived"
+  },
+  "troop-option:tien-dang-tu-si:muu-cong-basic": {
+   "name": "謀攻",
+   "nameStatus": "derived"
+  },
+  "troop-option:tien-dang-tu-si:thao-luyen": {
+   "name": "操演",
+   "nameStatus": "derived"
+  },
+  "troop-option:tien-dang-tu-si:tram-tran": {
+   "name": "百戦",
+   "nameStatus": "derived"
+  },
+  "troop-option:tien-dang-tu-si:uc-the-basic": {
+   "name": "抑勢",
+   "nameStatus": "derived"
+  },
+  "troop-option:tuong-binh:bao-no-intermediate": {
+   "name": "暴怒",
+   "nameStatus": "derived"
+  },
+  "troop-option:tuong-binh:bi-thao-advanced": {
+   "name": "皮糙",
+   "nameStatus": "derived"
+  },
+  "troop-option:tuong-binh:kien-dinh-intermediate": {
+   "name": "堅定",
+   "nameStatus": "derived"
+  },
+  "troop-option:tuong-binh:ky-thuat-special": {
+   "name": "騎術",
+   "nameStatus": "derived"
+  },
+  "troop-option:tuong-binh:lam-diu": {
+   "name": "緩和",
+   "nameStatus": "derived"
+  },
+  "troop-option:tuong-binh:mac-giap": {
+   "name": "披甲",
+   "nameStatus": "derived"
+  },
+  "troop-option:tuong-binh:man-toc-special": {
+   "name": "蛮族",
+   "nameStatus": "derived"
+  },
+  "troop-option:tuong-binh:nang-ne": {
+   "name": "厚重",
+   "nameStatus": "derived"
+  },
+  "troop-option:tuong-binh:ngu-dich-advanced": {
+   "name": "禦敵",
+   "nameStatus": "derived"
+  },
+  "troop-option:tuong-binh:tat-hanh-special": {
+   "name": "疾行",
+   "nameStatus": "derived"
+  },
+  "troop-option:tuong-binh:toc-chien-intermediate": {
+   "name": "速戦",
+   "nameStatus": "derived"
+  },
+  "troop-option:tuong-binh:tu-duong-advanced": {
+   "name": "修養",
+   "nameStatus": "derived"
+  },
+  "troop-option:vo-duong-phi-quan:bao-cat": {
+   "name": "沙暴",
+   "nameStatus": "derived"
+  },
+  "troop-option:vo-duong-phi-quan:chuyen-khien": {
+   "name": "転·挙盾",
+   "nameStatus": "derived"
+  },
+  "troop-option:vo-duong-phi-quan:cung-cong": {
+   "name": "弯弓",
+   "nameStatus": "derived"
+  },
+  "troop-option:vo-duong-phi-quan:cuu-chien-intermediate": {
+   "name": "久戦",
+   "nameStatus": "derived"
+  },
+  "troop-option:vo-duong-phi-quan:doat-hon-advanced": {
+   "name": "奪魂",
+   "nameStatus": "derived"
+  },
+  "troop-option:vo-duong-phi-quan:huong-dung-advanced": {
+   "name": "郷勇",
+   "nameStatus": "derived"
+  },
+  "troop-option:vo-duong-phi-quan:kiem-tu-special": {
+   "name": "兼修",
+   "nameStatus": "derived"
+  },
+  "troop-option:vo-duong-phi-quan:mui-dinh": {
+   "name": "未定",
+   "nameStatus": "derived"
+  },
+  "troop-option:vo-duong-phi-quan:pha-dich-basic": {
+   "name": "破敵",
+   "nameStatus": "derived"
+  },
+  "troop-option:vo-duong-phi-quan:pha-quan-intermediate": {
+   "name": "破軍",
+   "nameStatus": "derived"
+  },
+  "troop-option:vo-duong-phi-quan:tram-tran": {
+   "name": "百戦",
+   "nameStatus": "derived"
+  },
+  "troop-option:vo-duong-phi-quan:tri-tuyet-basic": {
+   "name": "智絶",
+   "nameStatus": "derived"
+  }
+ },
+ "lookupGenerationId": "lookup:15c54cb2cbedf4ee9de21b3da083fdd85e48432ba31f1627c6a9324b0ead6b30",
+ "prefixedTactics": [
+  {
+   "baseId": "tactic:an-ui-quan-dan",
+   "name": "転・慰撫軍民",
+   "prefix": "転"
+  },
+  {
+   "baseId": "tactic:cat-xuong-tri-doc",
+   "name": "拓・刮骨療毒",
+   "prefix": "拓"
+  },
+  {
+   "baseId": "tactic:cat-xuong-tri-doc",
+   "name": "転・刮骨療毒",
+   "prefix": "転"
+  },
+  {
+   "baseId": "tactic:doat-hon-hiep-phach",
+   "name": "拓・昏迷乱擾",
+   "prefix": "拓"
+  },
+  {
+   "baseId": "tactic:doat-hon-hiep-phach",
+   "name": "転・昏迷乱擾",
+   "prefix": "転"
+  },
+  {
+   "baseId": "tactic:dung-vo-than-thong",
+   "name": "転・神算鬼謀",
+   "prefix": "転"
+  },
+  {
+   "baseId": "tactic:duong-suc-doi-chien",
+   "name": "拓・蓄勢待発",
+   "prefix": "拓"
+  },
+  {
+   "baseId": "tactic:hoanh-tao-thien-quan",
+   "name": "転・千軍一掃",
+   "prefix": "転"
+  },
+  {
+   "baseId": "tactic:khong-danh-ma-thang",
+   "name": "転・非攻制勝",
+   "prefix": "転"
+  },
+  {
+   "baseId": "tactic:mau-gianh-loi-the",
+   "name": "拓・速乗其利",
+   "prefix": "拓"
+  },
+  {
+   "baseId": "tactic:phong-thi-tran",
+   "name": "拓・鋒矢陣",
+   "prefix": "拓"
+  },
+  {
+   "baseId": "tactic:si-biet-tam-nhat",
+   "name": "拓・刮目相待",
+   "prefix": "拓"
+  },
+  {
+   "baseId": "tactic:su-tu-phan-tan",
+   "name": "転・獅子奮迅",
+   "prefix": "転"
+  },
+  {
+   "baseId": "tactic:tam-lanh-song-gio",
+   "name": "転・暫避其鋒",
+   "prefix": "転"
+  },
+  {
+   "baseId": "tactic:thai-binh-dao-phap",
+   "name": "拓・太平道法",
+   "prefix": "拓"
+  },
+  {
+   "baseId": "tactic:thuyen-co-muon-ten",
+   "name": "拓・草船借箭",
+   "prefix": "拓"
+  },
+  {
+   "baseId": "tactic:toan-quan-dong-long",
+   "name": "転・衆志成城",
+   "prefix": "転"
+  },
+  {
+   "baseId": "tactic:tran-ach-phong-cu",
+   "name": "拓・鎮阨防拒",
+   "prefix": "拓"
+  },
+  {
+   "baseId": "tactic:uy-muu-vo-dich",
+   "name": "拓・威謀必至",
+   "prefix": "拓"
+  }
+ ],
+ "schemaVersion": 1
+}

@@ -12,7 +12,7 @@ import {
   type RecommendedPublicationSnapshot,
 } from "./recommended-reference-artifacts.ts";
 import { bookSourceAliases } from "../../js/lookup-ids.js";
-import { LOOKUP_JA_SOURCE_NAMES, validateLookupJaDocument } from "../../js/lookup-data.js";
+import { LOOKUP_JA_SOURCE_NAMES, validateLookupJaDocument, validateLookupJaNamesDocument } from "../../js/lookup-data.js";
 import { parseKanjiVariants } from "../../js/shinjitai.js";
 
 type ArtifactKind = "js" | "css" | "data";
@@ -345,9 +345,22 @@ export type LookupJaPublicationSnapshot = {
 const lookupJaSnapshots = new Map<string, Promise<LookupJaPublicationSnapshot>>();
 
 /**
+ * `data/lookup-ja-names.json` (nếu manifest phát) đúng hợp đồng, cùng thế hệ và mang đúng tên/trạng thái/`prefixedTactics` của
+ * `lookup-ja.json` đang phát: hai file sinh cùng một lần `build_lookup_ja --write`, lệch nhau là lỗi build.
+ */
+function assertLookupJaNamesMatch(namesBytes: Uint8Array, document: LookupJaPublicationSnapshot["document"], lookupGenerationId: string) {
+  const names = validateLookupJaNamesDocument(JSON.parse(Buffer.from(namesBytes).toString("utf8")), { lookupGenerationId });
+  const ids = Object.keys(document.entries);
+  const stale = ids.length !== Object.keys(names.entries).length
+    || JSON.stringify(names.prefixedTactics) !== JSON.stringify(document.prefixedTactics)
+    || ids.some((id) => names.entries[id]?.name !== document.entries[id].name || names.entries[id]?.nameStatus !== document.entries[id].nameStatus);
+  if (stale) throw new Error("data/lookup-ja-names.json lệch data/lookup-ja.json: chạy lại `python3 -m pipeline.build_lookup_ja --write`");
+}
+
+/**
  * `data/lookup-ja.json` đúng hợp đồng và khớp publication hiện tại: cùng `lookupGenerationId` với lookup manifest, `sources`
  * trùng hash bytes của bốn payload Tra cứu và bảng tự dạng đang phát. Lệch là lỗi build (chạy lại
- * `python3 -m pipeline.build_lookup_ja --write` sau mỗi lần promote Tra cứu).
+ * `python3 -m pipeline.build_lookup_ja --write` sau mỗi lần promote Tra cứu). File tên nhẹ được kiểm cùng lúc.
  */
 export function lookupJaPublicationSnapshot(options: ArtifactOptions = {}) {
   const key = options.rootDir ?? DEFAULT_PROJECT_ROOT;
@@ -369,6 +382,9 @@ export function lookupJaPublicationSnapshot(options: ArtifactOptions = {}) {
       if (document.sources[name] !== actual[name]) {
         throw new Error(`data/lookup-ja.json lệch ${name}: chạy lại \`python3 -m pipeline.build_lookup_ja --write\``);
       }
+    }
+    if (artifactEntriesFor("data", options.manifest).some((artifact) => artifact.routeParam === "lookup-ja-names")) {
+      assertLookupJaNamesMatch(await read("lookup-ja-names"), document, lookup.generationId);
     }
     const variants = parseKanjiVariants(JSON.parse(Buffer.from(variantsBytes).toString("utf8")));
     return Object.freeze({ document, variants, pin: `sha256:${sha256(jaBytes)}` });

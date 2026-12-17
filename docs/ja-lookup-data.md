@@ -2,11 +2,13 @@
 
 `data/lookup-ja.json` mang tên Nhật có trạng thái và bản dịch máy tiếng Nhật cho tám nhóm Tra cứu (tướng, chiến pháp, trang bị, quân sư, cải tạo binh chủng, công trình, binh thư, kỳ lược). Trang `/ja/` đọc file này cùng bốn payload Tra cứu; file không thay payload nào và không chứa chữ Việt.
 
+Cùng lần dựng sinh `data/lookup-ja-names.json`: chỉ tên (`id → name, nameStatus`) và `prefixedTactics`, chiếu thẳng từ tài liệu `lookup-ja.json` vừa dựng, cho trang chỉ cần tên (danh sách đội, chi tiết đội) mà không cần bản dịch mô tả. File đã đăng ký trong manifest artifact nhưng chưa trang nào nạp (#136).
+
 ## Lệnh
 
 ```bash
-python3 -m pipeline.build_lookup_ja --check     # mặc định; exit 1 khi file lệch dữ liệu hiện tại
-python3 -m pipeline.build_lookup_ja --write
+python3 -m pipeline.build_lookup_ja --check     # mặc định; exit 1 khi lookup-ja.json hoặc lookup-ja-names.json lệch dữ liệu hiện tại
+python3 -m pipeline.build_lookup_ja --write     # ghi cả hai file (`--names-output` đổi chỗ file tên; mặc định nằm cạnh `--output`)
 python3 -m pipeline.build_lookup_ja --prune-orphans --write     # bỏ bản dịch mồ côi khỏi pipeline/ja-translations.json rồi ghi
 python3 -m pipeline.build_lookup_ja --import-observed PATH      # dựng lại pipeline/ja-name-overrides.json
 python3 -m pipeline.build_lookup_ja --export-todo DIR --batch-size 40   # chuỗi chưa dịch, theo lô [{h, zh}]
@@ -74,6 +76,20 @@ Generation mới có thể bỏ hoặc đổi ID một mục. Override trỏ t�
 - `texts` chỉ chứa khóa đã dịch; khóa vắng nghĩa là chưa có bản dịch và trang hiện dòng báo thiếu. Không bao giờ bịa nội dung.
 - `translatedFromVi` liệt kê khóa mà chữ Hán nguồn vốn dịch từ tiếng Việt (điều kiện tướng, các hiệu ứng `effectZhSource.kind = "translation"`, `zhSource.kind = "translation"`); trang gắn thêm câu báo "dịch từ tiếng Việt".
 - Không có `sourceUrl`, `confidence`, `model`, chữ nguồn hay sha từng chuỗi trong output (giữ nguyên tắc DTO công khai không mang provenance, xem [unified-lookup.md](unified-lookup.md)).
+
+### File tên nhẹ `data/lookup-ja-names.json`
+
+```json
+{
+  "schemaVersion": 1,
+  "lookupGenerationId": "lookup:<64-hex>",
+  "prefixedTactics": [{"baseId": "tactic:…", "name": "転・刮骨療毒", "prefix": "転"}],
+  "entries": {"tactic:an-ui-quan-dan": {"name": "慰撫軍民", "nameStatus": "derived"}}
+}
+```
+
+- `lookupGenerationId`, `prefixedTactics`, tập ID và từng `name`/`nameStatus` giống hệt `lookup-ja.json` cùng lần dựng (`names_payload` trong builder chiếu từ tài liệu đầy đủ, không tính lại tên).
+- Trình duyệt kiểm bằng `verifyLookupJaNames(bytes, pin, {lookupGenerationId})` của `js/lookup-data.js`: bytes khớp pin `sha256:<hex>`, đúng shape, cùng thế hệ với lookup manifest. Build (`lookupJaPublicationSnapshot`) dừng nếu file tên lệch `lookup-ja.json`.
 
 ### Bảng khóa `texts` (`collect_texts` trong builder, khớp trường chữ Hán mà `/zh/` đang hiển thị)
 
