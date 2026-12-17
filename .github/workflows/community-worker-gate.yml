@@ -1,7 +1,7 @@
 # Gate của community-worker (Better Auth + D1): typecheck + vitest trên D1 giả chạy migration thật.
 # Production tắt kiểm schema lúc chạy của Better Auth (advanced.database.validateSchema: false), nên lệch
 # giữa migrations/ và schema Better Auth chỉ được bắt ở đây (test/auth-session.test.ts → explicitSchemaCheck).
-# Không deploy: Worker deploy tay bằng `pnpm run deploy` trong community-worker/.
+# Không deploy: deploy nằm ở community-worker-deploy.yml (hoặc tay bằng `pnpm run deploy` trong community-worker/).
 name: Community worker gate
 
 on:
