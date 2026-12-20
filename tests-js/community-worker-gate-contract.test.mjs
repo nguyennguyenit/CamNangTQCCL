@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
 const text = readFileSync(new URL("../.github/workflows/community-worker-gate.yml", import.meta.url), "utf8");
 
@@ -82,37 +84,65 @@ function pathIncluded(file, patterns) {
   return included;
 }
 
-/** File đại diện cho một mẫu dương, để so phủ giữa pull_request và push theo ngữ nghĩa glob. */
+/** File đại diện cho một mẫu, kể cả glob phủ định, để so phủ giữa pull_request và push. */
 function samplesOf(pattern) {
-  if (pattern.endsWith("/**")) {
-    const root = pattern.slice(0, -3);
+  const raw = pattern.startsWith("!") ? pattern.slice(1) : pattern;
+  if (raw.endsWith("/**")) {
+    const root = raw.slice(0, -3);
     return [`${root}/probe-file`, `${root}/nested/probe-file`];
   }
-  if (pattern.includes("*") || pattern.includes("?") || pattern.includes("+") || pattern.includes("[")) {
-    return [pattern.replaceAll("**", "probe").replaceAll("*", "probe")];
+  if (raw.includes("*") || raw.includes("?") || raw.includes("+") || raw.includes("[")) {
+    return [raw.replaceAll("**", "probe").replaceAll("*", "probe")];
   }
-  return [pattern];
+  return [raw];
+}
+
+const MANDATORY_INPUTS = [
+  "community-worker/src/index.ts",
+  "js/recruit-tracker-store.js",
+  "tsconfig.json",
+  "pnpm-lock.yaml",
+  ".node-version",
+];
+
+function trackedFiles() {
+  const root = fileURLToPath(new URL("..", import.meta.url));
+  return execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" }).split("\0").filter(Boolean);
+}
+
+/** File PR nhận mà push bỏ: file bắt buộc, file git đang theo dõi, mẫu PR, và đại diện từng glob phủ định của push. */
+function uncoveredPushInputs(pr, push, files = trackedFiles()) {
+  const candidates = new Set([...MANDATORY_INPUTS, ...files]);
+  for (const pattern of pr) {
+    for (const sample of samplesOf(pattern)) candidates.add(sample);
+  }
+  for (const pattern of push.filter((entry) => entry.startsWith("!"))) {
+    for (const sample of samplesOf(pattern)) candidates.add(sample);
+  }
+  return [...candidates].filter((file) => pathIncluded(file, pr) && !pathIncluded(file, push)).sort();
 }
 
 test("community-worker gate: push lên main theo dõi đủ mọi đầu vào mà pull_request theo dõi (#105)", () => {
   const pr = pathsOf(text, "pull_request");
   const push = pathsOf(text, "push");
-  for (const file of [
-    "community-worker/src/index.ts",
-    "js/recruit-tracker-store.js",
-    "tsconfig.json",
-    "pnpm-lock.yaml",
-    ".node-version",
-  ]) {
+  for (const file of MANDATORY_INPUTS) {
     assert.ok(pathIncluded(file, pr), `pull_request.paths không phủ ${file}`);
+    assert.ok(pathIncluded(file, push), `push.paths không phủ ${file}`);
   }
-  const uncovered = [];
-  for (const pattern of pr.filter((entry) => !entry.startsWith("!"))) {
-    for (const file of samplesOf(pattern)) {
-      if (pathIncluded(file, pr) && !pathIncluded(file, push)) uncovered.push(file);
-    }
-  }
-  assert.deepEqual(uncovered, [], "push.paths thiếu đầu vào có ở pull_request.paths");
+  assert.deepEqual(uncoveredPushInputs(pr, push), [], "push.paths thiếu đầu vào có ở pull_request.paths");
+});
+
+test("push phủ định subtree nguồn Worker thì coverage #105 phải đỏ (#210)", () => {
+  const mutant = text.replace(
+    '  push:\n    branches: [main]\n    paths:\n      - "community-worker/**"\n',
+    '  push:\n    branches: [main]\n    paths:\n      - "community-worker/**"\n      - "!community-worker/src/**"\n',
+  );
+  assert.notEqual(mutant, text, "không gắn được mutant !community-worker/src/** vào push.paths");
+  const uncovered = uncoveredPushInputs(pathsOf(mutant, "pull_request"), pathsOf(mutant, "push"));
+  assert.ok(
+    uncovered.includes("community-worker/src/index.ts"),
+    `coverage phải bắt community-worker/src/index.ts, nhận được: ${uncovered.join(", ")}`,
+  );
 });
 
 test("parser paths chỉ đọc block paths, bỏ list khác dưới on.<event> (#210)", () => {
