@@ -48,7 +48,7 @@ Phương pháp (`scripts/perf/reference-interactivity-baseline.mjs`):
   - Ô chọn mùa (chỉ /doi-chuan/): `select` không `disabled` và có option mùa ngoài "Tất cả".
   - `body[data-boot="ready"]`.
   - **Tương tác đủ** là mốc muộn nhất trong các mốc trên.
-- p95 tính theo nearest-rank. Với n = 15, p95 là giá trị lớn thứ hai.
+- p95 tính theo nearest-rank. Với n = 15, p95 là giá trị lớn nhất, vì ceil(0,95 × 15) = 15.
 
 ## Kết quả: Slow 4G + CPU 4×
 
