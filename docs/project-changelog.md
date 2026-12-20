@@ -1,5 +1,9 @@
 # Project Changelog
 
+## 2026-12-20 (MCP playbook research: requiredRules bản gọn, #121)
+
+- Changed: `tqccl_get_playbook` intent `research` không gửi `stage` trả `requiredRules` bản gọn (`ruleId`, `title`, `action`, `stage`, `conditionStatus`) thay vì explanation/sourceRefs đầy đủ. Payload research trên dữ liệu thật giảm mạnh dưới trần 40.000 ký tự; test headroom khôi phục 15%. Bản đầy đủ lấy bằng `stage` (required rules của giai đoạn đó) hoặc tham số `ruleIds` (`requiredRuleDetails`), hoặc CLI `search-rules`. Lookup/coexist không đổi. Schema output thêm `requiredRulesDetail` và `requiredRuleDetails`; client cần refresh `tools/list`.
+
 ## 2026-12-04 (Nhật ký quản trị: pageSize từ worker, #148)
 
 - Changed: `GET /api/admin/audit` trả `pageSize` (đúng `PAGE_SIZE` của `community-worker`). Khu Nhật ký hiện "mỗi lần tải N mục" theo field đó; worker cũ chưa trả field thì nhãn không kèm số. Không còn câu chép tay "20 mục" ở client. Deploy worker làm riêng.

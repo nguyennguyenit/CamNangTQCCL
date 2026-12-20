@@ -9,6 +9,7 @@ import {
   type KnowledgeSource,
   type PublicRule,
   type RequiredRule,
+  type RequiredRuleSummary,
   type Rule,
   type SearchRulesInput,
   type UnresolvedCondition,
@@ -103,6 +104,17 @@ export interface RequiredSelection {
 
 export function toRequiredRule(entry: RequiredSelection): RequiredRule {
   return { ...toPublicRule(entry.rule), conditionStatus: entry.conditionStatus };
+}
+
+export function toRequiredRuleSummary(rule: RequiredRule): RequiredRuleSummary {
+  return {
+    ruleId: rule.ruleId,
+    kind: rule.kind,
+    stage: rule.stage,
+    title: rule.title,
+    action: rule.action,
+    conditionStatus: rule.conditionStatus,
+  };
 }
 
 export interface RuleSelection {

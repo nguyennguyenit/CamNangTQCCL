@@ -286,6 +286,8 @@ export const PlaybookInputSchema = z.strictObject({
   stage: slugSchema.optional(),
   context: ContextSchema.optional(),
   expectedKnowledgeVersion: boundedString(128).optional(),
+  /** Lấy bản đầy đủ của một số required rule (playbook research không stage trả bản gọn). */
+  ruleIds: z.array(idSchema).max(MAX_RULE_IDS).optional(),
 });
 export type PlaybookInput = z.infer<typeof PlaybookInputSchema>;
 
@@ -351,6 +353,21 @@ export interface PublicRule {
 export interface RequiredRule extends PublicRule {
   conditionStatus: "met" | "unresolved";
 }
+
+/**
+ * Bản gọn của required rule: đủ để áp dụng (id, tóm tắt, hành động, stage, trạng thái điều kiện).
+ * explanation/sourceRefs/revision lấy qua `stage` hoặc `ruleIds`.
+ */
+export interface RequiredRuleSummary {
+  ruleId: string;
+  kind: Rule["kind"];
+  stage: string | null;
+  title: string;
+  action: RuleAction;
+  conditionStatus: "met" | "unresolved";
+}
+
+export type PlaybookRequiredRule = RequiredRule | RequiredRuleSummary;
 
 export interface UnresolvedCondition {
   ruleId: string;

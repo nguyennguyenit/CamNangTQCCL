@@ -59,13 +59,19 @@ dispatch instead of claiming a handoff.
   `tqccl_find_teams`, `tqccl_get_team`) or their CLI aliases. Label the result a
   project-runtime observation; it is never independent evidence for a mechanic or
   meta, which still needs the real sources of Step 5.
-- Version/rules via MCP: call `tqccl_get_playbook` at most once per topic, as the
-  first MCP call, to get versions, capabilities and the required rules. Over a
-  remote MCP it counts in the TQCCL MCP allowance below, not in the external-source
-  allowance. With a local repo prefer the CLI
-  (`cd mcp-worker && pnpm run cli playbook --input '<json>'`), which is local and
-  not counted. Required rules it returns still apply, including correction history,
-  even when no guidance matches the query.
+- Version/rules via MCP: call `tqccl_get_playbook` once per topic, as the
+  first MCP call, without `stage`, to get versions, capabilities and the required
+  rules. Research without `stage` returns compact required rules
+  (`requiredRulesDetail=summary`: `ruleId`, `title`, `action`, `stage`,
+  `conditionStatus`). Those compact rules still apply, including correction
+  history, even when no guidance matches the query. To read a rule's full
+  `explanation` and `sourceRefs`, call playbook again with `ruleIds` (at most 20)
+  or with `stage` for that stage's full required rules. Over a remote MCP every
+  playbook call counts in the TQCCL MCP allowance below, not in the
+  external-source allowance. With a local repo prefer the CLI
+  (`cd mcp-worker && pnpm run cli playbook --input '<json>'`, and
+  `pnpm run cli search-rules --input '{"workflow":"research","query":"","ruleIds":["…"]}'`
+  for full rule text), which is local and not counted.
 
 ### 3. Plan sources from project authority
 
@@ -88,7 +94,7 @@ One ledger per locked topic, with two counters (`shared-research-budget`):
 | Allowance | Default limit | What counts |
 | --- | --- | --- |
 | External sources | 5 | search, page open, raw request, API or orchestrator call; child-agent research and every external call made by that child; image, video, browser, transcript, or media retrieval; an authorized external handoff or dispatch; any MCP or API that is not TQCCL |
-| TQCCL MCP | 5 | every executed call to a remote TQCCL MCP endpoint, retries included: `tqccl_get_playbook` at most 1, all other TQCCL tools at most 4 |
+| TQCCL MCP | 5 | every executed call to a remote TQCCL MCP endpoint, retries included: `tqccl_get_playbook` overview (no `stage`/`ruleIds`) at most 1; a later playbook call with `ruleIds` or `stage` to read full rule text counts as another MCP call; all other TQCCL tools share the remaining allowance |
 
 A lower limit given by the user wins for the scope the user names. Only an explicit
 user instruction may raise a limit. Local CLI, local file reads, local search,

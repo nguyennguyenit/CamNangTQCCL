@@ -4,7 +4,7 @@
 
 `mcp-worker/` cung cấp dịch vụ nghiên cứu TQCCL chỉ đọc qua JSON CLI, MCP stdio và MCP Streamable HTTP. Cả ba dùng chung bảy tool (bề mặt P*; tám tên cũ đã bị xoá, không alias — consumer phải reconnect và refresh `tools/list`):
 
-- `tqccl_get_playbook` — version, capabilities, mùa nguồn, luật bắt buộc và tool kế tiếp.
+- `tqccl_get_playbook` — version, capabilities, mùa nguồn, luật bắt buộc và tool kế tiếp. Intent `research` không gửi `stage` trả `requiredRules` bản gọn (`ruleId`, `title`, `action`, `stage`, `conditionStatus`) và `requiredRulesDetail=summary`; bản đầy đủ (`explanation`, `sourceRefs`, `revision`) lấy bằng `stage` hoặc `ruleIds` (kết quả nằm ở `requiredRuleDetails`). Lookup/coexist và research có `stage` vẫn trả required rules đầy đủ.
 - `tqccl_search` — tìm tướng, chiến pháp, trang bị, quân sư, cải tạo, công trình, binh thư, đội (có `pagePath` vi/zh: trang riêng `/tra-cuu/<nhóm>/<slug>/`, riêng `equipment-special:*` chưa có trang nên giữ `/tra-cuu/trang-bi/?id=…`; slug đọc từ `pipeline/lookup-route-handles.json` lúc build).
 - `tqccl_get_entity` — hồ sơ như trang Tra cứu; specials/options/levels/revisions phân trang bằng `section`/cursor.
 - `tqccl_find_teams` — duyệt/đối chiếu đội tham khảo theo `collection` ∈ recommended, other, khaihoang, engine. `other` trả đúng tập phương án Đội khác của website (admitted + đủ dữ liệu), mỗi phương án một mục với ref `other:<legacyTeamId>`, trang riêng và `teamGroupId`/`optionCount` của team (bộ 3 tướng + binh chủng); parity với danh sách web ghim ở `mcp-worker/test/research/doi-khac-web-parity.test.ts`.
@@ -14,7 +14,7 @@
 
 Ô chiến pháp của `tqccl_find_teams`/`tqccl_get_team`: khi có `tacticId`, `tactics[].vi` (và `alternatives[].vi`) luôn là tên trong game của catalog (`viet` trong `data/tactics.json`, cùng tên với Tra cứu và `tqccl_recommend_teams`); Hán-Việt nằm ở trường `hanViet` riêng, chỉ có khi khác `vi`. Ô chưa khớp được `tacticId` giữ tên nguồn. Client khớp kho theo `tacticId`/`heroId`, không theo tên.
 
-CLI thêm lệnh `search-rules` (chỉ CLI, không phải MCP tool) gọi lõi knowledge.
+CLI thêm lệnh `search-rules` (chỉ CLI, không phải MCP tool) gọi lõi knowledge. Với repo local, `search-rules` kèm `ruleIds` là đường lấy bản đầy đủ của required rule research mà không tốn hạn mức MCP.
 
 Catalog/reference/recommend cần snapshot manifest v3; v1/v2 trả `CAPABILITY_UNAVAILABLE` (riêng `collection:"engine"` vẫn đọc được). `locale` (`vi`|`zh`) chỉ đổi tên hiển thị và `pagePath`. `expectedWorkflowVersion` tùy chọn ở tool đọc, bắt buộc khi có `cursor`/`confirmationBinding`; cursor gắn tool, bộ lọc chuẩn hoá, locale và `workflowVersion`. Mỗi kết quả dưới 40.000 ký tự và 42 KiB; `content[0].text` là JSON tương đương `structuredContent` nên phản hồi mang hai bản, vừa trần `TQCCL_MCP_MAX_RESULT_BYTES` 98304. `tools/list` công bố output schema gọn (bỏ mô tả field lồng, error envelope phẳng dùng chung), có test ghim dưới 90 KiB.
 

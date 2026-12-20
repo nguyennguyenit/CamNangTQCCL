@@ -24,7 +24,7 @@ MCP xuất đúng bảy tên đã có prefix (bề mặt P*; tám tên cũ đã 
 
 | Công cụ | Vai trò trong consumer flow |
 |---|---|
-| `tqccl_get_playbook` | Lấy `workflowVersion`, `knowledgeVersion`, capability, mùa nguồn, luật bắt buộc và tool kế tiếp trước một luồng mới. |
+| `tqccl_get_playbook` | Lấy `workflowVersion`, `knowledgeVersion`, capability, mùa nguồn, luật bắt buộc và tool kế tiếp trước một luồng mới. Research không `stage`: `requiredRules` bản gọn; gửi `ruleIds` hoặc `stage` để lấy giải thích đầy đủ. |
 | `tqccl_search` | Tìm entity (tướng, chiến pháp, trang bị, quân sư, cải tạo, công trình, binh thư, đội), có phân trang và `pagePath` vi/zh. |
 | `tqccl_get_entity` | Hồ sơ entity như trang Tra cứu; phần dài phân trang bằng `section`/cursor. |
 | `tqccl_find_teams` | Duyệt/đối chiếu đội tham khảo theo `collection`. |

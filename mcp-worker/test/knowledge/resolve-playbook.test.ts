@@ -47,10 +47,25 @@ describe("resolvePlaybookKnowledge", () => {
   it("stage narrows rules; all-stages call is a superset", () => {
     const all = resolvePlaybookKnowledge({ intent: "research" });
     const stage = resolvePlaybookKnowledge({ intent: "research", stage: "scope-lock" });
+    expect(all.requiredRulesDetail).toBe("summary");
+    expect(stage.requiredRulesDetail).toBe("full");
     expect(ids(stage.requiredRules).every((id) => ids(all.requiredRules).includes(id))).toBe(true);
     expect(stage.requiredRules.length).toBeLessThan(all.requiredRules.length);
     expect(ids(stage.requiredRules)).toContain("research-topic-lock");
     expect(ids(stage.requiredRules)).not.toContain("research-write-report");
+    expect(all.requiredRules.every((rule) => !("explanation" in rule))).toBe(true);
+    expect(stage.requiredRules.every((rule) => "explanation" in rule)).toBe(true);
+  });
+
+  it("ruleIds returns full required-rule details without expanding the compact list", () => {
+    const compact = resolvePlaybookKnowledge({ intent: "research" });
+    const ruleId = compact.requiredRules[0]!.ruleId;
+    const detailed = resolvePlaybookKnowledge({ intent: "research", ruleIds: [ruleId] });
+    expect(detailed.requiredRulesDetail).toBe("summary");
+    expect(detailed.requiredRuleDetails).toHaveLength(1);
+    expect(detailed.requiredRuleDetails[0]?.ruleId).toBe(ruleId);
+    expect(detailed.requiredRuleDetails[0]?.explanation.length).toBeGreaterThan(0);
+    expect(detailed.requiredRules.every((rule) => !("explanation" in rule))).toBe(true);
   });
 
   it("research playbook always carries correction-history without any query", () => {
@@ -104,13 +119,19 @@ describe("resolvePlaybookKnowledge", () => {
 
   it("required rules that no longer fit beside the reserved payload overflow with a scoped error", () => {
     try {
-      resolvePlaybookKnowledge({ intent: "research" }, { reservedChars: 20_000 });
+      resolvePlaybookKnowledge({ intent: "research" }, { reservedChars: 36_000 });
       expect.unreachable();
     } catch (error) {
       expect(error).toBeInstanceOf(KnowledgeError);
       expect((error as KnowledgeError).code).toBe("RULE_SCOPE_INVALID");
       expect((error as KnowledgeError).details["reason"]).toBe("required-overflow");
     }
+  });
+
+  it("compact research required rules still fit beside a reserved payload that overflowed the full list", () => {
+    const compact = resolvePlaybookKnowledge({ intent: "research" }, { reservedChars: 20_000 });
+    expect(compact.requiredRulesDetail).toBe("summary");
+    expect(compact.requiredRules.length).toBeGreaterThan(0);
   });
 
   it("matching expectedKnowledgeVersion succeeds", () => {

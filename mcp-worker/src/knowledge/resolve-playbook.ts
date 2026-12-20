@@ -8,11 +8,13 @@ import {
   selectRules,
   toPublicRule,
   toRequiredRule,
+  toRequiredRuleSummary,
 } from "./search-rules.js";
 import {
   KnowledgeError,
   PlaybookInputSchema,
   type KnowledgeSource,
+  type PlaybookRequiredRule,
   type PublicRule,
   type RequiredRule,
   type UnresolvedCondition,
@@ -25,8 +27,15 @@ export interface PlaybookKnowledge {
   intent: WorkflowId;
   stage: string | null;
   workflow: Pick<WorkflowCard, "id" | "title" | "summary" | "stages" | "handoffs">;
-  /** Mọi invariant active khớp workflow/stage/scope; không bao giờ bị cắt. */
-  requiredRules: RequiredRule[];
+  /**
+   * Mọi invariant active khớp workflow/stage/scope; không bao giờ bị cắt.
+   * Research không stage: bản gọn (`RequiredRuleSummary`). Có stage, hoặc lookup/coexist: bản đầy đủ.
+   */
+  requiredRules: PlaybookRequiredRule[];
+  /** `summary` khi research không stage; `full` khi đã hẹp theo stage hoặc workflow khác. */
+  requiredRulesDetail: "summary" | "full";
+  /** Bản đầy đủ của `ruleIds` yêu cầu; rỗng khi không gửi `ruleIds`. */
+  requiredRuleDetails: RequiredRule[];
   /** Toàn bộ guidance của workflow/stage; chỉ cắt đuôi khi vượt ngưỡng kích thước. */
   guidance: PublicRule[];
   guidanceCount: number;
@@ -52,6 +61,27 @@ export interface ResolvePlaybookOptions {
 
 /** Đệm cho knowledgeVersion/intent/stage và các trường guidance* (tên field, số đếm) trong output. */
 const GUIDANCE_FIELDS_OVERHEAD = 400;
+
+function resolveRequiredRuleDetails(
+  required: RequiredRule[],
+  ruleIds: string[] | undefined,
+  intent: WorkflowId,
+): RequiredRule[] {
+  if (ruleIds === undefined || ruleIds.length === 0) return [];
+  const byId = new Map(required.map((rule) => [rule.ruleId, rule]));
+  const details: RequiredRule[] = [];
+  for (const ruleId of [...new Set(ruleIds)]) {
+    const rule = byId.get(ruleId);
+    if (rule === undefined) {
+      throw new KnowledgeError("RULE_SCOPE_INVALID", `Rule "${ruleId}" không thuộc required rules của playbook "${intent}".`, {
+        ruleId,
+        intent,
+      });
+    }
+    details.push(rule);
+  }
+  return details;
+}
 
 /**
  * Playbook thuần từ dataset knowledge. Chọn mùa và readiness do tầng tool (snapshot) bổ sung.
@@ -81,7 +111,12 @@ export function resolvePlaybookKnowledge(
   }
 
   const selection = selectRules(knowledge.bundle, request.intent, stage, request.context ?? {});
-  const requiredRules = selection.required.map(toRequiredRule);
+  const fullRequiredRules = selection.required.map(toRequiredRule);
+  // Research không stage gom invariant của mọi giai đoạn: bản đầy đủ (~25k) đẩy playbook sát trần 40k.
+  const requiredRulesDetail = request.intent === "research" && stage === null ? "summary" : "full";
+  const requiredRules: PlaybookRequiredRule[] =
+    requiredRulesDetail === "summary" ? fullRequiredRules.map(toRequiredRuleSummary) : fullRequiredRules;
+  const requiredRuleDetails = resolveRequiredRuleDetails(fullRequiredRules, request.ruleIds, request.intent);
   const workflow = {
     id: card.id,
     title: card.title,
@@ -95,6 +130,8 @@ export function resolvePlaybookKnowledge(
     byteLength({
       workflow,
       requiredRules,
+      requiredRulesDetail,
+      requiredRuleDetails,
       unresolvedConditions: selection.unresolved,
       nextTools,
       outputChecklist: card.outputChecklist,
@@ -117,6 +154,8 @@ export function resolvePlaybookKnowledge(
     stage,
     workflow,
     requiredRules,
+    requiredRulesDetail,
+    requiredRuleDetails,
     guidance: kept,
     guidanceCount: kept.length,
     guidanceBytes: bytes,
