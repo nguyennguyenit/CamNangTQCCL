@@ -2,9 +2,9 @@
 
 ## 2026-12-15 (CI: workflow deploy community-worker)
 
-- Added: `.github/workflows/community-worker-deploy.yml` deploy Worker `tqccl-community` từ tip `main` khi push chạm `community-worker/`, `shared/`, `worker/src/`, hoặc chạy tay. Thứ tự `typecheck` + `test` → kiểm migration D1 production (`wrangler d1 migrations list --remote`) → `wrangler deploy`; còn migration chưa áp dụng thì dừng, không tự áp. Cần secret `CLOUDFLARE_WORKERS_API_TOKEN` (Workers Scripts Edit + D1 Read).
-- Tests: `tests-js/community-worker-deploy-contract.test.mjs` giữ thứ tự bước, cấm `continue-on-error`/`|| true` và bước tự áp migration.
-- Docs: `docs/community-worker.md` mục "Deploy Worker"; thay đổi cần thứ tự migration → Worker → Pages vẫn deploy tay trước khi merge.
+- Added: `.github/workflows/community-worker-deploy.yml` deploy Worker `tqccl-community` từ tip `main` khi push chạm `community-worker/`, `shared/`, `worker/src/`, hoặc chạy tay. Thứ tự `typecheck` + `test` → so migration D1 production với `community-worker/migrations/` → `wrangler deploy`. Việc so dùng `scripts/check-d1-migrations.mjs` trên kết quả chỉ đọc `SELECT name FROM d1_migrations` (`wrangler d1 migrations list` có chạy `CREATE TABLE` nên không dùng). Dừng, không deploy, khi còn migration chưa áp, khi production đã áp migration mà `main` chưa có, hoặc khi không đọc được; không bao giờ tự áp migration. Token chỉ ở bước kiểm token, kiểm migration và deploy. Repository variable `COMMUNITY_WORKER_AUTODEPLOY=off` tắt tự deploy khi push (chạy tay vẫn được). Cần secret `CLOUDFLARE_WORKERS_API_TOKEN` (Workers Scripts Edit + D1 Read).
+- Tests: `tests-js/community-worker-deploy-contract.test.mjs` giữ thứ tự bước, cấm `continue-on-error`/`|| true`, bước tự áp migration và `migrations list`, giữ token ngoài env cấp job, giữ công tắc tắt tự deploy. `tests-js/check-d1-migrations.test.mjs` thử các trường hợp khớp, còn migration chưa áp, production đi trước `main`, và JSON hỏng.
+- Docs: `docs/community-worker.md` mục "Deploy Worker", có trình tự cho thay đổi cần thứ tự: tắt tự deploy, rồi migration cộng thêm (migrate → Worker → merge), migration phá bỏ (Worker → kiểm `tqccl.com` → migrate → merge) hoặc chỉ Worker (Worker → merge), xong bật lại và chạy tay workflow một lần.
 
 ## 2026-12-04 (Nhật ký quản trị: pageSize từ worker, #148)
 

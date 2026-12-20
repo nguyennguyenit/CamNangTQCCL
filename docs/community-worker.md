@@ -139,21 +139,55 @@ Bản ghi cũ `ai:providers` (danh sách provider có `modelId`) đã được c
 
 ## Deploy Worker
 
-Workflow [`community-worker-deploy.yml`](../.github/workflows/community-worker-deploy.yml) deploy Worker từ tip `main`:
-tự chạy khi push `main` chạm `community-worker/`, `shared/` hoặc `worker/src/`, hoặc chạy tay (Actions › Community
-worker deploy › Run workflow). Các bước: `typecheck` + `test` → `wrangler d1 migrations list tqccl-community --remote`
-→ `wrangler deploy`. Còn migration chưa áp dụng trên D1 production thì workflow **dừng, không deploy và không tự áp
-migration**; áp tay bằng `pnpm run db:migrate:remote` trong `community-worker/` rồi chạy lại workflow. Test
-`tests-js/community-worker-deploy-contract.test.mjs` giữ thứ tự này và cấm bước tự áp migration.
+Workflow [`community-worker-deploy.yml`](../.github/workflows/community-worker-deploy.yml) deploy Worker từ tip `main`.
+Nó tự chạy khi push `main` chạm `community-worker/`, `shared/` hoặc `worker/src/`, và chạy tay được (Actions › Community
+worker deploy › Run workflow). Các bước:
 
-Secret GitHub `CLOUDFLARE_WORKERS_API_TOKEN`: API token Cloudflare trên account `e2ab96bb7fa53e5ad848286816d344a5`,
-quyền **Account › Workers Scripts › Edit** và **Account › D1 › Read**. Thiếu secret thì workflow báo lỗi ở bước đầu.
+1. `typecheck` + `test`.
+2. Đọc migration đã áp trên D1 production (`wrangler d1 execute tqccl-community --remote --json --command "SELECT name
+   FROM d1_migrations ORDER BY id"`, chỉ đọc). [`scripts/check-d1-migrations.mjs`](../scripts/check-d1-migrations.mjs)
+   so danh sách này với `community-worker/migrations/*.sql`.
+3. `wrangler deploy`.
 
-Cùng một lần push, `pages-deploy.yml` và workflow này chạy song song, nên **không bảo đảm Worker lên trước Pages**.
-Thay đổi cần đúng thứ tự migration → Worker → Pages (client mới gọi route/field mà Worker cũ chưa có và hỏng khi
-thiếu, hoặc có migration) vẫn làm theo [Triển khai và rollback](#triển-khai-và-rollback): áp migration và deploy
-Worker tay trước, rồi mới merge vào `main`. Deploy tay vẫn dùng `pnpm run deploy` trong `community-worker/` (đăng nhập
-bằng `pnpm exec wrangler login`).
+Bước 2 **dừng, không deploy** khi:
+
+- D1 production còn migration chưa áp. Worker mới có thể cần schema mới.
+- D1 production đã áp migration mà `main` chưa có, nghĩa là đang giữa một quy trình migration làm tay từ branch. Deploy
+  Worker của `main` lúc này đưa Worker cũ lên schema mới; với migration phá bỏ như `0012` thì lỗi 500.
+- Không đọc được `d1_migrations`, ví dụ do thiếu quyền.
+
+Workflow **không bao giờ tự áp migration**. Test [`community-worker-deploy-contract.test.mjs`](../tests-js/community-worker-deploy-contract.test.mjs)
+giữ thứ tự các bước, cấm bước tự áp migration, cấm `wrangler d1 migrations list` (lệnh này chạy `CREATE TABLE IF NOT
+EXISTS d1_migrations` trước khi đọc) và giữ token chỉ ở bước cần.
+
+Secret GitHub `CLOUDFLARE_WORKERS_API_TOKEN`: API token Cloudflare trên account `e2ab96bb7fa53e5ad848286816d344a5`, quyền
+**Account › Workers Scripts › Edit** và **Account › D1 › Read**. Chỉ bước kiểm token, bước kiểm migration và bước
+deploy nhận token; bước cài và test không nhận. Thiếu secret thì workflow báo lỗi ở bước đầu. Bước 2 báo lỗi quyền thì
+nâng D1 lên Edit; đến lúc đó workflow vẫn dừng, không deploy.
+
+### Thay đổi cần thứ tự
+
+Cùng một lần push, `pages-deploy.yml` và workflow này chạy song song, nên **không bảo đảm Worker lên trước Pages**. Khi
+thay đổi có migration, hoặc client mới gọi route/field mà Worker cũ chưa có, làm tay theo mục "Triển khai và rollback"
+của tính năng đó, theo trình tự sau:
+
+1. Tắt tự deploy: đặt repository variable `COMMUNITY_WORKER_AUTODEPLOY=off` (Settings › Secrets and variables ›
+   Actions › Variables). Từ đây push `main` không deploy Worker nữa, nên một PR khác merge vào giữa chừng không đưa
+   Worker cũ đè lên Worker mới vừa deploy tay. Chạy tay workflow vẫn được.
+2. Làm theo thứ tự của loại thay đổi:
+   - Migration **cộng thêm** (thêm bảng/cột, Worker cũ vẫn chạy được, như `0008`, `0014`, `0015`): `pnpm run
+     db:migrate:remote` → `pnpm run deploy` từ branch → merge vào `main`.
+   - Migration **phá bỏ** (gỡ cột Worker cũ còn đọc, như `0012`): `pnpm run deploy` từ branch → kiểm đường thật qua
+     `tqccl.com` → `pnpm run db:migrate:remote` → merge vào `main`. Xem [Đội cộng đồng › Triển khai và
+     rollback](#triển-khai-và-rollback-1).
+   - Không có migration nhưng client mới cần Worker mới: `pnpm run deploy` từ branch → merge vào `main`.
+3. Sau khi merge: xoá variable, hoặc đặt giá trị khác `off`. Chạy tay workflow một lần để Worker khớp đúng tip
+   `main`.
+
+Rollback cũng tắt tự deploy trước: push revert lên `main` sẽ kích hoạt workflow. Nếu revert gỡ file migration mà D1 đã
+áp, bước 2 dừng; nếu không gỡ, workflow deploy Worker cũ mà không đợi các bước rollback khác.
+
+Deploy tay chạy `pnpm run deploy` trong `community-worker/`, đăng nhập bằng `pnpm exec wrangler login`.
 
 ## Dev cục bộ
 

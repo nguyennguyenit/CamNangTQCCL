@@ -1,11 +1,13 @@
 # Deploy community-worker (Worker `tqccl-community`) lên Cloudflare.
 # Kích hoạt: push lên main chạm mã mà Worker đóng gói (community-worker/, shared/, worker/src/), hoặc chạy tay
 # (workflow_dispatch). Luôn build tip của main.
-# Thứ tự: typecheck + test → kiểm migration D1 → deploy. Còn migration chưa áp dụng trên D1 production thì DỪNG,
-# không deploy và không tự áp migration: đổi schema production là bước làm tay (`pnpm run db:migrate:remote`
-# trong community-worker/), sau đó chạy lại workflow này.
+# Thứ tự: typecheck + test → so migration D1 production với community-worker/migrations/ → deploy.
+# DỪNG, không deploy, khi D1 production còn migration chưa áp dụng HOẶC đã áp dụng migration mà main chưa có
+# (đang giữa quy trình migration làm tay). Workflow không bao giờ tự áp migration; xem "Deploy Worker" trong
+# docs/community-worker.md.
+# Tắt tự deploy khi push (giữ chạy tay): repository variable COMMUNITY_WORKER_AUTODEPLOY=off.
 # Secret bắt buộc: CLOUDFLARE_WORKERS_API_TOKEN (API token Cloudflare, account e2ab96bb7fa53e5ad848286816d344a5,
-# quyền Account › Workers Scripts › Edit và Account › D1 › Read).
+# quyền Account › Workers Scripts › Edit và Account › D1 › Read). Chỉ bước kiểm migration và bước deploy nhận token.
 name: Community worker deploy
 
 on:
@@ -28,17 +30,21 @@ concurrency:
 
 jobs:
   deploy:
+    # Công tắc: đặt COMMUNITY_WORKER_AUTODEPLOY=off trong lúc làm migration/deploy tay, để push khác lên main
+    # không deploy đè Worker cũ. Chạy tay (workflow_dispatch) vẫn chạy, và vẫn qua bước kiểm migration.
+    if: github.event_name == 'workflow_dispatch' || vars.COMMUNITY_WORKER_AUTODEPLOY != 'off'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       CLOUDFLARE_ACCOUNT_ID: e2ab96bb7fa53e5ad848286816d344a5
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_WORKERS_API_TOKEN }}
     defaults:
       run:
         working-directory: community-worker
     steps:
       - name: Require Cloudflare token
         working-directory: .
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_WORKERS_API_TOKEN }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
             echo "::error::Thiếu secret CLOUDFLARE_WORKERS_API_TOKEN (Settings › Secrets and variables › Actions)."
@@ -61,20 +67,20 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run typecheck
       - run: pnpm test
-      - name: Check pending D1 migrations
+      # Chỉ đọc: `wrangler d1 migrations list` tạo bảng d1_migrations nếu chưa có (một lệnh ghi), nên không dùng.
+      - name: Check D1 migrations
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_WORKERS_API_TOKEN }}
         run: |
-          set -o pipefail
-          pnpm exec wrangler d1 migrations list tqccl-community --remote 2>&1 | tee "$RUNNER_TEMP/migrations.txt"
-          if ! grep -q "No migrations to apply" "$RUNNER_TEMP/migrations.txt"; then
-            {
-              echo "### Dừng deploy: D1 production còn migration chưa áp dụng"
-              echo '```'
-              cat "$RUNNER_TEMP/migrations.txt"
-              echo '```'
-              echo "Áp migration bằng tay (\`pnpm run db:migrate:remote\` trong community-worker/) rồi chạy lại workflow."
-            } >> "$GITHUB_STEP_SUMMARY"
-            echo "::error::D1 production còn migration chưa áp dụng; không deploy."
+          applied="$RUNNER_TEMP/d1-migrations.json"
+          if ! pnpm exec wrangler d1 execute tqccl-community --remote --json \
+            --command "SELECT name FROM d1_migrations ORDER BY id" > "$applied"; then
+            cat "$applied"
+            echo "::error::Không đọc được d1_migrations trên D1 production (quyền token?); không deploy."
             exit 1
           fi
+          node ../scripts/check-d1-migrations.mjs --migrations-dir migrations --applied-json "$applied"
       - name: Deploy Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_WORKERS_API_TOKEN }}
         run: pnpm exec wrangler deploy --message "main $(git rev-parse --short HEAD)"
