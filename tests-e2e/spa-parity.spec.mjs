@@ -273,6 +273,10 @@ test("section links navigate across pages and browser history", async ({ page })
   for (const name of sections) {
     if (name === "khaihoang") continue;
     await clickSectionLink(page, name);
+    // Bấm link là điều hướng tài liệu mới; `toHaveURL` qua ngay lúc commit, khi module script và font còn đang về (mỗi
+    // request đi vòng qua `context.route` ở beforeEach). Chờ `load` theo hạn điều hướng như `page.goto` của `gotoBooted`, để
+    // hạn 5 s của `waitForBoot` chỉ tính phần boot của app.js chứ không gánh cả lần tải trang khi máy bận.
+    await page.waitForURL(sectionPaths[name]);
     await expect(page).toHaveURL(sectionPaths[name]);
     await waitForBoot(page);
     await expectActiveSection(page, name);
