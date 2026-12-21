@@ -1,7 +1,7 @@
 // Tệp được sinh bởi scripts/generate-knowledge-bundle.ts từ agent-knowledge/. Không sửa thủ công.
 import type { KnowledgeBundle } from "../knowledge/rule-contracts.js";
 
-export const KNOWLEDGE_VERSION = "knowledge:sha256b64:rHV7iE4EYWwHFSdY1ZUhszIdB0hIkh90Brz5OKZsTYs" as const;
+export const KNOWLEDGE_VERSION = "knowledge:sha256b64:CudjTJLqbU0pdCC0W7LVV4EV5l7sknpULK9E7vatOXU" as const;
 export const KNOWLEDGE_BUNDLE: KnowledgeBundle = {
   "schemaVersion": 1,
   "manifest": {
@@ -276,7 +276,7 @@ export const KNOWLEDGE_BUNDLE: KnowledgeBundle = {
           {
             "stage": "scope-lock",
             "tool": "tqccl_get_playbook",
-            "purpose": "Lấy rules (tối đa 1 lần/topic, tính vào hạn mức)."
+            "purpose": "Lấy rules overview (tối đa 1 lần/topic). Research không stage trả bản gọn; chi tiết qua ruleIds/stage."
           },
           {
             "stage": "project-context",
@@ -2227,7 +2227,7 @@ export const KNOWLEDGE_BUNDLE: KnowledgeBundle = {
     },
     {
       "id": "research-playbook-once-per-topic",
-      "revision": 2,
+      "revision": 3,
       "kind": "invariant",
       "status": "active",
       "workflows": [
@@ -2240,11 +2240,12 @@ export const KNOWLEDGE_BUNDLE: KnowledgeBundle = {
         "type": "disallow-claim",
         "claim": "playbook-called-repeatedly"
       },
-      "title": "Playbook tối đa một lần mỗi topic",
-      "terms": "playbook get_playbook một lần external calls CLI local",
-      "explanation": "Gọi tqccl_get_playbook tối đa 1 lần mỗi topic; qua MCP remote tính vào hạn mức MCP TQCCL. Repo local ưu tiên CLI (không tốn ledger).",
+      "title": "Playbook overview tối đa một lần mỗi topic",
+      "terms": "playbook get_playbook một lần external calls CLI local ruleIds stage compact",
+      "explanation": "Gọi tqccl_get_playbook overview (không stage, không ruleIds) tối đa 1 lần mỗi topic. Research không stage trả required rules bản gọn; bản gọn vẫn áp dụng. Khi cần explanation đầy đủ: CLI search-rules với ruleIds, hoặc playbook với ruleIds/stage (mỗi lần gọi thêm tính vào hạn mức MCP TQCCL). Repo local ưu tiên CLI (không tốn ledger).",
       "sourceRefs": [
-        "plans/260927-1727-mcp-skill-redesign/phase-02-skills.md"
+        "plans/260927-1727-mcp-skill-redesign/phase-02-skills.md",
+        ".agents/skills/tqccl-research/SKILL.md"
       ],
       "origin": "design-proposal",
       "validFrom": "2026-10-09",
@@ -2558,7 +2559,7 @@ export const KNOWLEDGE_BUNDLE: KnowledgeBundle = {
     },
     {
       "id": "shared-research-budget",
-      "revision": 2,
+      "revision": 3,
       "kind": "invariant",
       "status": "active",
       "workflows": [
@@ -2573,7 +2574,7 @@ export const KNOWLEDGE_BUNDLE: KnowledgeBundle = {
       },
       "title": "Một ledger, hai hạn mức mỗi chủ đề",
       "terms": "budget hạn mức external calls nguồn ngoài MCP TQCCL năm lần playbook",
-      "explanation": "Mỗi topic một ledger, hai hạn mức mặc định: nguồn ngoài ≤5; MCP TQCCL remote ≤5 (playbook ≤1, tool khác ≤4, kể cả retry). Hạn thấp hơn của user thắng trong phạm vi user nêu; chỉ chỉ dẫn rõ ràng của user mới nâng hạn.",
+      "explanation": "Mỗi topic một ledger, hai hạn mức mặc định: nguồn ngoài ≤5; MCP TQCCL remote ≤5 (playbook overview ≤1; playbook với ruleIds/stage để lấy bản đầy đủ tính thêm; tool khác dùng phần còn lại; kể cả retry). Hạn thấp hơn của user thắng trong phạm vi user nêu; chỉ chỉ dẫn rõ ràng của user mới nâng hạn.",
       "sourceRefs": [
         ".agents/skills/tqccl-research/SKILL.md"
       ],

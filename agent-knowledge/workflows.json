@@ -247,7 +247,7 @@
         {
           "stage": "scope-lock",
           "tool": "tqccl_get_playbook",
-          "purpose": "Lấy rules (tối đa 1 lần/topic, tính vào hạn mức)."
+          "purpose": "Lấy rules overview (tối đa 1 lần/topic). Research không stage trả bản gọn; chi tiết qua ruleIds/stage."
         },
         {
           "stage": "project-context",
