@@ -115,7 +115,8 @@
       "split": "dev",
       "prompt": "Nghiên cứu qua remote MCP",
       "expect": [
-        "tqccl_get_playbook at most once per topic",
+        "tqccl_get_playbook overview at most once per topic",
+        "compact required rules on research playbook without stage; full rule text via ruleIds, stage, or local search-rules",
         "counted in the TQCCL MCP allowance (limit 5), not in the external-source allowance",
         "local CLI not counted"
       ],

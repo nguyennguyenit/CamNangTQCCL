@@ -1,0 +1,26 @@
+name: Đề xuất
+description: Tính năng mới, cải tiến hiệu năng hoặc trải nghiệm.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: bang-chung
+    attributes:
+      label: Bằng chứng
+      description: Vấn đề hiện tại, số đo, ai gặp và gặp ở đâu.
+    validations:
+      required: true
+  - type: textarea
+    id: tieu-chi-xong
+    attributes:
+      label: Tiêu chí xong
+      description: Kết quả mong muốn và cách kiểm.
+    validations:
+      required: true
+  - type: textarea
+    id: can-anh-quyet
+    attributes:
+      label: Cần anh quyết gì
+      description: Hướng làm, phạm vi, đánh đổi. Ghi "không" nếu agent tự làm trọn được.
+      value: không
+    validations:
+      required: true

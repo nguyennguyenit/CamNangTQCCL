@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { buildSeasonCandidates } from '../js/roster-season-candidates.js';
 import { DONATE_LINKS, activeDonateLinks, donateLinkAttributes } from '../src/lib/donate-links.ts';
 import { DONATE_LINK_FIXTURE } from './fixtures/donate-links-fixture.mjs';
+import { renderDonateLinksAstro } from './helpers/render-donate-links.mjs';
 
 /**
  * Sự kiện GA4 tùy chỉnh (js/analytics.js `track`): feedback/donate mở hộp thoại, Tra cứu (search có debounce, chọn hồ sơ),
@@ -172,6 +173,29 @@ test('link ủng hộ giả trong hộp thoại thật: rel, tab mới, thứ t�
     expect((await eventsNamed(page, 'feedback')).at(-1)).toEqual({ name: 'feedback', params: { action: 'donate_link', method: link.id } });
   }
   await expectNoPii(page);
+});
+
+test('DonateLinks.astro render fixture: spread thuộc tính và thứ tự Ko-fi rồi Zypage (#214)', async ({ page }) => {
+  // Giữ nhánh fixture DOM ở test trên. Test này render component Astro thật với cùng fixture, để bắt regression
+  // nếu DonateLinks ngừng spread donateLinkAttributes hoặc đảo thứ tự map.
+  const links = activeDonateLinks(DONATE_LINK_FIXTURE);
+  expect(links.map((link) => link.id)).toEqual(['kofi', 'zypage']);
+  const html = await renderDonateLinksAstro({
+    locale: 'vi',
+    newTabLabel: '(mở tab mới)',
+    links: DONATE_LINK_FIXTURE,
+  });
+  await page.setContent(`<!doctype html><html><body>${html}</body></html>`);
+  const anchors = page.locator('.donate-dialog-links a[data-donate-link]');
+  await expect(anchors).toHaveCount(links.length);
+  for (const [index, link] of links.entries()) {
+    const anchor = anchors.nth(index);
+    await expect(anchor).toHaveAttribute('data-donate-link', link.id);
+    await expect(anchor).toHaveAttribute('target', '_blank');
+    await expect(anchor).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(await anchor.evaluate((node) => node.href)).toBe(link.href);
+    await expect(anchor.locator('.donate-dialog-link-name')).toHaveText(link.name);
+  }
 });
 
 test('Tra cứu: search chỉ báo một lần sau khi ngừng gõ, select_content khi mở hồ sơ', async ({ page, context, baseURL }) => {

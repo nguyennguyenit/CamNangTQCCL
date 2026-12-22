@@ -1,0 +1,26 @@
+name: Lỗi
+description: Site, MCP hoặc worker chạy sai so với mong đợi.
+labels: [bug]
+body:
+  - type: textarea
+    id: bang-chung
+    attributes:
+      label: Bằng chứng
+      description: Trang hoặc lệnh, các bước tái hiện, kết quả thấy được, ảnh chụp hoặc log.
+    validations:
+      required: true
+  - type: textarea
+    id: tieu-chi-xong
+    attributes:
+      label: Tiêu chí xong
+      description: Kết quả đúng phải trông như thế nào, và kiểm bằng cách nào.
+    validations:
+      required: true
+  - type: textarea
+    id: can-anh-quyet
+    attributes:
+      label: Cần anh quyết gì
+      description: Ghi "không" nếu agent tự làm trọn được.
+      value: không
+    validations:
+      required: true

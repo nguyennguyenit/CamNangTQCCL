@@ -225,6 +225,16 @@ class RealDataTests(unittest.TestCase):
             self.assertIn(entry["nameStatus"], ("verified", "derived"))
             self.assertRegex(entry["name"], r"[\u3400-\u9fff]")
 
+    def test_names_file_is_projection_of_lookup_ja(self):
+        """`data/lookup-ja-names.json` khớp bản dựng lại, cùng thế hệ, tên/trạng thái/prefixedTactics giống hệt lookup-ja.json."""
+        names_text = (_ROOT / "data" / "lookup-ja-names.json").read_text(encoding="utf-8")
+        self.assertEqual(bj.canonical_text(bj.names_payload(bj.build_payload())), names_text)
+        names = json.loads(names_text)
+        self.assertEqual(set(names), {"schemaVersion", "lookupGenerationId", "prefixedTactics", "entries"})
+        self.assertEqual(names["lookupGenerationId"], self.payload["lookupGenerationId"])
+        self.assertEqual(names["prefixedTactics"], self.payload["prefixedTactics"])
+        self.assertEqual(names["entries"], {k: {"name": v["name"], "nameStatus": v["nameStatus"]} for k, v in self.payload["entries"].items()})
+
     def test_sp_variants_carry_prefix(self):
         for row in self.corpus["heroes"]:
             match = bj.VARIANT_RE.match(row["chinese"])
@@ -244,6 +254,27 @@ class CliTests(unittest.TestCase):
         self.assertEqual(bj.main(["--check", "--output", str(out)]), 0)
         out.write_text(out.read_text(encoding="utf-8").replace('"machineTranslated": true', '"machineTranslated": false'), encoding="utf-8")
         self.assertEqual(bj.main(["--check", "--output", str(out)]), 1)
+
+    def test_write_emits_names_beside_output_and_check_catches_names_drift(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        out, names = tmp / "lookup-ja.json", tmp / "lookup-ja-names.json"
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(bj.main(["--write", "--output", str(out)]), 0)
+        self.assertEqual(json.loads(names.read_text(encoding="utf-8")), bj.names_payload(json.loads(out.read_text(encoding="utf-8"))))
+        # Chỉ file tên lệch (sửa tay một tên) cũng làm --check dừng; mất file tên cũng vậy.
+        document = json.loads(names.read_text(encoding="utf-8"))
+        first = next(iter(document["entries"]))
+        document["entries"][first]["name"] += "x"
+        names.write_text(bj.canonical_text(document), encoding="utf-8")
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            self.assertEqual(bj.main(["--check", "--output", str(out)]), 1)
+        self.assertIn("lookup-ja-names.json", stderr.getvalue())
+        self.assertNotIn(f"{out} lệch", stderr.getvalue())
+        names.unlink()
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(bj.main(["--check", "--output", str(out)]), 1)
 
     def test_orphan_translation_stops_build(self):
         tmp = Path(tempfile.mkdtemp())

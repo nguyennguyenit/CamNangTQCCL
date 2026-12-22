@@ -17,9 +17,25 @@ Thay đổi rủi ro cao, nên đề xuất Astra → Fable: schema D1/migration
 ledger/identity-map trong `pipeline/`, `mcp-worker`/`community-worker`/`worker`, deploy production,
 dữ liệu đã publish (generation). Số file của PR không phải tiêu chí: phần lớn là file sinh lại.
 
-## Việc chưa làm
+## Vòng đời issue
 
-Việc ngoài phạm vi hoặc "chưa làm có lý do" thì tạo GitHub issue, không để trôi.
+Trạng thái suy ra, không gắn nhãn. Issue mở chưa có nhãn định tuyến là chưa triage. Issue có PR liên kết là đang làm.
+Issue đóng là xong.
+
+- **Nhãn**: một nhãn loại (`bug`, `enhancement`, `documentation`) và đúng một nhãn định tuyến: `ai-handle` khi
+  agent làm trọn được, `needs_you` khi chờ anh quyết hoặc cấp ảnh client VN. Kết thúc bằng `duplicate` hoặc `wontfix`.
+  Agent chỉ đề xuất nhãn định tuyến; anh duyệt rồi mới gắn.
+- **Tạo**: qua form trong `.github/ISSUE_TEMPLATE/`. Nếu tạo bằng `gh issue create`, body phải có đủ 3 mục
+  "Bằng chứng", "Tiêu chí xong", "Cần anh quyết gì". Việc ngoài phạm vi hoặc "chưa làm có lý do" cũng tạo issue.
+- **Nhận việc**: mở nhánh `<loại>/<N>-<slug>` từ `main` và mở draft PR sớm, body có `Closes #N`. Draft PR là dấu
+  "đang làm". Một PR sửa nhiều issue thì ghi một dòng `Closes` cho mỗi issue.
+- **Plan**: bắt buộc khi chạm vùng rủi ro cao (mục trên) hoặc việc nhiều phase; còn lại cook thẳng. Ghi đường dẫn
+  plan vào body PR.
+- **Nit từ review**: sửa dưới 15 phút thì sửa ngay trong PR đó. Phần còn lại ghi thêm vào một issue "Backlog nit"
+  cuốn chiếu đang mở, không mở issue riêng cho từng PR.
+- **Đóng**: anh squash-merge, `Closes` tự đóng issue. Không đóng tay issue có PR chưa merge. Deploy worker,
+  migration D1 và đổi generation đã publish do anh làm.
+- **Dọn**: sau merge, agent đề xuất `git fetch --prune` và dọn nhánh local, worktree của PR đó.
 
 ## Dọn session và worktree
 

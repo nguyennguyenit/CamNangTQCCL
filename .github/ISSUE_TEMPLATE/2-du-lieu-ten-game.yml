@@ -1,0 +1,25 @@
+name: Dữ liệu hoặc tên game
+description: Đội, tướng, chiến pháp, binh thư, tên VN, bản dịch còn thiếu hoặc lệch so với client.
+body:
+  - type: textarea
+    id: bang-chung
+    attributes:
+      label: Bằng chứng
+      description: Bản ghi hoặc trang bị lệch, giá trị hiện tại, nguồn đối chiếu (ảnh client VN, link nguồn, video kèm mốc thời gian).
+    validations:
+      required: true
+  - type: textarea
+    id: tieu-chi-xong
+    attributes:
+      label: Tiêu chí xong
+      description: Giá trị đúng là gì, ở những chỗ nào.
+    validations:
+      required: true
+  - type: textarea
+    id: can-anh-quyet
+    attributes:
+      label: Cần anh quyết gì
+      description: Ví dụ chọn tên theo client nào, hay cần anh chụp ảnh client VN. Ghi "không" nếu agent tự làm trọn được.
+      value: không
+    validations:
+      required: true

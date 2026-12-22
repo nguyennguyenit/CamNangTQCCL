@@ -1,5 +1,9 @@
 # Project Changelog
 
+## 2026-12-20 (MCP playbook research: requiredRules bản gọn, #121)
+
+- Changed: `tqccl_get_playbook` intent `research` không gửi `stage` trả `requiredRules` bản gọn (`ruleId`, `title`, `action`, `stage`, `conditionStatus`) thay vì explanation/sourceRefs đầy đủ. Payload research trên dữ liệu thật giảm mạnh dưới trần 40.000 ký tự; test headroom khôi phục 15%. Bản đầy đủ lấy bằng `stage` (required rules của giai đoạn đó) hoặc tham số `ruleIds` (`requiredRuleDetails`), hoặc CLI `search-rules`. Lookup/coexist không đổi. Schema output thêm `requiredRulesDetail` và `requiredRuleDetails`; client cần refresh `tools/list`.
+
 ## 2026-12-15 (CI: workflow deploy community-worker)
 
 - Added: `.github/workflows/community-worker-deploy.yml` deploy Worker `tqccl-community` từ tip `main` khi push chạm `community-worker/`, `shared/`, `worker/src/`, hoặc chạy tay. Thứ tự `typecheck` + `test` → so migration D1 production với `community-worker/migrations/` → `wrangler deploy`. Việc so dùng `scripts/check-d1-migrations.mjs` trên kết quả chỉ đọc `SELECT name FROM d1_migrations` (`wrangler d1 migrations list` có chạy `CREATE TABLE` nên không dùng). Dừng, không deploy, khi còn migration chưa áp, khi production đã áp migration mà `main` chưa có, hoặc khi không đọc được; không bao giờ tự áp migration. Token chỉ ở bước kiểm token, kiểm migration và deploy. Repository variable `COMMUNITY_WORKER_AUTODEPLOY=off` tắt tự deploy khi push (chạy tay vẫn được). Cần secret `CLOUDFLARE_WORKERS_API_TOKEN` (Workers Scripts Edit + D1 Read).

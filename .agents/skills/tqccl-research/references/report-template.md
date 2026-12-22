@@ -44,7 +44,7 @@ and agent inference distinguishable.
 | Topic | Allowance | Limit | Used | Remaining |
 | --- | --- | ---: | ---: | ---: |
 | <locked topic> | External sources | <effective limit, default 5> | <search, open, raw/API, child calls, media/browser, handoff> | <limit minus used> |
-| <locked topic> | TQCCL MCP | <effective limit, default 5; playbook ≤ 1> | <executed remote TQCCL calls, retries included> | <limit minus used> |
+| <locked topic> | TQCCL MCP | <effective limit, default 5; playbook overview ≤ 1> | <executed remote TQCCL calls, retries included> | <limit minus used> |
 
 List local CLI and file reads separately if useful; they cost zero.
 
