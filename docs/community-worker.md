@@ -174,6 +174,23 @@ của tính năng đó, theo trình tự sau:
 1. Tắt tự deploy: đặt repository variable `COMMUNITY_WORKER_AUTODEPLOY=off` (Settings › Secrets and variables ›
    Actions › Variables). Từ đây push `main` không deploy Worker nữa, nên một PR khác merge vào giữa chừng không đưa
    Worker cũ đè lên Worker mới vừa deploy tay. Chạy tay workflow vẫn được.
+
+   Công tắc chỉ được đọc khi job `deploy` bắt đầu (điều kiện `if:` của job trong `community-worker-deploy.yml`), và
+   nhóm concurrency `community-worker-deploy` đặt `cancel-in-progress: false`. Vì vậy một lần tự deploy đã bắt đầu
+   trước khi tắt công tắc vẫn chạy tiếp đến hết. Nếu lần đó đã qua bước kiểm migration trước khi migration phá bỏ
+   được áp tay, bước `wrangler deploy` của nó đưa Worker của `main` cũ lên schema mới và gây lỗi 500
+   (`no such column: closed_at`). Sau khi tắt công tắc, **đợi mọi run** của workflow `Community worker deploy`
+   (`community-worker-deploy.yml`) đang chạy hoặc đang xếp hàng chạy xong. **Không huỷ giữa chừng.** Kiểm tra bằng:
+
+   ```bash
+   gh run list --workflow community-worker-deploy.yml --status in_progress
+   gh run list --workflow community-worker-deploy.yml --status queued
+   gh run list --workflow community-worker-deploy.yml --status pending
+   ```
+
+   Cả ba lệnh phải không còn dòng run nào (chỉ còn dòng trống), rồi mới deploy hoặc migrate tay ở bước 2. Trong lúc
+   làm tay không chạy tay workflow này. Trước khi workflow được merge vào `main`, `gh` báo không tìm thấy workflow;
+   khi đó xem tab Actions › Community worker deploy.
 2. Làm theo thứ tự của loại thay đổi:
    - Migration **cộng thêm** (thêm bảng/cột, Worker cũ vẫn chạy được, như `0008`, `0014`, `0015`): `pnpm run
      db:migrate:remote` → `pnpm run deploy` từ branch → merge vào `main`.
@@ -184,7 +201,7 @@ của tính năng đó, theo trình tự sau:
 3. Sau khi merge: xoá variable, hoặc đặt giá trị khác `off`. Chạy tay workflow một lần để Worker khớp đúng tip
    `main`.
 
-Rollback cũng tắt tự deploy trước: push revert lên `main` sẽ kích hoạt workflow. Nếu revert gỡ file migration mà D1 đã
+Rollback cũng tắt tự deploy trước, rồi đợi các run deploy đang chạy hoặc đang xếp hàng chạy xong như bước 1 ở trên: push revert lên `main` sẽ kích hoạt workflow. Nếu revert gỡ file migration mà D1 đã
 áp, bước 2 dừng; nếu không gỡ, workflow deploy Worker cũ mà không đợi các bước rollback khác.
 
 Deploy tay chạy `pnpm run deploy` trong `community-worker/`, đăng nhập bằng `pnpm exec wrangler login`.
