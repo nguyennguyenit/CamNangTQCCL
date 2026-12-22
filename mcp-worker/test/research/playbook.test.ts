@@ -164,9 +164,12 @@ describe("tqccl_get_playbook knowledge and versions", () => {
     const output = await handleGetPlaybook(ctx, { intent: "coexist" });
     expect(output.workflow.id).toBe("coexist");
     expect(output.requiredRules.length).toBeGreaterThan(0);
+    expect(output.requiredRulesDetail).toBe("full");
+    expect(output.requiredRuleDetails).toEqual([]);
     for (const rule of output.requiredRules) {
       expect(rule.kind).toBe("invariant");
       expect(["met", "unresolved"]).toContain(rule.conditionStatus);
+      expect(typeof rule.explanation).toBe("string");
     }
     expect(output.guidanceCount).toBe(output.guidance.length);
     expect(typeof output.guidanceBytes).toBe("number");
@@ -206,11 +209,56 @@ describe("tqccl_get_playbook knowledge and versions", () => {
 describe("tqccl_get_playbook size budget and error mapping", () => {
   const CAP = 40_000;
 
-  // requiredRules chiếm phần lớn output (khoảng 25 KB); mỗi kịch bản đã review thêm một dòng vào danh sách
-  // kịch bản. Việc thu gọn output playbook đã có issue theo dõi; trong lúc chờ giữ biên an toàn 10%.
-  it.each(["lookup", "coexist", "research"] as const)("%s without a stage keeps at least 10%% headroom under the result cap", async (intent) => {
+  it.each(["lookup", "coexist", "research"] as const)("%s without a stage keeps at least 15%% headroom under the result cap", async (intent) => {
     const output = await handleGetPlaybook(ctx, { intent });
-    expect(JSON.stringify(output).length).toBeLessThanOrEqual(CAP * 0.9);
+    expect(JSON.stringify(output).length).toBeLessThanOrEqual(CAP * 0.85);
+  });
+
+  it("research without a stage returns compact required rules and keeps a full-detail path", async () => {
+    const compact = await handleGetPlaybook(ctx, { intent: "research" });
+    expect(compact.requiredRulesDetail).toBe("summary");
+    expect(compact.requiredRules.length).toBeGreaterThan(0);
+    expect(compact.requiredRuleDetails).toEqual([]);
+    for (const rule of compact.requiredRules) {
+      expect(rule.kind).toBe("invariant");
+      expect(rule.title.length).toBeGreaterThan(0);
+      expect(rule.action).toBeDefined();
+      expect(["met", "unresolved"]).toContain(rule.conditionStatus);
+      expect(rule).not.toHaveProperty("explanation");
+      expect(rule).not.toHaveProperty("sourceRefs");
+      expect(rule).not.toHaveProperty("revision");
+    }
+    expect(JSON.stringify(compact).length).toBeLessThanOrEqual(CAP * 0.85);
+
+    const sample = compact.requiredRules[0]!;
+    const detailed = await handleGetPlaybook(ctx, { intent: "research", ruleIds: [sample.ruleId] });
+    expect(detailed.requiredRulesDetail).toBe("summary");
+    expect(detailed.requiredRules.map((rule) => rule.ruleId)).toEqual(compact.requiredRules.map((rule) => rule.ruleId));
+    expect(detailed.requiredRuleDetails).toHaveLength(1);
+    expect(detailed.requiredRuleDetails[0]).toMatchObject({
+      ruleId: sample.ruleId,
+      title: sample.title,
+      conditionStatus: sample.conditionStatus,
+    });
+    expect(detailed.requiredRuleDetails[0]!.explanation.length).toBeGreaterThan(0);
+    expect(detailed.requiredRuleDetails[0]!.sourceRefs.length).toBeGreaterThan(0);
+    expect(JSON.stringify(detailed).length).toBeLessThan(CAP);
+
+    const stage = compact.workflow.stages[0]!.id;
+    const staged = await handleGetPlaybook(ctx, { intent: "research", stage });
+    expect(staged.requiredRulesDetail).toBe("full");
+    expect(staged.requiredRules.length).toBeGreaterThan(0);
+    expect(staged.requiredRules.length).toBeLessThan(compact.requiredRules.length);
+    for (const rule of staged.requiredRules) {
+      expect(typeof rule.explanation).toBe("string");
+      expect(rule.explanation!.length).toBeGreaterThan(0);
+    }
+    expect(JSON.stringify(staged).length).toBeLessThanOrEqual(CAP * 0.85);
+  });
+
+  it("ruleIds outside the current required set are INVALID_REQUEST", async () => {
+    await expectCode(handleGetPlaybook(ctx, { intent: "research", ruleIds: ["lookup-resolve-identity-first"] }), "INVALID_REQUEST");
+    await expectCode(handleGetPlaybook(ctx, { intent: "research", ruleIds: ["khong-co-rule-nay"] }), "INVALID_REQUEST");
   });
 
   it("the output schema admits every invariant in the dataset", async () => {

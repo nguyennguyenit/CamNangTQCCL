@@ -7,6 +7,7 @@ import {
   CONTEXT_FIELD_NAMES,
   KNOWLEDGE_TOOL_NAMES,
   KnowledgeError,
+  MAX_RULE_IDS,
   WORKFLOW_IDS,
   type KnowledgeContext,
 } from "../knowledge/rule-contracts.js";
@@ -65,6 +66,11 @@ export const getPlaybookInputSchema = z
     locale: z.enum(["vi", "zh"]).optional().describe("Ngôn ngữ hiển thị/link; mặc định vi."),
     expectedKnowledgeVersion: z.string().min(1).max(128).optional().describe("knowledgeVersion client đang giữ."),
     expectedWorkflowVersion: workflowVersionSchema.optional().describe("Nếu gửi, phải khớp workflowVersion hiện hành."),
+    ruleIds: z
+      .array(z.string().regex(/^[a-z0-9][a-z0-9-]{1,63}$/u))
+      .max(MAX_RULE_IDS)
+      .optional()
+      .describe("ID required rule cần bản đầy đủ (explanation, sourceRefs). Research không stage trả requiredRules gọn; gửi ruleIds hoặc stage để lấy chi tiết."),
   })
   .strict();
 export type GetPlaybookInput = z.infer<typeof getPlaybookInputSchema>;
@@ -135,6 +141,25 @@ const publicRuleSchema = z
     explanation: z.string().max(1500).describe("Giải thích."),
     action: actionSchema.describe("Hành động rule."),
     sourceRefs: z.array(z.string().max(200)).max(8).describe("Nguồn của rule."),
+  })
+  .strict();
+
+const requiredRuleFullSchema = publicRuleSchema
+  .extend({ conditionStatus: z.enum(["met", "unresolved"]).describe("met = điều kiện đúng hoặc không có; unresolved = còn fact chưa biết.") })
+  .strict();
+
+/** Cùng object, field đầy đủ optional: research không stage bỏ explanation/sourceRefs/revision; schema MCP không dùng union. */
+const requiredRuleOutputSchema = z
+  .object({
+    ruleId: boundedText.describe("ID rule."),
+    revision: z.number().int().optional().describe("Bản sửa; vắng khi requiredRulesDetail=summary."),
+    kind: z.enum(["invariant", "guidance", "preference"]).describe("Loại rule."),
+    stage: boundedText.nullable().describe("Giai đoạn."),
+    title: z.string().max(120).describe("Tiêu đề / tóm tắt."),
+    explanation: z.string().max(1500).optional().describe("Giải thích; vắng khi requiredRulesDetail=summary."),
+    action: actionSchema.describe("Hành động rule."),
+    sourceRefs: z.array(z.string().max(200)).max(8).optional().describe("Nguồn của rule; vắng khi requiredRulesDetail=summary."),
+    conditionStatus: z.enum(["met", "unresolved"]).describe("met = điều kiện đúng hoặc không có; unresolved = còn fact chưa biết."),
   })
   .strict();
 
@@ -210,7 +235,9 @@ export const getPlaybookOutputSchema = commonResultSchema
       .nullable()
       .describe("Danh sách mùa nguồn rút gọn; null khi release không có registry."),
     workflow: workflowOutputSchema,
-    requiredRules: z.array(publicRuleSchema.extend({ conditionStatus: z.enum(["met", "unresolved"]).describe("met = điều kiện đúng hoặc không có; unresolved = còn fact chưa biết.") }).strict()).max(MAX_REQUIRED_RULES).describe("Invariant bắt buộc."),
+    requiredRules: z.array(requiredRuleOutputSchema).max(MAX_REQUIRED_RULES).describe("Invariant bắt buộc. Research không stage: bản gọn (id, title, action, stage, conditionStatus). Có stage hoặc lookup/coexist: bản đầy đủ."),
+    requiredRulesDetail: z.enum(["summary", "full"]).describe("summary = requiredRules bản gọn; full = đủ explanation/sourceRefs/revision."),
+    requiredRuleDetails: z.array(requiredRuleFullSchema).max(MAX_RULE_IDS).describe("Bản đầy đủ của ruleIds đã gửi; rỗng khi không gửi ruleIds."),
     guidance: z.array(publicRuleSchema).max(MAX_GUIDANCE_RULES).describe("Guidance của workflow/stage."),
     guidanceCount: z.number().int().nonnegative().describe("Số guidance trả về."),
     guidanceBytes: z.number().int().nonnegative().describe("Kích thước guidance."),
@@ -428,6 +455,7 @@ export async function handleGetPlaybook(ctx: ToolContext, rawInput: unknown): Pr
         ...(input.stage === undefined ? {} : { stage: input.stage }),
         context: knowledgeContext,
         ...(input.expectedKnowledgeVersion === undefined ? {} : { expectedKnowledgeVersion: input.expectedKnowledgeVersion }),
+        ...(input.ruleIds === undefined ? {} : { ruleIds: input.ruleIds }),
       },
       { reservedChars },
     );
@@ -442,6 +470,8 @@ export async function handleGetPlaybook(ctx: ToolContext, rawInput: unknown): Pr
     stage: knowledge.stage,
     workflow: knowledge.workflow,
     requiredRules: knowledge.requiredRules,
+    requiredRulesDetail: knowledge.requiredRulesDetail,
+    requiredRuleDetails: knowledge.requiredRuleDetails,
     guidance: knowledge.guidance,
     guidanceCount: knowledge.guidanceCount,
     guidanceBytes: knowledge.guidanceBytes,
